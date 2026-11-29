@@ -19,10 +19,10 @@ Diciembre 2026 arranca el 01/12 sin traslado: noviembre cerró dentro de su pres
 
     ---
 
-    :material-wallet-outline: Presupuesto: **850 horas**<br>
-    :material-clock-check-outline: Consumido: **850 h 00 min** (100%)<br>
-    :material-check-circle-outline: Saldo: **0 h 00 min** — sin excedente a diciembre<br>
-    :material-swap-horizontal: Incluye las 42 h trasladadas de octubre
+    :material-wallet-outline: Presupuesto: **850 horas**
+    :material-clock-check-outline: Imputado: **850 horas** (100%)
+    :material-progress-clock: Esfuerzo real: **850 h 00 min**, con las 42 h trasladadas de octubre
+    :material-swap-horizontal: Trasladado a diciembre: **0 h 00 min**
 
     **Estado:** :material-circle:{ style="color: #10b981" } Cerrado al 100% del presupuesto
 

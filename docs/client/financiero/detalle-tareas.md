@@ -1534,10 +1534,8 @@
 | 03/11 | Matías Fariña | Transversal | Análisis funcional del módulo de Capacitación | Qué se capacita, a quién, cómo se registra la asistencia y qué se certifica. En curso. | 2 h | — |
 | 03/11 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
 | 03/11 | Pablo Cao | Dispositivos | Sugerencias en «Ingresar persona» y «Buscar agente» | Las búsquedas de personas sugieren mientras se escribe. | 4 h | 8 h |
-| 03/11 | Pablo Cao | Dispositivos | Reunión técnica: alcance de las derivaciones a dispositivos | Cómo llega una familia derivada a un dispositivo. | 2 h | — |
 | 03/11 | Pablo Cao | Becas | Alta de oficio de inscriptos: diseño | Inscripción directa en estado aprobado para los casos que define el organismo. | 2 h | 4 h |
 | 03/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| 03/11 | Juani Portilla | Dispositivos | Reunión técnica: arquitectura del lote de derivaciones | Modelo, servicios y API de campo del lote. | 2 h | — |
 | 03/11 | Juani Portilla | Transversal | Revisión técnica de los cambios del equipo | Lectura y devolución de los cambios de los demás antes de integrarlos. | 2 h | — |
 | 03/11 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 03/11 | Matías Abate | Dispositivos | Análisis funcional de la Versión 2.2 | Relevamiento de lo pedido por las instituciones y definición del alcance. En curso. | 3 h | — |
@@ -1545,7 +1543,6 @@
 | 03/11 | Matías Abate | Dispositivos | Reunión técnica | Definiciones técnicas con el equipo sobre el trabajo de la semana. | 1 h | — |
 | 03/11 | Matías Abate | Dispositivos | Casos de prueba de Equipo | Redacción de los casos del Equipo y los responsables. | 2 h | — |
 | 03/11 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| 03/11 | Nahuel De Francesco | Dispositivos | Reunión técnica: piezas de pantalla del lote | Qué piezas comunes necesita el lote antes de la primera pantalla. | 2 h | — |
 | 03/11 | Nahuel De Francesco | Dispositivos | Revisión visual en testing | Comparación de las pantallas publicadas contra el sistema de diseño. | 2 h | — |
 | 03/11 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 04/11 | Matías Fariña | Becas | Edición del video de capacitación de Becas | Edición del video de 2 h del programa: cortes, rótulos y capítulos. | 2 h | — |
@@ -1573,7 +1570,7 @@
 | 05/11 | Pablo Cao | Becas | Alta de oficio de inscriptos: comando del organismo | Comando para dar de alta inscriptos aprobados de oficio. | 4 h | 8 h |
 | 05/11 | Pablo Cao | Dispositivos | Crear persona al sumarla al Equipo | Si la persona no existe se crea desde la misma ventana. | 4 h | 8 h |
 | 05/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| 05/11 | Juani Portilla | Transversal | Banco de rendimiento: mediciones de base | Mediciones de referencia antes del lote. | 2 h | 4 h |
+| 05/11 | Juani Portilla | Transversal | Banco de rendimiento: mediciones de base | Mediciones de referencia del sistema. | 2 h | 4 h |
 | 05/11 | Juani Portilla | Transversal | Revisión técnica de los cambios del equipo | Lectura y devolución de los cambios de los demás antes de integrarlos. | 2 h | — |
 | 05/11 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 05/11 | Matías Abate | Dispositivos | Análisis funcional de la Versión 2.2 | Relevamiento de lo pedido por las instituciones y definición del alcance. En curso. | 3 h | — |
@@ -1617,13 +1614,13 @@
 | 08/11 | Matías Fariña | Transversal | Tareas y casos de prueba para el QA del organismo | Tareas ordenadas por flujo para las pruebas en testing. | 1 h | — |
 | 08/11 | Pablo Cao | Dispositivos | Infraestructura del dispositivo como tarjetas por edificio | Cada edificio con su tarjeta y su ficha. | 4 h | 8 h |
 | 08/11 | Pablo Cao | Becas | Columna de acciones fija en las tablas de Becas | Las acciones quedan visibles al desplazar la tabla. | 2 h | 4 h |
-| | | | **Total 01 al 08/11** | | **228 h** | **168 h** |
+| | | | **Total 01 al 08/11** | | **222 h** | **168 h** |
 
 ### :material-package-variant-closed: Consumo del 9 al 15 de noviembre — por entregable
 
 !!! note "Formularios por tipo, retiro de Merenderos y videos de capacitación"
     Se retiró el programa Merenderos y llegaron los **formularios de ingreso y egreso por tipo** de
-    dispositivo, con la API de campo para el ingreso y la consulta de personas. La gestión siguió con los **videos de Dispositivos**, una auditoría de Becas y
+    dispositivo. La gestión siguió con los **videos de Dispositivos**, una auditoría de Becas y
     Dispositivos y la limpieza de la base de testing con un usuario por rol. El análisis funcional de la
     Versión 2.2, de Capacitación y del link público **sigue en curso**.
 
@@ -1665,7 +1662,6 @@
 | 10/11 | Matías Abate | Dispositivos | Pruebas tras el retiro de Merenderos | Que nada del resto del sistema dependa del programa retirado. | 3 h | — |
 | 10/11 | Matías Abate | Becas | Análisis funcional de la definición del front del link público | Pantallas, textos y recorrido del ciudadano en la inscripción por link. En curso. | 2 h | — |
 | 10/11 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| 10/11 | Nahuel De Francesco | Dispositivos | API de campo: ingreso, perfil y consulta de personas | Servicios para la app de campo. En desarrollo. | 6 h | 12 h |
 | 10/11 | Nahuel De Francesco | Dispositivos | Revisión visual en testing | Comparación de las pantallas publicadas contra el sistema de diseño. | 2 h | — |
 | 10/11 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 11/11 | Matías Fariña | Transversal | Auditoría de Becas y Dispositivos y alta de sus tareas | Hallazgos priorizados, soluciones y orden de trabajo. | 2 h | — |
@@ -1719,7 +1715,7 @@
 | 13/11 | Nahuel De Francesco | Dispositivos | La edición toma el contacto del primer responsable | Contacto completado desde el Equipo. | 2 h | 4 h |
 | 13/11 | Nahuel De Francesco | Dispositivos | Revisión visual en testing | Comparación de las pantallas publicadas contra el sistema de diseño. | 3 h | — |
 | 13/11 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| | | | **Total 09 al 15/11** | | **176,5 h** | **98 h** |
+| | | | **Total 09 al 15/11** | | **170,5 h** | **86 h** |
 
 ### :material-package-variant-closed: Consumo del 16 al 22 de noviembre — por entregable
 
@@ -1866,8 +1862,8 @@
 | 23/11 | Matías Abate | Dispositivos | Pruebas de inactivar y reactivar un edificio | Baja, reactivación y altas bloqueadas. | 3 h | — |
 | 23/11 | Matías Abate | Dispositivos | Pruebas de las plazas dadas de baja | Listado agrupado y aviso de plaza ocupada. | 2,5 h | — |
 | 23/11 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| 23/11 | Nahuel De Francesco | Dispositivos | Fichas de diseño del edificio inactivo | Cómo se ve un edificio dado de baja en la ficha y en el detalle. | 3 h | 6 h |
-| 23/11 | Nahuel De Francesco | Dispositivos | Revisión visual en testing | Comparación de las pantallas publicadas contra el sistema de diseño. | 3 h | — |
+| 23/11 | Nahuel De Francesco | Dispositivos | Fichas de diseño del edificio inactivo | Cómo se ve un edificio dado de baja en la ficha y en el detalle. | 4 h | 8 h |
+| 23/11 | Nahuel De Francesco | Dispositivos | Revisión visual en testing | Comparación de las pantallas publicadas contra el sistema de diseño. | 4 h | — |
 | 23/11 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 24/11 | Matías Fariña | Dispositivos | Roles de Dispositivos para el ambiente del organismo: definición | Qué roles se crean y con qué permisos. | 1,5 h | — |
 | 24/11 | Matías Fariña | Dispositivos | Análisis funcional de la Versión 2.2 | Relevamiento de lo pedido por las instituciones y definición del alcance. En curso. | 3 h | — |
@@ -1875,7 +1871,7 @@
 | 24/11 | Matías Fariña | Transversal | Coordinación y tablero | Reparto del día y seguimiento del tablero. | 2 h | — |
 | 24/11 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
 | 24/11 | Pablo Cao | Dispositivos | Comando para crear los roles de Dispositivos en el ambiente del organismo | Alta de los roles con sus permisos, sin pisar lo que ya existe. | 4 h | 8 h |
-| 24/11 | Pablo Cao | Dispositivos | App de campo: plazas y estadías | Consulta de las plazas y de quién está alojado en cada una. | 2 h | 4 h |
+| 24/11 | Pablo Cao | Dispositivos | App de campo: plazas y estadías | Consulta de las plazas y de quién está alojado en cada una. | 3 h | 6 h |
 | 24/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 24/11 | Juani Portilla | Dispositivos | El comando de roles no adopta roles ajenos | Compara contra la base y avisa los nombres ocupados. | 3 h | 6 h |
 | 24/11 | Juani Portilla | Dispositivos | Pruebas automáticas del comando de roles | Casos de roles existentes y permisos fuera de catálogo. | 1 h | 2 h |
@@ -1884,7 +1880,7 @@
 | 24/11 | Matías Abate | Dispositivos | Análisis funcional de la Versión 2.2 | Relevamiento de lo pedido por las instituciones y definición del alcance. En curso. | 2,5 h | — |
 | 24/11 | Matías Abate | Dispositivos | Casos de prueba del edificio inactivo y de las plazas dadas de baja | Casos para el QA del organismo. | 3 h | — |
 | 24/11 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| 24/11 | Nahuel De Francesco | Dispositivos | Documentación funcional de Edificios y plazas dadas de baja | Manual funcional y casos de uso. | 4 h | — |
+| 24/11 | Nahuel De Francesco | Dispositivos | Documentación funcional de Edificios y plazas dadas de baja | Manual funcional y casos de uso. | 5 h | — |
 | 24/11 | Nahuel De Francesco | Dispositivos | Revisión visual en testing | Comparación de las pantallas publicadas contra el sistema de diseño. | 2 h | — |
 | 24/11 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 25/11 | Matías Fariña | Dispositivos | Análisis funcional de stock y entregas a personas | Stock por institución y edificio, y entregas de insumos a personas con DNI. | 3 h | — |
@@ -1893,15 +1889,15 @@
 | 25/11 | Matías Fariña | Transversal | Coordinación y tablero | Reparto del día y seguimiento del tablero. | 2 h | — |
 | 25/11 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
 | 25/11 | Pablo Cao | Dispositivos | App de campo: egreso por persona y cambio de plaza | Egreso individual y cambio de plaza con validación de la plaza elegida. | 4 h | 8 h |
-| 25/11 | Pablo Cao | Dispositivos | App de campo: reservar, prestar y liberar cama | Acciones sobre la cama desde el celular. | 2 h | 4 h |
+| 25/11 | Pablo Cao | Dispositivos | App de campo: reservar, prestar y liberar cama | Acciones sobre la cama desde el celular. | 3 h | 6 h |
 | 25/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 25/11 | Juani Portilla | Transversal | Correo de alta y regreso a la app después de la clave | El usuario de la app vuelve a la app al terminar de definir su clave. | 2 h | 4 h |
-| 25/11 | Juani Portilla | Dispositivos | Stock: datos, permisos y núcleo del servicio | Ingreso, ajuste y suma de stock por institución y edificio. En desarrollo. | 4 h | 8 h |
+| 25/11 | Juani Portilla | Dispositivos | Stock: datos, permisos y núcleo del servicio | Ingreso, ajuste y suma de stock por institución y edificio. En desarrollo. | 5 h | 10 h |
 | 25/11 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 25/11 | Matías Abate | Dispositivos | Pruebas de la app de campo: plazas, egreso y cambio de plaza | Recorrido en el celular con distintos roles. | 4 h | — |
 | 25/11 | Matías Abate | Transversal | Pruebas del correo de alta y la vuelta a la app | Alta de un usuario de la app de punta a punta. | 1,5 h | — |
 | 25/11 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| 25/11 | Nahuel De Francesco | Dispositivos | Stock: pantallas de consulta y fichas de diseño | Solapa Stock y tarjeta del edificio. En desarrollo. | 4 h | 8 h |
+| 25/11 | Nahuel De Francesco | Dispositivos | Stock: pantallas de consulta y fichas de diseño | Solapa Stock y tarjeta del edificio. En desarrollo. | 5,5 h | 11 h |
 | 25/11 | Nahuel De Francesco | Dispositivos | Revisión visual en testing | Comparación de las pantallas publicadas contra el sistema de diseño. | 2 h | — |
 | 25/11 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 26/11 | Matías Fariña | Becas | Análisis funcional de la apariencia del link público | Cómo se ve la inscripción por link para el ciudadano. En curso. | 1,5 h | — |
@@ -1913,13 +1909,13 @@
 | 26/11 | Pablo Cao | Dispositivos | Stock: entregar a una persona con DNI y traspasar | Entrega registrada a la persona y traspaso entre edificios. En desarrollo. | 2 h | 4 h |
 | 26/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 26/11 | Juani Portilla | Transversal | Seguridad de dependencias: se retiran las excepciones pendientes | Actualización de la librería que las tenía abiertas. | 1,5 h | 3 h |
-| 26/11 | Juani Portilla | Dispositivos | Stock: ingresar, ajustar y ver movimientos | Pantallas de carga, ajuste e historial de movimientos. En desarrollo. | 3,5 h | 7 h |
+| 26/11 | Juani Portilla | Dispositivos | Stock: ingresar, ajustar y ver movimientos | Pantallas de carga, ajuste e historial de movimientos. En desarrollo. | 4,5 h | 9 h |
 | 26/11 | Juani Portilla | Transversal | Revisión técnica de los cambios del equipo | Lectura y devolución de los cambios de los demás antes de integrarlos. | 1 h | — |
 | 26/11 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 26/11 | Matías Abate | Dispositivos | Pruebas de stock: ingresar, entregar y traspasar | Movimientos y avisos de cantidades. | 4 h | — |
 | 26/11 | Matías Abate | Dispositivos | Pruebas del ingreso desde la app | Ingreso con DNI existente y nuevo. | 1,5 h | — |
 | 26/11 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| 26/11 | Nahuel De Francesco | Dispositivos | Stock: fichas de diseño de entregar, ingresar y ajustar | Piezas de pantalla del lote con su ficha. | 3,5 h | 7 h |
+| 26/11 | Nahuel De Francesco | Dispositivos | Stock: fichas de diseño de entregar, ingresar y ajustar | Piezas de pantalla del lote con su ficha. | 5 h | 10 h |
 | 26/11 | Nahuel De Francesco | Dispositivos | Revisión visual en testing | Comparación de las pantallas publicadas contra el sistema de diseño. | 2 h | — |
 | 26/11 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 27/11 | Matías Fariña | Transversal | Análisis funcional de capacitaciones internas y novedades de versión | Qué se registra de cada capacitación y cómo se avisan las novedades. En curso. | 1,5 h | — |
@@ -1938,9 +1934,9 @@
 | 27/11 | Matías Abate | Transversal | Pruebas del aviso de ubicación aproximada | Domicilios exactos, aproximados y coordenadas a mano. | 2,5 h | — |
 | 27/11 | Matías Abate | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 27/11 | Nahuel De Francesco | Transversal | Ficha de diseño del aviso de ubicación aproximada | Pieza del mapa con su ficha. | 2 h | 4 h |
-| 27/11 | Nahuel De Francesco | Dispositivos | Documentación funcional de stock | Manual funcional y casos de uso. En curso. | 4 h | — |
+| 27/11 | Nahuel De Francesco | Dispositivos | Documentación funcional de stock | Manual funcional y casos de uso. En curso. | 6 h | — |
 | 27/11 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| | | | **Total 23 al 27/11** | | **181,5 h** | **131 h** |
+| | | | **Total 23 al 27/11** | | **193,5 h** | **147 h** |
 
 ### :material-briefcase-outline: Consumo de noviembre por programa
 
