@@ -37,7 +37,7 @@
 | 3 | Equipo por edificio en la app de campo | Dispositivos | Pendiente | A estimar |
 | 4 | Programa Dispositivos — Versión 2 completa | Dispositivos | En validación del Ministerio | 827 h *(a aprobar)* |
 | 5 | Análisis funcional de la Versión 2.2 de Dispositivos | Dispositivos | En análisis | — |
-| 6 | Módulo de Capacitación | A definir | En análisis | A estimar |
+| 6 | Módulo de Capacitación | Transversal | En análisis | A estimar |
 | 7 | Aspecto del link público | Becas | En análisis | A estimar |
 | 8 | Campo «Firma» del constructor de formularios | Becas | Publicado en testing | — |
 | 9 | App de campo con el formulario por convocatoria | Becas | Pendiente de confirmación | A estimar |
