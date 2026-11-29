@@ -32,7 +32,7 @@
 
 | # | Funcionalidad | Programa | Estado | Hs aprobadas |
 |:-:|---|:-:|:-:|:-:|
-| 1 | Publicación en producción de lo construido desde mediados de noviembre | Becas y Dispositivos | Publicado en testing, a validar | — |
+| 1 | Publicación en producción de lo construido desde mediados de noviembre | Becas, Dispositivos y Transversal | Publicado en testing, a validar | — |
 | 2 | Stock por institución y edificio | Dispositivos | En desarrollo | A estimar |
 | 3 | Equipo por edificio en la app de campo | Dispositivos | Pendiente | A estimar |
 | 4 | Programa Dispositivos — Versión 2 completa | Dispositivos | En validación del Ministerio | 827 h *(a aprobar)* |
@@ -52,7 +52,7 @@
 
 ### :material-rocket-launch-outline: 1. Publicación en producción
 
-Lo construido desde mediados de noviembre —Edificios y su ficha, plazas, ingreso y egreso desde la app de campo, alta de oficio de inscriptos de Becas y eliminación de programas, segmentos, convocatorias y relevamientos— está publicado en el ambiente de pruebas del organismo. Pasa a producción una vez que el Ministerio lo valide allí.
+Lo construido desde mediados de noviembre —entre otros, Edificios y su ficha, el equipo con alcance por edificio, plazas, ingreso y egreso desde la app de campo, el mapa con capas, el alta de oficio de inscriptos de Becas y la eliminación de programas, segmentos, convocatorias y relevamientos— está publicado en el ambiente de pruebas del organismo. Pasa a producción una vez que el Ministerio lo valide allí. El detalle está en el [alcance incorporado de la Versión 002](version-002.md#alcance-incorporado-durante-la-version).
 
 ### :material-package-variant-closed: 2. Stock por institución y edificio
 
@@ -60,7 +60,7 @@ Ingreso, ajuste, entrega a una persona y traspaso entre edificios, con el histor
 
 ### :material-account-group-outline: 3. Equipo por edificio en la app de campo
 
-En el sistema, cada integrante del equipo ya ve solo lo de sus edificios. Falta llevar ese mismo alcance a la app de campo.
+En el sistema, cada integrante del equipo ve solo lo de sus edificios *(publicado en testing)*. Falta llevar ese mismo alcance a la app de campo.
 
 ### :material-home-city-outline: 4. Programa Dispositivos — Versión 2 completa
 
