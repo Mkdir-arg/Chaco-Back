@@ -1751,7 +1751,6 @@
 | 17/11 | Matías Fariña | Transversal | Coordinación y tablero | Reparto del día y seguimiento del tablero. | 2 h | — |
 | 17/11 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
 | 17/11 | Pablo Cao | Dispositivos | Dar de baja una plaza y reactivarla | La cama se da de baja sin borrar su historia. | 4 h | 8 h |
-| 17/11 | Pablo Cao | Dispositivos | La consulta de identidad busca también en los legajos | Si la persona ya tiene legajo se la encuentra ahí. | 2 h | 4 h |
 | 17/11 | Pablo Cao | Dispositivos | Reunión técnica | Definiciones técnicas con el equipo sobre el trabajo de la semana. | 2 h | — |
 | 17/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 17/11 | Juani Portilla | Becas | Constructor de formularios: campo «Firma» | Firma con trazo, nombre y DNI. | 4 h | 8 h |
@@ -1775,7 +1774,6 @@
 | 18/11 | Pablo Cao | Becas | Eliminar programas, segmentos, convocatorias y relevamientos | Baja lógica en cascada con aviso de lo que arrastra. | 3 h | 6 h |
 | 18/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 18/11 | Juani Portilla | Becas | No se elimina un relevamiento en la gracia de sincronización | Protege lo cargado en la app que todavía no sincronizó. | 2 h | 4 h |
-| 18/11 | Juani Portilla | Dispositivos | Un DNI ya registrado no se reemplaza en silencio | Se avisa si el DNI corresponde a otra persona. | 1 h | 2 h |
 | 18/11 | Juani Portilla | Transversal | Revisión técnica de los cambios del equipo | Lectura y devolución de los cambios de los demás antes de integrarlos. | 2 h | — |
 | 18/11 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 18/11 | Matías Abate | Dispositivos | Pruebas de Edificios | Selector, listado y ficha del edificio. | 5 h | — |
@@ -1795,7 +1793,6 @@
 | 19/11 | Pablo Cao | Transversal | Mapa: base común y domicilio a coordenadas | Base de mapas compartida por los módulos. | 4 h | 8 h |
 | 19/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 19/11 | Juani Portilla | Transversal | Auditoría de noviembre: informes de rendimiento y código | Informes de Becas y Dispositivos con sus hallazgos. | 4 h | 8 h |
-| 19/11 | Juani Portilla | Dispositivos | Seguridad: el reenvío del ingreso no muestra personas de otro dispositivo | Corrección de seguridad. | 2 h | 4 h |
 | 19/11 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 19/11 | Matías Abate | Becas | Pruebas de los avisos al eliminar en Becas | Textos y conteos del aviso. | 2 h | — |
 | 19/11 | Matías Abate | Becas | Pruebas de seguridad de la exportación de Becas | Errores de filtro de la exportación del tablero. | 2 h | — |
@@ -1833,7 +1830,7 @@
 | 22/11 | Matías Fariña | Transversal | Coordinación del lote y revisión de las entregas | Revisión e integración de las entregas del fin de semana. | 3 h | — |
 | 22/11 | Pablo Cao | Dispositivos | Equipo: selector de alcance y «Agregar persona al edificio» | Alta de integrantes por edificio. | 4 h | 8 h |
 | 22/11 | Pablo Cao | Dispositivos | Ingresar y egresar: formulario por secciones y sexo desde el legajo | El pop-up se ordena por secciones y no repite datos del legajo. | 3 h | 6 h |
-| | | | **Total 16 al 22/11** | | **222 h** | **172 h** |
+| | | | **Total 16 al 22/11** | | **217 h** | **162 h** |
 
 ### :material-package-variant-closed: Consumo del 23 al 27 de noviembre — por entregable
 
@@ -1852,11 +1849,11 @@
 | 23/11 | Matías Fariña | Transversal | Coordinación y tablero | Reparto del día y seguimiento del tablero. | 2 h | — |
 | 23/11 | Matías Fariña | Transversal | Registro de los cambios del día | Qué se definió y qué se integró, con su motivo. | 2 h | — |
 | 23/11 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
-| 23/11 | Pablo Cao | Dispositivos | Inactivar y reactivar un edificio | El edificio inactivo conserva su historia y no ofrece altas de sectores. | 4 h | 8 h |
+| 23/11 | Pablo Cao | Dispositivos | Inactivar y reactivar un edificio | El edificio inactivo conserva su historia y no ofrece altas de sectores. | 5 h | 10 h |
 | 23/11 | Pablo Cao | Dispositivos | Plazas dadas de baja agrupadas y orden del aviso de plaza ocupada | Las plazas de baja se ven aparte y el aviso sigue el orden de la ficha. | 2 h | 4 h |
 | 23/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 23/11 | Juani Portilla | Transversal | El buscador de legajos abre el legajo con un único resultado | Si la búsqueda encuentra una sola persona, entra directo a su legajo. | 2 h | 4 h |
-| 23/11 | Juani Portilla | Dispositivos | Pruebas automáticas del edificio inactivo | Altas bloqueadas y reactivación. | 2 h | 4 h |
+| 23/11 | Juani Portilla | Dispositivos | Pruebas automáticas del edificio inactivo | Altas bloqueadas y reactivación. | 3 h | 6 h |
 | 23/11 | Juani Portilla | Transversal | Revisión técnica de los cambios del equipo | Lectura y devolución de los cambios de los demás antes de integrarlos. | 2 h | — |
 | 23/11 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 23/11 | Matías Abate | Dispositivos | Pruebas de inactivar y reactivar un edificio | Baja, reactivación y altas bloqueadas. | 3 h | — |
@@ -1874,7 +1871,7 @@
 | 24/11 | Pablo Cao | Dispositivos | App de campo: plazas y estadías | Consulta de las plazas y de quién está alojado en cada una. | 3 h | 6 h |
 | 24/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 24/11 | Juani Portilla | Dispositivos | El comando de roles no adopta roles ajenos | Compara contra la base y avisa los nombres ocupados. | 3 h | 6 h |
-| 24/11 | Juani Portilla | Dispositivos | Pruebas automáticas del comando de roles | Casos de roles existentes y permisos fuera de catálogo. | 1 h | 2 h |
+| 24/11 | Juani Portilla | Dispositivos | Pruebas automáticas del comando de roles | Casos de roles existentes y permisos fuera de catálogo. | 2 h | 4 h |
 | 24/11 | Juani Portilla | Transversal | Revisión técnica de los cambios del equipo | Lectura y devolución de los cambios de los demás antes de integrarlos. | 2 h | — |
 | 24/11 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 24/11 | Matías Abate | Dispositivos | Análisis funcional de la Versión 2.2 | Relevamiento de lo pedido por las instituciones y definición del alcance. En curso. | 2,5 h | — |
@@ -1924,10 +1921,10 @@
 | 27/11 | Matías Fariña | Transversal | Coordinación y tablero | Reparto del día y seguimiento del tablero. | 2 h | — |
 | 27/11 | Matías Fariña | Transversal | Reunión de seguimiento diaria e informe | Reunión diaria del equipo y armado del informe del día. | 1,5 h | — |
 | 27/11 | Pablo Cao | Dispositivos | App de campo: «Ingresar persona» avisa si puede dar de alta | La app indica antes de empezar si el usuario puede crear a la persona. | 3 h | 6 h |
-| 27/11 | Pablo Cao | Dispositivos | App de campo: correcciones de plazas e ingreso | Ajustes de la revisión del lote. | 3 h | 6 h |
+| 27/11 | Pablo Cao | Dispositivos | App de campo: correcciones de plazas e ingreso | Ajustes de la revisión del lote. | 4 h | 8 h |
 | 27/11 | Pablo Cao | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 27/11 | Juani Portilla | Transversal | Aviso de ubicación aproximada del domicilio | Se avisa cuando el mapa ubica el domicilio en forma aproximada. | 3 h | 6 h |
-| 27/11 | Juani Portilla | Dispositivos | Se retira un dato de edificio sin uso | Limpieza del modelo del dispositivo. | 1 h | 2 h |
+| 27/11 | Juani Portilla | Dispositivos | Se retira un dato de edificio sin uso | Limpieza del modelo del dispositivo. | 2 h | 4 h |
 | 27/11 | Juani Portilla | Transversal | Revisión técnica de los cambios del equipo | Lectura y devolución de los cambios de los demás antes de integrarlos. | 2 h | — |
 | 27/11 | Juani Portilla | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
 | 27/11 | Matías Abate | Dispositivos | Pruebas del ingreso desde la app | Aviso de alta y correcciones del lote. | 2,5 h | — |
@@ -1936,7 +1933,7 @@
 | 27/11 | Nahuel De Francesco | Transversal | Ficha de diseño del aviso de ubicación aproximada | Pieza del mapa con su ficha. | 2 h | 4 h |
 | 27/11 | Nahuel De Francesco | Dispositivos | Documentación funcional de stock | Manual funcional y casos de uso. En curso. | 6 h | — |
 | 27/11 | Nahuel De Francesco | Transversal | Reunión de seguimiento diaria | Reunión diaria de seguimiento del equipo. | 1 h | — |
-| | | | **Total 23 al 27/11** | | **193,5 h** | **147 h** |
+| | | | **Total 23 al 27/11** | | **198,5 h** | **157 h** |
 
 ### :material-briefcase-outline: Consumo de noviembre por programa
 
