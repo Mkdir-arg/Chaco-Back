@@ -12,7 +12,7 @@
 
 -   :material-counter: **Avance**
 
-    Alcance comprometido entregado; los frentes abiertos continúan
+    Constructor, link público, dashboard, SIIS y primer tramo de Dispositivos entregados; los frentes abiertos continúan
 
 -   :material-clock-outline: **Horas del período**
 
@@ -38,7 +38,7 @@ Estado real al 29/11/2026. «En producción» indica lo que ya está en el ambie
 | # | Funcionalidad | Prioridad | Estado al 29/11 |
 |:-:|---|:-:|---|
 | 1 | Constructor de formularios por convocatoria | Alta | :material-check-circle:{ style="color: #10b981" } **En producción.** Queda en curso el campo «Firma», publicado en testing |
-| 2 | Padrón de habilitados con herencia por relevamiento | Alta | :material-clock-outline:{ style="color: #f59e0b" } Desarrollado junto con el constructor; **pendiente de confirmación** de su publicación |
+| 2 | Padrón de habilitados con herencia por relevamiento | Alta | :material-check-circle:{ style="color: #10b981" } **En producción**; se publicó junto con el constructor |
 | 3 | App de campo con el formulario por convocatoria | Alta | :material-clock-outline:{ style="color: #f59e0b" } **Continúa.** El sistema ya envía la versión del formulario y acepta fotos por campo; falta confirmar el cierre en la app |
 | 4 | Remediación de interfaz del Programa Dispositivos | Media | :material-check-circle:{ style="color: #10b981" } Absorbida por el desarrollo del programa (ítem 8) |
 | 5 | Primera convocatoria con inscripción por link público | Media | :material-check-circle:{ style="color: #10b981" } **En producción**; acompañamiento cerrado en septiembre |
@@ -77,7 +77,7 @@ Por programa:
 
 ### :material-check-decagram: Qué quedó operativo
 
-- **Constructor de formularios por convocatoria.** Cada convocatoria arma su propio formulario desde el sistema, con vista previa en vivo, preguntas y grupos condicionales y campos propios. Cada inscripción conserva la versión exacta del formulario con que se completó. Está en producción desde las publicaciones de octubre.
+- **Constructor de formularios por convocatoria.** Cada convocatoria arma su propio formulario desde el sistema, con vista previa en vivo, preguntas y grupos condicionales y campos propios. Cada inscripción conserva la versión exacta del formulario con que se completó. Está en producción desde septiembre.
 - **Inscripción por link público.** La primera convocatoria abrió en producción el 1 de septiembre y cerró su acompañamiento ese mes. Todas las personas que se inscriben declaran apoderado, y el envío resiste varias inscripciones a la vez.
 - **Dashboard del Programa Becas.** Indicadores, gráficos y exportación en una sola pantalla, validado por el Ministerio el 10/09.
 - **Alta de beneficiarios en SIIS.** El sistema informa cada beneficiario aprobado, con reintento automático y reenvío manual. En octubre se hizo el alta masiva de la Convocatoria 1 y en noviembre se reenviaron 207 casos con la localidad corregida y se dio de alta a los inscriptos de Ñandé.
@@ -102,8 +102,8 @@ Por programa:
 
 - Versión 2 del programa: alcance rearmado por módulo, propuesta funcional con maqueta navegable y recotización en 827 h, en validación del Ministerio.
 - Formularios propios por tipo de dispositivo con el constructor de Becas, franjas horarias, varios edificios y datos de la institución.
-- Edificios: listado, ficha propia, sectores y plazas por edificio, historial, relevamientos y ubicación en el mapa.
-- Plazas, ingreso y egreso en el sistema y en la app: plazas numeradas, baja y reactivación de plazas, cambio de plaza y sugerencias de personas al escribir el documento.
+- Edificios: listado, ficha propia, sectores y plazas por edificio, historial, relevamientos y ubicación en el mapa *(en parte publicado en testing)*.
+- Plazas, ingreso y egreso en el sistema y en la app: plazas numeradas, baja y reactivación de plazas, cambio de plaza y sugerencias de personas al escribir el documento *(en parte publicado en testing)*.
 - Equipo por edificio y roles: responsables obligatorios y alcance por institución o edificio *(publicado en testing, parcial)*.
 - Stock por institución y edificio: ingreso, ajuste, entrega a una persona y traspaso *(publicado en testing, en curso)*.
 - Revisión de seguridad y calidad del programa tras las auditorías.
@@ -127,10 +127,9 @@ Por programa:
 | **Stock por institución y edificio** | En curso |
 | **Equipo por edificio: parte de la app móvil** | Pendiente |
 | **Módulo de Capacitación** | Análisis funcional en curso |
-| **Definición del front del link público** | En análisis |
+| **Definición del aspecto del link público** | En análisis |
 | **Campo «Firma» del constructor** | En curso |
 | **App de campo con el formulario por convocatoria** | Pendiente de confirmación de su cierre |
-| **Padrón de habilitados con herencia** | Pendiente de confirmación de su publicación |
 | **Aprobación de los textos de credenciales** | Pendiente del Ministerio |
 
 ### :material-file-document-multiple-outline: Documentación de la versión
@@ -158,7 +157,7 @@ Está en producción. Continúa el campo «Firma».
 
 ### :material-account-multiple-check: 2. Padrón de habilitados con herencia
 
-El padrón que define quién puede inscribirse se carga una vez en la convocatoria y lo usan todos sus relevamientos. Si un relevamiento necesita su propia lista —una escuela, un barrio— se le carga un **padrón propio** y deja de heredar el general; al quitarlo, vuelve a heredarlo. Desarrollado junto con el constructor; la confirmación de su publicación está pendiente.
+El padrón que define quién puede inscribirse se carga una vez en la convocatoria y lo usan todos sus relevamientos. Si un relevamiento necesita su propia lista —una escuela, un barrio— se le carga un **padrón propio** y deja de heredar el general; al quitarlo, vuelve a heredarlo. Está en producción: se publicó junto con el constructor.
 
 ### :material-cellphone-arrow-down: 3. App de campo con el formulario por convocatoria
 
@@ -166,7 +165,7 @@ El sistema ya envía a la app la versión del formulario y acepta fotos por camp
 
 ### :material-palette-outline: 4. Remediación de interfaz del Programa Dispositivos
 
-Las catorce tareas derivadas de la auditoría de interfaz se resolvieron junto con el desarrollo del programa, porque tocaban las mismas pantallas. No tuvieron horas propias.
+Las catorce tareas derivadas de la auditoría de interfaz se absorbieron en el desarrollo del programa, porque tocaban las mismas pantallas; las que exceden el primer tramo quedan dentro de la Versión 2. No tuvieron horas propias.
 
 ### :material-link-variant: 5. Primera convocatoria con inscripción por link público
 

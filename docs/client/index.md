@@ -20,7 +20,7 @@ hide:
 
     :material-circle:{ .lg .middle style="color: #10b981" } **En ejecución**
 
-    Versión 002 en curso; la 001 cerró el 02/09/2026 al 100% del alcance.
+    Versión 002 cerrada el 29/11/2026; la Versión 003 está en preparación.
 
 -   :material-rocket-launch-outline: **Versiones**
 
