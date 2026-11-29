@@ -7,28 +7,26 @@
 
 ## :material-progress-clock: Mes en curso
 
-<div class="grid cards" markdown>
-
--   :material-calendar-clock: **Noviembre 2026**
-
-    ---
-
-    :material-wallet-outline: Presupuesto: **850 horas**<br>
-    :material-clock-check-outline: Consumido: **42 h 00 min** (5%)<br>
-    :material-check-circle-outline: Saldo: **808 h 00 min** disponibles<br>
-    :material-swap-horizontal: Arranca con el traslado del excedente de octubre
-
-    **Estado:** :material-circle:{ style="color: #3b82f6" } En curso
-
-    [:octicons-arrow-right-16: Ver detalle del mes](mes-2026-11.md)
-
-</div>
+Diciembre 2026 arranca el 01/12 sin traslado: noviembre cerró dentro de su presupuesto.
 
 ---
 
 ## :material-archive-check-outline: Meses cerrados
 
 <div class="grid cards" markdown>
+
+-   :material-calendar-check: **Noviembre 2026**
+
+    ---
+
+    :material-wallet-outline: Presupuesto: **850 horas**
+    :material-clock-check-outline: Imputado: **850 horas** (100%)
+    :material-progress-clock: Esfuerzo real: **850 h 00 min**, con las 42 h trasladadas de octubre
+    :material-swap-horizontal: Trasladado a diciembre: **0 h 00 min**
+
+    **Estado:** :material-circle:{ style="color: #10b981" } Cerrado al 100% del presupuesto
+
+    [:octicons-arrow-right-16: Ver resumen del mes](mes-2026-11.md)
 
 -   :material-calendar-check: **Octubre 2026**
 
