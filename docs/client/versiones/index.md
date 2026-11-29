@@ -9,14 +9,16 @@
 
 <div class="grid cards" markdown>
 
--   :material-circle-outline:{ style="color: #f59e0b" } **Versión 003**
+-   :material-circle:{ style="color: #f59e0b" } **Versión 003 — Producción de lo construido y operación de Dispositivos**
 
     ---
 
-    :material-progress-check: **Estado:** En preparación
-    :material-bullseye-arrow: **Alcance:** se define con el Ministerio a partir de los frentes que continúan de la Versión 002
+    :material-calendar-range: **Período:** 1 dic 2026 → en curso
+    :material-bullseye-arrow: **Objetivo:** Llevar a producción lo construido al cierre de la Versión 002 y completar la operación del Programa Dispositivos
+    :material-progress-check: **Estado:** En curso — alcance en definición con el Ministerio
+    :material-clock-outline: **Dispositivos V2 completa:** 827 h, a aprobar
 
-    [:octicons-arrow-right-16: Ver qué continúa de la Versión 002](version-002.md#que-continua-despues-del-cierre)
+    [:octicons-arrow-right-16: Ver detalle de la versión](version-003.md)
 
 </div>
 

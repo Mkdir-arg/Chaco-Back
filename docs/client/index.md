@@ -20,13 +20,13 @@ hide:
 
     :material-circle:{ .lg .middle style="color: #10b981" } **En ejecución**
 
-    Versión 002 cerrada el 29/11/2026; la Versión 003 está en preparación.
+    Versión 003 en curso desde el 1 de diciembre; la 002 cerró el 29/11/2026.
 
 -   :material-rocket-launch-outline: **Versiones**
 
     ---
 
-    [**Versión 002**](versiones/version-002.md) cerrada el 29/11/2026 · Versión 003 en preparación
+    [**Versión 003**](versiones/version-003.md) en curso desde el 1 de diciembre · [Versión 002](versiones/version-002.md) cerrada el 29/11/2026
 
     La Versión 002 cerró con 2.550 h y los frentes abiertos continúan. La [Versión 001](versiones/version-001.md#informe-de-cierre-de-la-version) cerró al 100% del alcance.
 
@@ -84,7 +84,7 @@ hide:
     Planificación y seguimiento de entregas iterativas.
 
     [:octicons-arrow-right-16: Todas las versiones](versiones/index.md)
-    [:octicons-arrow-right-16: Versión activa (002)](versiones/version-002.md)
+    [:octicons-arrow-right-16: Versión activa (003)](versiones/version-003.md)
     [:octicons-arrow-right-16: Informe de cierre de la 001](versiones/version-001.md#informe-de-cierre-de-la-version)
 
 -   :material-cash-multiple:{ .lg .middle } **Financiero**
@@ -155,6 +155,6 @@ flowchart LR
 ## :material-map-marker-path: Navegación recomendada
 
 !!! tip "Si recién empezás"
-    [**Kick Off**](kickoff.md) :material-arrow-right: [**Metodología**](methodology.md) :material-arrow-right: [**Versión activa**](versiones/version-002.md)
+    [**Kick Off**](kickoff.md) :material-arrow-right: [**Metodología**](methodology.md) :material-arrow-right: [**Versión activa**](versiones/version-003.md)
 
     Tres páginas y tenés el contexto completo para participar.
