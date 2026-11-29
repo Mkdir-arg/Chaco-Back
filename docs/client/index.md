@@ -34,7 +34,7 @@ hide:
 
     ---
 
-    **Noviembre 2026 (en curso):** 813h consumidas de 850h (96%), con 37h disponibles — trabajo al 22/11 más el traslado de octubre
+    **Noviembre 2026 (cerrado):** 850h de 850h (100%), sin excedente a diciembre — trabajo del mes más el traslado de octubre
 
     **Octubre 2026 (cerrado):** esfuerzo real 892h, imputadas las 850h del presupuesto (100%); 42h pasaron a noviembre como consumo inicial
 
