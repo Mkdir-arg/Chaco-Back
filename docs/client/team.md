@@ -39,6 +39,13 @@
     **Rol:** QA y documentación funcional
     **Enfoque:** Pruebas funcionales por perfil, casos de prueba y documentación de las funcionalidades.
 
+-   :material-code-braces:{ .lg .middle } **Nahuel De Francesco**
+
+    ---
+
+    **Rol:** Desarrollador
+    **Enfoque:** Desarrollo, documentación y pruebas. Se sumó al equipo el 09/09/2026.
+
 </div>
 
 !!! note "Participaciones en etapas anteriores"

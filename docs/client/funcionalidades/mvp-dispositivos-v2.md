@@ -6,11 +6,11 @@
 | | |
 |---|---|
 | **Programa** | Dispositivos |
-| **Estado** | **En construcción** desde el 08/10/2026 · se proyecta cerrar octubre con el 40-50 % de las etapas completadas |
+| **Estado** | **Construido** (octubre y noviembre de 2026). Lo integrado hasta mediados de noviembre está **en producción**; lo posterior está **publicado en el ambiente de pruebas del organismo**, a la espera de validación. El stock y la parte móvil del equipo por edificio siguen en curso |
 | **Esfuerzo** | 700 h · aproximadamente 14 semanas |
-| **Entrega prevista** | **viernes 13 de noviembre de 2026** |
-| **Relación con la Versión 2** | Primer tramo de la [propuesta funcional completa](propuesta-dispositivos-v2.md); no la reemplaza, la ordena en el tiempo |
-| **Última actualización** | 2026-10-18 |
+| **Entrega** | Construido durante octubre y noviembre de 2026 |
+| **Relación con la Versión 2** | Primer tramo de la [propuesta funcional completa](propuesta-dispositivos-v2.md), estimada en 827 h: las 700 h de este MVP son el primer recorte y el resto de la Versión 2 sigue en validación del Ministerio |
+| **Última actualización** | 2026-11-29 |
 
 !!! warning "Para qué sirve este documento"
     El alcance que definió el Ministerio está escrito en cuatro párrafos breves. Acá se abre en detalle **qué se entrega y qué no**, para que no haya sorpresas al momento de la entrega. Si algo de lo que figura acá no coincide con lo que el Ministerio tenía en mente, **es el momento de corregirlo**: una vez acordado, esto es lo que se construye.

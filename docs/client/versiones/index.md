@@ -9,16 +9,14 @@
 
 <div class="grid cards" markdown>
 
--   :material-circle:{ style="color: #f59e0b" } **Versión 002 — Constructor de formularios**
+-   :material-circle-outline:{ style="color: #f59e0b" } **Versión 003**
 
     ---
 
-    :material-calendar-range: **Período:** 1 sep 2026 → en curso
-    :material-bullseye-arrow: **Objetivo:** Que el Ministerio arme sus propios formularios desde el sistema y llevar esa capacidad a la app de campo
-    :material-progress-check: **Estado:** En curso
-    :material-clock-outline: **Constructor:** 270 h aprobadas · 197 h ejecutadas · 73 h por ejecutar
+    :material-progress-check: **Estado:** En preparación
+    :material-bullseye-arrow: **Alcance:** se define con el Ministerio a partir de los frentes que continúan de la Versión 002
 
-    [:octicons-arrow-right-16: Ver detalle de la versión](version-002.md)
+    [:octicons-arrow-right-16: Ver qué continúa de la Versión 002](version-002.md#que-continua-despues-del-cierre)
 
 </div>
 
@@ -27,6 +25,17 @@
 ## :material-archive-outline: Versiones cerradas
 
 <div class="grid cards" markdown>
+
+-   :material-check-circle:{ style="color: #10b981" } **Versión 002 — Constructor de formularios y primer tramo de Dispositivos**
+
+    ---
+
+    :material-calendar-range: **Período:** 1 sep 2026 → 29 nov 2026
+    :material-bullseye-arrow: **Objetivo:** Que el Ministerio arme sus propios formularios desde el sistema, poner en operación el link público y construir el primer tramo de Dispositivos
+    :material-progress-check: **Estado:** Cerrada el 29/11/2026 — los frentes abiertos continúan
+    :material-clock-outline: **Horas del período:** 2.550 h
+
+    [:octicons-arrow-right-16: Ver informe de cierre](version-002.md#informe-de-cierre-de-la-version)
 
 -   :material-check-circle:{ style="color: #10b981" } **Versión 001 — Programa Becas y RBAC**
 
@@ -43,6 +52,7 @@
 
 | Versión | Período | :material-check-circle-outline: Completado | :material-clock-time-eight-outline: Continúa en la próxima |
 |---|---|---|---|
+| [002 — Constructor de formularios y primer tramo de Dispositivos](version-002.md) | 1 sep → 29 nov 2026 | Constructor de formularios, link público, dashboard de Becas, alta en SIIS, rendimiento del acceso y primer tramo operativo de Dispositivos, más el alcance incorporado durante la ejecución | Versión 2 completa de Dispositivos (en validación), stock y equipo por edificio, app de campo con el formulario por convocatoria y publicación en producción de lo que está en testing |
 | [001 — Programa Becas y RBAC](version-001.md) | 3 jun → 31 ago 2026 | Los 10 ítems del alcance comprometido, más el alcance incorporado durante la ejecución (inscripción por link público, integraciones, reportes de Becas y desarrollo de Dispositivos) | Constructor de formularios por convocatoria, app de campo con el formulario nuevo y remediación de diseño de Dispositivos |
 
 ---

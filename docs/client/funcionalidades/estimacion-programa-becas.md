@@ -7,6 +7,8 @@
 
 > **Nota de consumo (cierre de junio 2026):** en junio se consumieron 499 horas del sprint en análisis funcional (Becas, legajos, programa Dispositivos), desarrollo del motor RBAC y del backend de Becas, Design System, app de campo y mockups del equipo UX, cerrando el mes dentro del presupuesto de 500 horas (100%). Las 654 horas estimadas en este documento corresponden a trabajo comprometido que se ejecuta en los meses siguientes.
 
+> **Nota de alcance posterior (29/11/2026):** el consumo de Becas posterior a esta estimación incluye alcance incorporado después de ella: el constructor de formularios, la inscripción por link público, el dashboard, el alta de beneficiarios en SIIS y distintos cambios de alcance pedidos durante la ejecución. El detalle está en el [informe de cierre de la Versión 002](../versiones/version-002.md#informe-de-cierre-de-la-version).
+
 ---
 
 ## 1. Resumen ejecutivo

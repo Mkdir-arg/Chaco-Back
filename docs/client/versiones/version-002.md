@@ -1,63 +1,145 @@
-# :material-package-variant: Versión 002
+# :material-package-variant-closed: Versión 002
 
 <div class="grid cards" markdown>
 
--   :material-circle:{ style="color: #f59e0b" } **Estado**
+-   :material-check-circle:{ style="color: #10b981" } **Estado**
 
-    En curso
+    Cerrada el 29/11/2026
 
 -   :material-calendar-range: **Período**
 
-    1 sep 2026 → en curso
+    1 sep 2026 → 29 nov 2026
 
 -   :material-counter: **Avance**
 
-    Constructor al 93%
+    Alcance comprometido entregado; los frentes abiertos continúan
 
 -   :material-clock-outline: **Horas del período**
 
-    480 h (al 16/09)
+    2.550 h
 
 </div>
 
 !!! abstract "Objetivo"
-    Que el equipo del Ministerio pueda **armar y administrar sus propios formularios** desde el sistema, sin depender de desarrollo, y llevar esa capacidad también a la **app de campo**. En paralelo, completar la remediación de interfaz del **Programa Dispositivos** y acompañar la puesta en operación de la inscripción por link público.
+    Que el equipo del Ministerio pueda **armar y administrar sus propios formularios** desde el sistema, sin depender de desarrollo, y llevar esa capacidad también a la **app de campo**. En paralelo, poner en operación la inscripción por link público, completar la remediación de interfaz del **Programa Dispositivos** y construir su primer tramo operativo.
+
+!!! success "Versión cerrada el 29/11/2026"
+    El **constructor de formularios**, el **dashboard de Becas**, el **alta de beneficiarios en SIIS** y la **primera convocatoria por link público** quedaron operativos, y el **Programa Dispositivos** pasó de la definición a un primer tramo construido. La versión absorbió además alcance nuevo pedido durante su ejecución, que se detalla en el [informe de cierre](#informe-de-cierre-de-la-version). Los frentes que siguen abiertos continúan después del cierre.
 
 !!! info "Continuidad de la Versión 001"
-    Esta versión toma los frentes que quedaron abiertos al [cierre de la Versión 001](version-001.md#informe-de-cierre-de-la-version). El alcance se completa a medida que se acuerdan las definiciones con el Ministerio: acá se publica solo lo confirmado.
+    Esta versión tomó los frentes que quedaron abiertos al [cierre de la Versión 001](version-001.md#informe-de-cierre-de-la-version).
 
 ---
 
 ## :material-clipboard-list-outline: Alcance de la versión
 
-| # | Funcionalidad | Prioridad | Estado al 16/09 | Hs aprobadas | Ejecutado |
-|:-:|---|:-:|:-:|:-:|:-:|
-| 1 | Constructor de formularios por convocatoria | Alta | **En pruebas** — integrado a la rama de trabajo el 15/09, en DEV y en QA | 270 h | **251 h 30 min (93%)** |
-| 2 | Padrón de habilitados con herencia por relevamiento | Alta | Desarrollado — pendiente de publicación | *(dentro del constructor)* | — |
-| 3 | App de campo con el formulario por convocatoria | Alta | Pendiente — equipo móvil | A estimar | — |
-| 4 | Remediación de interfaz del Programa Dispositivos | Media | **Reencuadrada en la Versión 2** del programa | *(dentro de la Versión 2)* | — |
-| 5 | Primera convocatoria con inscripción por link público | Media | **Abierta en producción desde el 01/09** — en acompañamiento | — | 20 h |
-| 6 | Textos de los correos de credenciales — aprobación | Baja | Pendiente del Ministerio | — | — |
-| 7 | Dashboard del Programa Becas | Media | **Terminado** — validado por el Ministerio el 10/09, en producción | 86 h | **86 h (100%)** |
-| 8 | Programa Dispositivos — Versión 2 del programa | Media | **Estimada — en validación del Ministerio** | 827 h *(propuestas)* | 19 h 30 min |
-| 9 | Rendimiento del acceso al sistema | Media | **Terminado** | *sin validación* | 9 h 30 min |
-| 10 | Alta de beneficiarios en SIIS | Alta | **Desarrollado — en pruebas** | *sin validación* | 43 h 30 min |
+Estado real al 29/11/2026. «En producción» indica lo que ya está en el ambiente de producción del organismo; «publicado en testing» indica lo que está en el ambiente de pruebas del organismo, a la espera de su validación.
+
+| # | Funcionalidad | Prioridad | Estado al 29/11 |
+|:-:|---|:-:|---|
+| 1 | Constructor de formularios por convocatoria | Alta | :material-check-circle:{ style="color: #10b981" } **En producción.** Queda en curso el campo «Firma», publicado en testing |
+| 2 | Padrón de habilitados con herencia por relevamiento | Alta | :material-clock-outline:{ style="color: #f59e0b" } Desarrollado junto con el constructor; **pendiente de confirmación** de su publicación |
+| 3 | App de campo con el formulario por convocatoria | Alta | :material-clock-outline:{ style="color: #f59e0b" } **Continúa.** El sistema ya envía la versión del formulario y acepta fotos por campo; falta confirmar el cierre en la app |
+| 4 | Remediación de interfaz del Programa Dispositivos | Media | :material-check-circle:{ style="color: #10b981" } Absorbida por el desarrollo del programa (ítem 8) |
+| 5 | Primera convocatoria con inscripción por link público | Media | :material-check-circle:{ style="color: #10b981" } **En producción**; acompañamiento cerrado en septiembre |
+| 6 | Textos de los correos de credenciales — aprobación | Baja | :material-clock-outline:{ style="color: #f59e0b" } Pendiente del Ministerio; los correos operan |
+| 7 | Dashboard del Programa Becas | Media | :material-check-circle:{ style="color: #10b981" } **En producción**; validado por el Ministerio el 10/09 |
+| 8 | Programa Dispositivos — Versión 2 | Media | :material-check-circle:{ style="color: #10b981" } **Primer tramo construido** (en producción hasta mediados de noviembre y el resto publicado en testing). La Versión 2 completa, estimada en 827 h, sigue en validación del Ministerio |
+| 9 | Rendimiento del acceso al sistema | Media | :material-check-circle:{ style="color: #10b981" } **En producción** |
+| 10 | Alta de beneficiarios en SIIS | Alta | :material-check-circle:{ style="color: #10b981" } **En producción**; los ajustes siguen como mantenimiento |
 
 !!! note "Criterio de las horas"
-    El constructor de formularios se aprobó con un alcance de **270 h**: **94 h 30 min** se ejecutaron dentro de la Versión 001 y **157 h** en esta versión, así que quedan **18 h 30 min** por ejecutar — dentro de esas horas está la adaptación de la app de campo, que todavía no arrancó. El dashboard se presentó al Ministerio el 05/09/2026 con **86 h** y **el Ministerio validó ese alcance y esas horas el 10/09/2026**. Los frentes marcados *A estimar* se cuantifican cuando se cierre su definición. Los marcados **sin validación** —la integración con SIIS y el rendimiento del acceso— son trabajo técnico que el equipo resolvió sin una estimación previa aprobada: sus horas se informan igual, pero no se presentan como alcance a validar. El consumo real se registra, como siempre, en el [detalle por entregable](../financiero/detalle-tareas.md).
+    Las **2.550 h** son el consumo imputado de los tres meses de la versión: septiembre 850 h, octubre 850 h y noviembre 850 h, cada mes al 100% de su presupuesto. El constructor se aprobó con un alcance de **270 h**, de las cuales 94 h 30 min se ejecutaron en la Versión 001. El dashboard se aprobó con **86 h** y el Ministerio validó ese alcance y esas horas el 10/09/2026. La integración con SIIS y el rendimiento del acceso fueron trabajo técnico resuelto sin estimación previa aprobada: sus horas se informan igual. El desglose día por día y por entregable está en el [detalle de consumo](../financiero/detalle-tareas.md).
 
 ---
 
-## :material-chart-timeline-variant: Avance al 16/09/2026
+## :material-flag-checkered: Informe de cierre de la versión
 
-**480 h** de trabajo en lo que va de la versión, con el equipo completo. Lo que se movió:
+### :material-clock-outline: Horas de la versión
 
-- **La inscripción por link público abrió el 1 de septiembre** en el entorno del organismo. Además del acompañamiento de la apertura y de la medición de uso, el programa pidió **cuatro ajustes de texto** sobre el link ya publicado —qué contacto se muestra en cada pantalla y qué dice el mensaje cuando un documento no puede inscribirse—, que se aplicaron y publicaron en el día.
-- **Constructor de formularios: 251 h 30 min de 270 (93%)**. El backoffice y el link público quedaron terminados, y el **15/09 el constructor se integró con todo lo publicado desde fin de agosto** y pasó al ambiente de pruebas del organismo. **Quedan 18 h 30 min**, y adentro está la adaptación de la app de campo: es el frente a vigilar del mes.
-- **Dashboard del Programa Becas: terminado, 86 h de 86 (100%)**. Publicado en producción, con la exportación de respuestas por persona y la corrección de rendimiento. El Ministerio validó el alcance y las horas el 10/09, y el desarrollo se cerró el 16/09 justo dentro de lo aprobado.
-- **Programa Dispositivos — versión 2**: alcance rearmado por módulo, con la propuesta funcional y la estimación de 628 h presentadas y en validación del Ministerio.
-- **Alta de beneficiarios en SIIS**: el sistema informa al organismo cada beneficiario aprobado —al aprobar con cupo y al promover desde la lista de espera—, con el envío auditado paso por paso, reintento automático si el servicio no responde, y corrección y reenvío manual desde el caso. Desarrollado y en pruebas; **43 h 30 min** ejecutadas, sin alcance estimado previo.
-- **Rendimiento del acceso al sistema: terminado**. Se identificó por qué el ingreso demoraba y se cambió el método de resguardo de contraseñas, ya integrado y publicado. El modo de ejecución con varios procesos queda disponible como configuración del ambiente, a criterio de la infraestructura del organismo.
+**2.550 h** imputadas, frente a las 1.699 h 12 min de la [Versión 001](version-001.md).
+
+| Mes | Horas imputadas |
+|---|--:|
+| Septiembre 2026 | 850 h |
+| Octubre 2026 | 850 h |
+| Noviembre 2026 | 850 h |
+| **Total** | **2.550 h** |
+
+Por programa:
+
+| Programa | Horas |
+|---|--:|
+| Becas | 972 h *(868 h 30 min de trabajo del período y 103 h 30 min trasladadas de agosto)* |
+| Dispositivos | 661 h |
+| Transversal (seguridad, rendimiento, diseño, app de campo, capacitación y gestión) | 917 h |
+| **Total** | **2.550 h** |
+
+### :material-check-decagram: Qué quedó operativo
+
+- **Constructor de formularios por convocatoria.** Cada convocatoria arma su propio formulario desde el sistema, con vista previa en vivo, preguntas y grupos condicionales y campos propios. Cada inscripción conserva la versión exacta del formulario con que se completó. Está en producción desde las publicaciones de octubre.
+- **Inscripción por link público.** La primera convocatoria abrió en producción el 1 de septiembre y cerró su acompañamiento ese mes. Todas las personas que se inscriben declaran apoderado, y el envío resiste varias inscripciones a la vez.
+- **Dashboard del Programa Becas.** Indicadores, gráficos y exportación en una sola pantalla, validado por el Ministerio el 10/09.
+- **Alta de beneficiarios en SIIS.** El sistema informa cada beneficiario aprobado, con reintento automático y reenvío manual. En octubre se hizo el alta masiva de la Convocatoria 1 y en noviembre se reenviaron 207 casos con la localidad corregida y se dio de alta a los inscriptos de Ñandé.
+- **Rendimiento.** El ingreso al sistema y las pantallas de Becas responden en menos de un segundo con volumen real.
+- **Programa Dispositivos, primer tramo.** Admisiones, camas, sectores y plazas, registro diario, bitácora por turno, estadía con cambio de plaza, egreso con motivo, relevamiento de edificios desde la app de campo y fichas propias de cada edificio. Lo anterior a mediados de noviembre está en producción; lo posterior está publicado en el ambiente de pruebas del organismo.
+
+### :material-plus-box-multiple-outline: Alcance incorporado durante la versión
+
+**Becas**
+
+- Roles de Becas que ya no se pisan: el Coordinador administra los requisitos de identidad y el Coordinador Regional consulta la revisión. Varios usuarios pueden compartir correo.
+- Notificaciones por campaña: el programa escribe a un grupo de personas desde el sistema, con imágenes y adjuntos.
+- Territoriales con varios segmentos y solapa de Convocatorias.
+- Cierre automático de convocatorias y relevamientos por vencimiento, con aviso al operador.
+- Correcciones de cupo y lista de espera, requisitos reordenables arrastrando y Excel de respuestas con fecha de nacimiento.
+- Ajustes de la integración con SIIS: programas que no validan con SIIS, avisos claros cuando el servicio no responde y planilla de errores para el organismo.
+- Alta de oficio de inscriptos desde una planilla, sin enviar el aviso por correo *(publicado en testing)*.
+- Eliminación de programas, segmentos, convocatorias y relevamientos, y catálogo de Provincia y Localidad en los requisitos generales *(publicado en testing)*.
+- Interfaz unificada de Becas, con acciones fijas en las tablas.
+
+**Dispositivos**
+
+- Versión 2 del programa: alcance rearmado por módulo, propuesta funcional con maqueta navegable y recotización en 827 h, en validación del Ministerio.
+- Formularios propios por tipo de dispositivo con el constructor de Becas, franjas horarias, varios edificios y datos de la institución.
+- Edificios: listado, ficha propia, sectores y plazas por edificio, historial, relevamientos y ubicación en el mapa.
+- Plazas, ingreso y egreso en el sistema y en la app: plazas numeradas, baja y reactivación de plazas, cambio de plaza y sugerencias de personas al escribir el documento.
+- Equipo por edificio y roles: responsables obligatorios y alcance por institución o edificio *(publicado en testing, parcial)*.
+- Stock por institución y edificio: ingreso, ajuste, entrega a una persona y traspaso *(publicado en testing, en curso)*.
+- Revisión de seguridad y calidad del programa tras las auditorías.
+
+**Transversal**
+
+- Auditoría integral y red de seguridad: se cerraron accesos sin sesión, se retiraron datos de ejemplo del arranque y se sumaron controles automáticos antes de cada publicación.
+- Dependencias actualizadas, procedimiento de vuelta atrás y exportaciones pesadas fuera del pedido del usuario.
+- Sistema de diseño aplicado a las pantallas de Becas y Dispositivos, con tablas legibles en notebooks.
+- App de campo desde el navegador: sin instalación, funciona sin conexión y guarda fotos y adjuntos.
+- Mapa con capas y domicilio a coordenadas, y notificaciones por correo de alta *(publicados en testing)*.
+- Capacitación y gestión: videos de capacitación de Becas y Dispositivos, capacitación a usuarios, casos de prueba para el control de calidad del organismo y reuniones diarias de coordinación.
+
+### :material-arrow-right-bold-box-outline: Qué continúa después del cierre
+
+| Frente | Estado al cierre |
+|---|---|
+| **Programa Dispositivos — Versión 2 completa** | En validación del Ministerio, estimada en 827 h. Lo que supera al primer tramo no se construye hasta su aprobación |
+| **Análisis funcional de la Versión 2.2 de Dispositivos** | En curso |
+| **Publicación en producción de lo construido desde mediados de noviembre** | Publicado en testing, a la espera de validación |
+| **Stock por institución y edificio** | En curso |
+| **Equipo por edificio: parte de la app móvil** | Pendiente |
+| **Módulo de Capacitación** | Análisis funcional en curso |
+| **Definición del front del link público** | En análisis |
+| **Campo «Firma» del constructor** | En curso |
+| **App de campo con el formulario por convocatoria** | Pendiente de confirmación de su cierre |
+| **Padrón de habilitados con herencia** | Pendiente de confirmación de su publicación |
+| **Aprobación de los textos de credenciales** | Pendiente del Ministerio |
+
+### :material-file-document-multiple-outline: Documentación de la versión
+
+- [Programa Becas — el sistema construido](../funcionalidades/programa-becas-sistema.md): cómo funciona hoy, en detalle.
+- [Programa Dispositivos](../funcionalidades/programa-dispositivos.md): definición aprobada y Versión 1.
+- [Dispositivos — MVP de la Versión 2](../funcionalidades/mvp-dispositivos-v2.md) y [propuesta funcional de la Versión 2](../funcionalidades/propuesta-dispositivos-v2.md).
+- [Correos de credenciales](../funcionalidades/correos-credenciales.md): textos publicados para revisión del Ministerio.
+- [Módulo financiero](../financiero/index.md): consumo mes por mes y detalle por entregable.
 
 ---
 
@@ -65,47 +147,44 @@
 
 ### :material-form-select: 1. Constructor de formularios por convocatoria
 
-Hoy el formulario que completa cada persona —desde la app de campo o desde el link público— es fijo: cualquier cambio en las preguntas, en el orden o en el comportamiento requiere desarrollo. Con el constructor, **cada convocatoria arma su propio formulario desde el sistema**:
+Antes, el formulario que completa cada persona —desde la app de campo o desde el link público— era fijo: cualquier cambio requería desarrollo. Con el constructor, **cada convocatoria arma su propio formulario desde el sistema**:
 
 - **Catálogo de preguntas en grupos**, reordenables arrastrando, donde cada pregunta declara en qué canal se pide (app de campo, link público o ambos).
-- **Constructor por convocatoria con vista previa en vivo**: se ordenan grupos y preguntas, se agregan títulos y textos de ayuda y se crean campos propios de esa convocatoria, viendo en el momento lo que verá la persona.
+- **Constructor por convocatoria con vista previa en vivo**: se ordenan grupos y preguntas, se agregan títulos y textos de ayuda y se crean campos propios.
 - **Preguntas y grupos condicionales**: un campo se muestra solo si se cumple una condición sobre respuestas anteriores (por ejemplo, los datos del apoderado solo para menores de 18). Las reglas se validan también en el servidor.
-- **Cada inscripción conserva la versión exacta de su formulario**, de modo que un cambio de diseño posterior no reinterpreta los casos anteriores.
+- **Cada inscripción conserva la versión exacta de su formulario**, de modo que un cambio posterior no reinterpreta los casos anteriores.
+
+Está en producción. Continúa el campo «Firma».
 
 ### :material-account-multiple-check: 2. Padrón de habilitados con herencia
 
-El padrón que define quién puede inscribirse se carga una vez en la convocatoria y lo usan todos sus relevamientos. Si un relevamiento necesita su propia lista —una escuela, un barrio— se le carga un **padrón propio** y deja de heredar el general; al quitarlo, vuelve a heredarlo.
+El padrón que define quién puede inscribirse se carga una vez en la convocatoria y lo usan todos sus relevamientos. Si un relevamiento necesita su propia lista —una escuela, un barrio— se le carga un **padrón propio** y deja de heredar el general; al quitarlo, vuelve a heredarlo. Desarrollado junto con el constructor; la confirmación de su publicación está pendiente.
 
 ### :material-cellphone-arrow-down: 3. App de campo con el formulario por convocatoria
 
-La aplicación móvil pasa a mostrar los formularios diseñados por convocatoria, con sus grupos, preguntas condicionales y campos propios. Lo toma el equipo móvil. **Mientras tanto la app actual sigue funcionando sin cambios**: el sistema traduce automáticamente entre el esquema anterior y el nuevo, de modo que ambas modalidades conviven durante la transición.
+El sistema ya envía a la app la versión del formulario y acepta fotos por campo, y la app de campo se puso en marcha desde el navegador en el ambiente del organismo. **La app actual sigue funcionando sin cambios**: el sistema traduce entre el esquema anterior y el nuevo. Continúa hasta confirmar que la app muestra el formulario propio de cada convocatoria.
 
 ### :material-palette-outline: 4. Remediación de interfaz del Programa Dispositivos
 
-Las catorce tareas derivadas de la auditoría funcional y de interfaz del programa quedaron
-**reencuadradas dentro de la Versión 2 del programa** (ítem 8): la revisión del 08/09/2026 mostró que
-casi todas tocaban las mismas pantallas que la Versión 2 rehace, así que se resuelven una sola vez y
-sus horas están contempladas en esa estimación, no aparte.
+Las catorce tareas derivadas de la auditoría de interfaz se resolvieron junto con el desarrollo del programa, porque tocaban las mismas pantallas. No tuvieron horas propias.
 
 ### :material-link-variant: 5. Primera convocatoria con inscripción por link público
 
-Acompañamiento de la apertura: configuración de la convocatoria y su padrón, seguimiento de los casos que ingresan por el link y de su revisión en el backoffice.
+Abrió en producción el 1 de septiembre. Se acompañó la apertura, se aplicaron cuatro ajustes de texto y se cerró el acompañamiento ese mes. La definición del aspecto del link público continúa en análisis.
 
 ### :material-email-check-outline: 6. Textos de los correos de credenciales
 
-Los correos de alta de usuario y de recuperación de contraseña están operativos; sus [textos siguen publicados](../funcionalidades/correos-credenciales.md) para revisión del Ministerio. Si piden ajustes, se editan sin cambiar el circuito.
+Los correos de alta de usuario y de recuperación de contraseña están operativos; sus [textos siguen publicados](../funcionalidades/correos-credenciales.md) para revisión del Ministerio.
 
 ### :material-chart-box-outline: 7. Dashboard del Programa Becas
 
-Una nueva solapa **Dashboard** dentro de la configuración del programa, junto a *Requisitos del programa*, que concentra en una sola pantalla los indicadores de seguimiento y permite descargar la información. Propuesta enviada al Ministerio el 05/09/2026 con un [mock up navegable](https://claude.ai/code/artifact/672365a4-39ae-4ef9-895d-3664a99e77fb); queda a su validación.
+Una solapa **Dashboard** dentro de la configuración del programa concentra los indicadores de seguimiento y permite descargar la información. Se presentó al Ministerio el 05/09/2026 con 86 h; el Ministerio validó el alcance y las horas el 10/09/2026 y está en producción.
 
-- **Filtros** por período, segmento, convocatoria, relevamiento y canal de carga (territorial o link público). Todos los indicadores, gráficos y descargas responden a los filtros aplicados.
-- **Indicadores principales:** convocatorias activas, relevamientos en curso, formularios recibidos y su variación respecto del período anterior, aprobados y tasa de aprobación, cupo ocupado y lista de espera.
-- **Gráficos:** formularios recibidos por semana, estado de los formularios, avance por convocatoria, relevamientos por estado, embudo de revisión, producción por territorial, respuestas de los formularios por pregunta y formularios por localidad.
-- **Exportación:** cada gráfico se puede ver como tabla y descargar en CSV; descarga general en Excel con una hoja por bloque; impresión o PDF del tablero completo.
-- **Permisos:** lo ven los mismos perfiles que hoy acceden a los reportes, cada uno dentro de su alcance.
-
-**Estimación:** 86 h para el desarrollo completo (análisis, desarrollo, pruebas automáticas, control de calidad y puesta en producción). Como alternativa, el bloque *Respuestas de los formularios* puede postergarse hasta finalizar el constructor de formularios, que cambia la forma en que se guardan las respuestas: en ese caso la propuesta queda en 70 h.
+- **Filtros** por período, segmento, convocatoria, relevamiento y canal de carga (territorial o link público).
+- **Indicadores principales:** convocatorias activas, relevamientos en curso, formularios recibidos, aprobados y tasa de aprobación, cupo ocupado y lista de espera.
+- **Gráficos** de formularios por semana y estado, avance por convocatoria, embudo de revisión, producción por territorial y respuestas por pregunta.
+- **Exportación** en CSV por gráfico, Excel general con una hoja por bloque e impresión o PDF.
+- **Permisos:** lo ven los mismos perfiles que acceden a los reportes, cada uno dentro de su alcance.
 
 ---
 
