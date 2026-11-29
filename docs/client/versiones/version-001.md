@@ -77,7 +77,7 @@ Estos frentes no estaban en el alcance original y se absorbieron a pedido del Mi
 
 | Frente | Estado al cierre |
 |---|---|
-| **Constructor de formularios por convocatoria** | En desarrollo. Alcance aprobado de 270 h, de las cuales 94 h 30 min se ejecutaron dentro de agosto |
+| **Constructor de formularios por convocatoria** | En desarrollo. Alcance aprobado de 270 h, de las cuales 94 h 30 min se ejecutaron dentro de agosto. Continuó y se cerró en la [Versión 002](version-002.md#informe-de-cierre-de-la-version) |
 | **App de campo con el formulario por convocatoria** | Pendiente del equipo móvil. La app actual sigue funcionando sin cambios: el sistema traduce entre ambos esquemas |
 | **Remediación de diseño del Programa Dispositivos** | Catorce tareas derivadas de la auditoría de interfaz, en curso |
 | **Aprobación de los textos de credenciales** | Los correos están operativos; sus textos siguen publicados para revisión del Ministerio |

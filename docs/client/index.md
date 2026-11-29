@@ -20,15 +20,15 @@ hide:
 
     :material-circle:{ .lg .middle style="color: #10b981" } **En ejecución**
 
-    Versión 002 en curso; la 001 cerró el 02/09/2026 al 100% del alcance.
+    Versión 002 cerrada el 29/11/2026; la Versión 003 está en preparación.
 
--   :material-rocket-launch-outline: **Versión activa**
+-   :material-rocket-launch-outline: **Versiones**
 
     ---
 
-    [**Versión 002**](versiones/version-002.md) — Constructor de formularios
+    [**Versión 002**](versiones/version-002.md) cerrada el 29/11/2026 · Versión 003 en preparación
 
-    En curso desde el 1 de septiembre. La [Versión 001](versiones/version-001.md#informe-de-cierre-de-la-version) cerró al 100% del alcance.
+    La Versión 002 cerró con 2.550 h y los frentes abiertos continúan. La [Versión 001](versiones/version-001.md#informe-de-cierre-de-la-version) cerró al 100% del alcance.
 
 -   :material-cash-check-outline: **Estado financiero**
 
@@ -52,7 +52,7 @@ hide:
 
     ---
 
-    **30 de octubre 2026**
+    **29 de noviembre de 2026**
 
     Documentación viva — se actualiza al cierre de cada versión.
 
