@@ -102,7 +102,7 @@ Los supervisores ven, por capacitación, **quién la completó y quién no**, co
 | **Total** | | **156** |
 
 !!! warning "Dependencia"
-    La subida de videos grandes requiere que el proveedor de infraestructura habilite el tamaño de subida y el espacio de almacenamiento. Si no fuera posible, la alternativa es enlazar videos externos, lo que baja el esfuerzo de los videos pero suma una revisión de seguridad.
+    La subida de videos grandes requiere que el proveedor de infraestructura habilite el tamaño de subida, el espacio de almacenamiento y la configuración que permite adelantar y retroceder el video sin descargarlo entero. **Mientras eso no esté habilitado, los videos se enlazan desde un servicio externo**, aunque el Ministerio haya elegido subirlos al sistema. Enlazar videos externos baja el esfuerzo de los videos pero suma una revisión de seguridad.
 
 ---
 

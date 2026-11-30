@@ -4,7 +4,7 @@
 <style>
 /* Layout: documento de propuestas con solapas por análisis; cada pantalla va dentro de un marco que replica el shell real
    (backoffice: sidebar blanco + barra superior; link público: panel de marca + columna de contenido).
-   Tokens copiados de static/custom/css/chaco-tokens.css. El producto es light-only: el mockup también. */
+   Colores y medidas del sistema de diseño. El producto es light-only: el mockup también. */
 :root{
   color-scheme: light;
   --brand:#5059bc; --brand-strong:#3730a3; --pink:#f98dff;
@@ -371,7 +371,7 @@ textarea.fld{resize:vertical;min-height:64px}
 
   <!-- 1a -->
   <div class="pantalla">
-    <div class="pantalla__cap"><h3>1a · Listado de apariencias</h3><span class="tag">Arquetipo Listado · Programas › Configuración</span></div>
+    <div class="pantalla__cap"><h3>1a · Listado de apariencias</h3><span class="tag">Listado · Programas › Configuración</span></div>
     <div class="marco-scroll">
       <div class="bo">
         <aside class="bo-side" aria-label="Menú (ejemplo)">
@@ -445,7 +445,7 @@ textarea.fld{resize:vertical;min-height:64px}
 
   <!-- 1b -->
   <div class="pantalla">
-    <div class="pantalla__cap"><h3>1b · Editor con vista previa en vivo</h3><span class="tag">Formulario con asistencia lateral · interactivo</span></div>
+    <div class="pantalla__cap"><h3>1b · Editor con vista previa en vivo</h3><span class="tag">Formulario con vista previa al costado · interactivo</span></div>
     <p class="pantalla__nota">Probalo: cambiá colores y textos y mirá la vista previa. Si elegís un color claro (por ejemplo amarillo), aparece el aviso de contraste y no deja guardar.</p>
     <div class="marco-scroll">
       <div class="bo" style="grid-template-columns:minmax(0,1fr);min-width:1040px">
@@ -611,7 +611,7 @@ textarea.fld{resize:vertical;min-height:64px}
         <h3>Qué cambió y qué no</h3>
         <ul>
           <li><b>Cambió:</b> logo, nombre y bajada de marca, colores del panel y del pie, imagen de fondo, etiqueta, título, bajada y contacto.</li>
-          <li><b>Igual:</b> estructura, stepper de 3 pasos, preguntas, botones, campos y el aviso de la Ley 25.326.</li>
+          <li><b>Igual:</b> estructura, los 3 pasos, preguntas, botones, campos y el aviso de la Ley 25.326.</li>
           <li>Con imagen de fondo se dibuja una capa del color principal encima, para que el texto blanco siga leyéndose.</li>
         </ul>
       </div>
@@ -628,8 +628,8 @@ textarea.fld{resize:vertical;min-height:64px}
       <h2>Capacitaciones internas</h2>
       <p>Un módulo nuevo para que un autor arme capacitaciones sobre los módulos del sistema (empezando por Becas) con <b>pasos</b> de video, lectura o documento, las asigne por rol, programa o persona, y que cada usuario vea <b>sus capacitaciones</b> y su avance. Los supervisores ven quién terminó.</p>
       <ul>
-        <li>Video subido al sistema (MP4 hasta 500 MB) o, si el proveedor de infraestructura no habilita el espacio, enlace externo.</li>
-        <li>Material de lectura con formato básico, saneado en el servidor.</li>
+        <li>Video subido al sistema (MP4 hasta 500 MB) o, si el proveedor de infraestructura no habilita la subida y la reproducción de videos, enlace externo.</li>
+        <li>Material de lectura con formato básico.</li>
         <li>El avance nunca se borra: ni al archivar ni al cambiar de rol.</li>
       </ul>
     </div>
@@ -647,7 +647,7 @@ textarea.fld{resize:vertical;min-height:64px}
 
   <!-- 2a -->
   <div class="pantalla">
-    <div class="pantalla__cap"><h3>2a · Mis capacitaciones (cada usuario)</h3><span class="tag">Grupo nuevo del sidebar «Capacitaciones»</span></div>
+    <div class="pantalla__cap"><h3>2a · Mis capacitaciones (cada usuario)</h3><span class="tag">Grupo nuevo del menú «Capacitaciones»</span></div>
     <div class="marco-scroll">
       <div class="bo">
         <aside class="bo-side" aria-label="Menú (ejemplo)">
@@ -703,7 +703,7 @@ textarea.fld{resize:vertical;min-height:64px}
 
   <!-- 2b -->
   <div class="pantalla">
-    <div class="pantalla__cap"><h3>2b · Cursar una capacitación</h3><span class="tag">Índice de pasos + contenido · interactivo · arquetipo nuevo «Cursado» (necesita ficha)</span></div>
+    <div class="pantalla__cap"><h3>2b · Cursar una capacitación</h3><span class="tag">Índice de pasos + contenido · interactivo</span></div>
     <p class="pantalla__nota">Tocá los pasos del índice: el video se marca «visto» al llegar al 90 %; cualquier paso se cierra con «Marcar como completado y seguir».</p>
     <div class="marco-scroll">
       <div class="bo" style="grid-template-columns:minmax(0,1fr);min-width:1000px">
@@ -738,7 +738,7 @@ textarea.fld{resize:vertical;min-height:64px}
 
   <!-- 2c -->
   <div class="pantalla">
-    <div class="pantalla__cap"><h3>2c · Administrar: detalle de una capacitación</h3><span class="tag">Arquetipo Detalle con solapas · Pasos / Destinatarios / Avance · interactivo</span></div>
+    <div class="pantalla__cap"><h3>2c · Administrar: detalle de una capacitación</h3><span class="tag">Detalle con solapas · Pasos / Destinatarios / Avance · interactivo</span></div>
     <div class="marco-scroll">
       <div class="bo" style="grid-template-columns:minmax(0,1fr);min-width:1000px">
         <div class="bo-main">
@@ -797,9 +797,9 @@ textarea.fld{resize:vertical;min-height:64px}
   <div class="resumen">
     <div>
       <h2>Novedades de versión</h2>
-      <p>Cuando sale una versión con cambios visibles, el usuario ve <b>una sola vez</b> un aviso con lo nuevo, agrupado en Nuevo, Mejora y Corrección, filtrado por su rol. Después lo puede consultar en <b>Novedades</b>, en el menú de perfil, donde también se ve qué versión está corriendo. La app móvil recibe lo mismo por API.</p>
+      <p>Cuando sale una versión con cambios visibles, el usuario ve <b>una sola vez</b> un aviso con lo nuevo, agrupado en Nuevo, Mejora y Corrección, filtrado por su rol. Después lo puede consultar en <b>Novedades</b>, en el menú de perfil, donde también se ve qué versión está corriendo. La app móvil recibe lo mismo.</p>
       <ul>
-        <li>El PM redacta la nota; el sistema propone un borrador con los cambios del release.</li>
+        <li>Quien gestiona el proyecto redacta la nota; el sistema propone un borrador con los cambios de la versión.</li>
         <li>Versiones «silenciosas»: solo marcan el punto, sin abrir el aviso.</li>
         <li>Un usuario nuevo arranca al día: no le aparecen novedades viejas.</li>
       </ul>
@@ -807,7 +807,7 @@ textarea.fld{resize:vertical;min-height:64px}
     <div>
       <h2>Estimación</h2>
       <div class="estim num">
-        <div><b>58 h</b><span>Desarrollo web + API</span></div>
+        <div><b>58 h</b><span>Desarrollo web y conexión con la app</span></div>
         <div><b>8 h</b><span>Diseño UX/UI</span></div>
         <div><b>16 h</b><span>Pruebas</span></div>
         <div><b>16 h</b><span>App móvil</span></div>
@@ -818,7 +818,7 @@ textarea.fld{resize:vertical;min-height:64px}
 
   <!-- 3a -->
   <div class="pantalla">
-    <div class="pantalla__cap"><h3>3a · Aviso al entrar</h3><span class="tag">Arquetipo Modal · se muestra una vez · interactivo</span></div>
+    <div class="pantalla__cap"><h3>3a · Aviso al entrar</h3><span class="tag">Ventana · se muestra una vez · interactivo</span></div>
     <p class="pantalla__nota">Tocá «Entendido» para cerrarlo; «Volver a mostrar» lo abre otra vez para la demo.</p>
     <div class="marco-scroll">
       <div class="bo" style="min-height:600px" id="nov-frame">
@@ -852,7 +852,7 @@ textarea.fld{resize:vertical;min-height:64px}
 
   <!-- 3b -->
   <div class="pantalla">
-    <div class="pantalla__cap"><h3>3b · Menú de perfil e historial de novedades</h3><span class="tag">Punto de «sin leer» + versión en ejecución · Arquetipo Listado</span></div>
+    <div class="pantalla__cap"><h3>3b · Menú de perfil e historial de novedades</h3><span class="tag">Punto de «sin leer» + versión en ejecución · listado</span></div>
     <div class="marco-scroll">
       <div class="bo">
         <aside class="bo-side" aria-hidden="true">
@@ -868,7 +868,7 @@ textarea.fld{resize:vertical;min-height:64px}
             <a role="menuitem" href="#novedades" class="hl"><i class="fa-regular fa-newspaper" aria-hidden="true"></i>Novedades<span class="pt">1</span></a>
             <a role="menuitem" href="#novedades"><i class="fa-solid fa-key" aria-hidden="true"></i>Cambiar contraseña</a>
             <a role="menuitem" href="#novedades"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Cerrar sesión</a>
-            <div class="ver num">Versión 2026.12.03 · ab12cd34</div>
+            <div class="ver num">Versión 2026.12.03</div>
           </div>
           <div class="bo-page">
             <div class="ph"><div><p class="ph__eyebrow">Novedades</p><h1>Novedades del sistema</h1><p class="ph__lead">Lo que fue cambiando en DATAÑACH, la versión más reciente primero.</p></div></div>
@@ -900,34 +900,34 @@ textarea.fld{resize:vertical;min-height:64px}
 
   <!-- 3c -->
   <div class="pantalla">
-    <div class="pantalla__cap"><h3>3c · Cargar la nota de una versión</h3><span class="tag">Arquetipo Formulario · Configuración › Novedades de versión</span></div>
+    <div class="pantalla__cap"><h3>3c · Cargar la nota de una versión</h3><span class="tag">Formulario · Configuración › Novedades de versión</span></div>
     <div class="marco-scroll">
       <div class="bo" style="grid-template-columns:minmax(0,1fr);min-width:1000px">
         <div class="bo-main">
-          <div class="bo-top"><div class="bo-user"><span class="ini">PM</span>Producto</div></div>
+          <div class="bo-top"><div class="bo-user"><span class="ini">LG</span>Laura Gómez</div></div>
           <div class="bo-page">
             <div class="ph">
               <div style="display:flex;align-items:flex-start"><span class="ph__back" aria-hidden="true"><i class="fa-solid fa-arrow-left"></i></span><div><p class="ph__eyebrow">Configuración · Novedades de versión</p><h1>Versión 2026.12.03 <span class="badge b-gray" style="vertical-align:middle">Borrador</span></h1><p class="ph__lead">Nadie la ve hasta que la publiques.</p></div></div>
-              <div class="ph__acc"><button class="btn btn-sec" type="button"><i class="fa-solid fa-code-merge" aria-hidden="true"></i>Traer cambios del release</button><button class="btn btn-sec" type="button"><i class="fa-regular fa-eye" aria-hidden="true"></i>Vista previa por rol</button><button class="btn btn-brand" type="button">Publicar</button></div>
+              <div class="ph__acc"><button class="btn btn-sec" type="button"><i class="fa-solid fa-code-merge" aria-hidden="true"></i>Traer cambios de la versión</button><button class="btn btn-sec" type="button"><i class="fa-regular fa-eye" aria-hidden="true"></i>Vista previa por rol</button><button class="btn btn-brand" type="button">Publicar</button></div>
             </div>
             <div class="card"><div class="card__b">
               <div class="f-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
                 <div><label class="lbl" for="v-num">Número <span class="req">*</span></label><input class="fld num" id="v-num" value="2026.12.03"></div>
                 <div><label class="lbl" for="v-pl">Plataforma <span class="req">*</span></label><select class="fld" id="v-pl"><option>Sistema web</option><option>App móvil</option><option>Ambas</option></select></div>
-                <div><label class="lbl" for="v-tag">Release</label><input class="fld num" id="v-tag" value="release-2026.12.03-ab12cd34"></div>
+                <div><label class="lbl" for="v-tag">Versión</label><input class="fld num" id="v-tag" value="2026.12.03"></div>
                 <div><label class="lbl" for="v-tipo">Cómo se avisa</label><select class="fld" id="v-tipo"><option>Destacada: abre el aviso</option><option>Silenciosa: solo el punto</option></select></div>
               </div>
             </div></div>
             <div class="card">
               <div class="card__h"><h2>Ítems de la nota</h2><button class="btn btn-sec btn-sm" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i>Agregar ítem</button></div>
-              <div class="alerta a-info" style="margin:16px 20px 0"><i class="fa-solid fa-code-merge" aria-hidden="true"></i><div><b>4 ítems propuestos desde el release</b>Tomados de los cambios incluidos. Reescribilos en lenguaje de usuario y borrá los internos.</div></div>
+              <div class="alerta a-info" style="margin:16px 20px 0"><i class="fa-solid fa-code-merge" aria-hidden="true"></i><div><b>4 ítems propuestos desde la versión</b>Tomados de los cambios incluidos. Reescribilos en lenguaje de usuario y borrá los internos.</div></div>
               <div class="tw" style="margin-top:12px"><table>
                 <thead><tr><th style="width:28px"><span style="position:absolute;left:-9999px">Orden</span></th><th>Tipo</th><th>Módulo</th><th>Título para el usuario</th><th>Para</th><th><span style="position:absolute;left:-9999px">Acciones</span></th></tr></thead>
                 <tbody>
                   <tr><td><i class="fa-solid fa-grip-vertical grip" aria-hidden="true" style="color:var(--text-subtle)"></i></td><td><span class="badge b-success nd">Nuevo</span></td><td>General</td><td class="cell-t">Capacitaciones dentro del sistema</td><td>Todos</td><td class="acc"><button class="ibtn" aria-label="Editar ítem Capacitaciones"><i class="fa-solid fa-pen" aria-hidden="true"></i></button></td></tr>
                   <tr><td><i class="fa-solid fa-grip-vertical grip" aria-hidden="true" style="color:var(--text-subtle)"></i></td><td><span class="badge b-info nd">Mejora</span></td><td>Becas</td><td class="cell-t">Revisión de casos más rápida</td><td>Revisor, Coordinador</td><td class="acc"><button class="ibtn" aria-label="Editar ítem Revisión"><i class="fa-solid fa-pen" aria-hidden="true"></i></button></td></tr>
                   <tr><td><i class="fa-solid fa-grip-vertical grip" aria-hidden="true" style="color:var(--text-subtle)"></i></td><td><span class="badge b-warning nd">Corrección</span></td><td>Becas</td><td class="cell-t">El filtro por localidad vuelve a recordar tu elección</td><td>Todos</td><td class="acc"><button class="ibtn" aria-label="Editar ítem Filtro"><i class="fa-solid fa-pen" aria-hidden="true"></i></button></td></tr>
-                  <tr style="opacity:.6"><td><i class="fa-solid fa-grip-vertical grip" aria-hidden="true" style="color:var(--text-subtle)"></i></td><td><span class="badge b-gray nd">Propuesto</span></td><td>—</td><td><span class="cell-t">Cambio 623: test de la regla compartida al elegir entre varios resultados</span><div class="cell-s">Interno: no lo ve el usuario. Conviene borrarlo.</div></td><td>—</td><td class="acc"><button class="ibtn" aria-label="Borrar ítem Cambio 623"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></td></tr>
+                  <tr style="opacity:.6"><td><i class="fa-solid fa-grip-vertical grip" aria-hidden="true" style="color:var(--text-subtle)"></i></td><td><span class="badge b-gray nd">Propuesto</span></td><td>—</td><td><span class="cell-t">Ajuste interno de las pruebas automáticas</span><div class="cell-s">Interno: no lo ve el usuario. Conviene borrarlo.</div></td><td>—</td><td class="acc"><button class="ibtn" aria-label="Borrar ítem Ajuste interno"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></td></tr>
                 </tbody>
               </table></div>
             </div>
