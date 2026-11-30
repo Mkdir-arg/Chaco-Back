@@ -104,7 +104,7 @@ El pedido es **avisarle al usuario cuando sale una versión nueva y contarle qu�
 
 | ID | Regla | Consecuencia si no se cumple |
 |---|---|---|
-| RN-013-01 | El número de versión es único por plataforma | Error de validación |
+| RN-013-01 | El número de versión es único por plataforma, y `AMBAS` choca con `WEB` y con `APP` (validación en el servicio, no `UniqueConstraint` condicional, que no existe en MySQL/MariaDB) | Error de validación |
 | RN-013-02 | No se publica una versión sin ítems | Botón deshabilitado con motivo |
 | RN-013-03 | Un usuario ve una versión si al menos un ítem no tiene roles o coincide con alguno de sus roles | — |
 | RN-013-04 | El aviso se abre solo para versiones destacadas; las silenciosas solo marcan el punto | — |
@@ -147,7 +147,7 @@ Comando `manage.py borrador_novedades --desde <tag> --hasta <tag>` (o botón en 
 
 - `GET /api/core/novedades/?plataforma=APP&no_leidas=1` → versiones con ítems visibles para el usuario.
 - `POST /api/core/novedades/<id>/leida/`.
-- El login de la app suma `app.version_servidor`.
+- El login de la app suma `app.version_servidor`: tocar esa respuesta (`programas/api/views.py`) obliga a actualizar el test de contrato en el mismo diff (N-07).
 
 ---
 
@@ -225,7 +225,7 @@ Comando `manage.py borrador_novedades --desde <tag> --hasta <tag>` (o botón en 
 | N-04 | «Novedades» en el menú con punto, historial con filtros, context processor con caché | 8 |
 | N-05 | Versión en runtime (`VERSION` en publish-main, build arg, setting, menú, API) | 5 |
 | N-06 | Borrador desde los cambios del release | 7 |
-| N-07 | API para la app (listar y marcar leída) | 5 |
+| N-07 | API para la app (listar y marcar leída) + `version_servidor` en el login con su test de contrato | 5 |
 | N-08 | Tests (visibilidad por rol con mutación, una sola vez, usuario nuevo) | 7 |
 | | **Desarrollo (backend + web)** | **58** |
 | | Diseño UX/UI | 8 |
@@ -241,5 +241,7 @@ Comando `manage.py borrador_novedades --desde <tag> --hasta <tag>` (o botón en 
 
 | Fecha | Cambio | Motivo |
 |---|---|---|
+| 30/11/2026 | RN-013-01 cubre `AMBAS`; contrato de la API del login en N-07 | Auditoría del PR #1426 |
+
 | 28/11/2026 | Estimación revisada: más horas de desarrollo, diseño y QA | Pedido del PM: la primera versión quedaba corta |
 | 2026-11-28 | Versión inicial | Propuesta 3 del PM |

@@ -98,7 +98,7 @@ El pedido es un módulo de **capacitaciones internas** dentro del backoffice: un
 
 | ID | Requerimiento | Categoría |
 |---|---|---|
-| RNF-012-01 | Los videos se sirven con soporte de `Range` (avance/retroceso sin descargar todo), detrás de login, vía `X-Accel-Redirect` de nginx; Django solo autoriza | Performance / Seguridad |
+| RNF-012-01 | Los videos se sirven detrás de login por `media_protegida` (una regla más en `REGLAS`), con soporte de `Range` (avance/retroceso sin descargar todo) cuando está prendido `MEDIA_X_ACCEL`: Django solo autoriza y el servidor de adelante entrega los bytes | Performance / Seguridad |
 | RNF-012-02 | Solo puede ver un video o PDF quien tenga la capacitación asignada, disponible o sea autor | Seguridad |
 | RNF-012-03 | El HTML de lectura pasa por `nh3` con lista blanca (p, h2, h3, strong, em, ul, ol, li, a[href], img[src de la propia capacitación]) | Seguridad |
 | RNF-012-04 | Reproductor accesible: controles nativos, subtítulos `.vtt` opcionales, el estado de cada paso también en texto | Accesibilidad |
@@ -134,7 +134,9 @@ El pedido es un módulo de **capacitaciones internas** dentro del backoffice: un
 | `DestinatarioCapacitacion` | `capacitacion` FK + uno de: `rol` (FK Group), `programa` (FK Programa), `usuario` (FK User) — `CheckConstraint` de exactamente uno |
 | `AvancePaso` | `usuario` FK, `paso` FK, `estado` (VISTO/COMPLETADO), `visto_en`, `completado_en`; `UniqueConstraint(usuario, paso)` |
 
-«Mis capacitaciones» se resuelve en un selector: capacitaciones publicadas cuyo destinatario coincide con el usuario, con alguno de sus `groups`, o con el `RolMeta.programa` de alguno de sus roles (la relación usuario→programa es indirecta, por roles).
+«Mis capacitaciones» se resuelve en un selector: capacitaciones publicadas cuyo destinatario coincide con el usuario, con alguno de sus `groups`, o con el `RolMeta.programa` de alguno de sus roles (la relación usuario→programa es indirecta, por roles). Los destinatarios se resuelven con `Exists` (o unión de ids), no con `JOIN` + `distinct()`, para que cada capacitación aparezca una sola vez.
+
+El contador del sidebar entra en `core/context_processors.py` `sidebar_badges` (no en un context processor nuevo), con caché por usuario que se invalida al publicar o archivar una capacitación y al registrar avance.
 
 ### 6.2 Permisos
 
@@ -147,13 +149,14 @@ No hay editor enriquecido en el proyecto. Propuesta: barra mínima propia (negri
 ### 6.4 Video
 
 - Subida: `FileField` con `upload_to` en `core/rutas_media.py`, validador nuevo `validar_video` (extensión .mp4, firma `ftyp`, ≤ 500 MB). Subida con barra de progreso (XHR) para que el autor no crea que se colgó.
-- nginx: `client_max_body_size` pasa de 100 M a 520 M **solo** en la ruta de subida de capacitaciones; `location /protegido/` `internal` para `X-Accel-Redirect`.
-- Servido: vista `capacitaciones:archivo` que valida acceso y responde con `X-Accel-Redirect` (nginx resuelve `Range`). Regla nueva en `media_protegida` para los FileField nuevos (lo exige `test_media_protegida.py`).
+- nginx: `client_max_body_size` pasa de 100 M a 520 M **solo** en la ruta de subida de capacitaciones.
+- Servido: **sin vista ni `location` propios**. Videos y PDF salen por `core/views/media.py` `media_protegida`, con una regla nueva en `REGLAS` para los FileField de capacitaciones (lo exige `test_media_protegida.py`). Con `MEDIA_X_ACCEL=True` la respuesta es `X-Accel-Redirect: /protected-media/<ruta>` y el servidor de adelante resuelve `Range` y sendfile; ese bloque hoy fuerza `attachment`, así que para el video en línea hay que permitir `inline` para el prefijo de capacitaciones.
+- **Dependencia bloqueante:** en ECOM (testing y PRD) `MEDIA_X_ACCEL` está apagado porque falta el `location internal` en el ingress (D-09/H-05). Apagado, Django entrega el archivo con `FileResponse(..., as_attachment=True)`, sin `Range`: cada salto del video vuelve a bajar el archivo entero y ocupa un worker. Prenderlo sin el `location` da 200 con 0 bytes (`core.W004`). Hasta que ECOM cierre D-09/H-05, el video va como **enlace externo** (alternativa de §13) y los PDF por `media_protegida` sin `Range`.
 - Sin transcodificación en v1: se pide MP4 H.264 (lo que exporta cualquier grabador). Se documenta en la pantalla de subida.
 
 ### 6.5 Avance
 
-`POST capacitaciones/<id>/pasos/<id>/avance/` con `{estado}`; el reproductor envía «visto» al pasar el 90 % (`timeupdate`) una sola vez. Idempotente (`update_or_create`).
+`POST capacitaciones/<id>/pasos/<id>/avance/` con `{estado}`; el reproductor envía «visto» al pasar el 90 % (`timeupdate`) una sola vez. Idempotente, y **el estado solo avanza** (VISTO < COMPLETADO): el servicio ignora una transición hacia atrás y no pisa `completado_en`, así volver a ver un paso completado no reabre la capacitación (RN-012-05).
 
 ---
 
@@ -185,6 +188,7 @@ No hay editor enriquecido en el proyecto. Propuesta: barra mínima propia (negri
 ## 9. Dependencias
 
 - nginx y volumen de `media/` en DEV, QA (ECOM) y PRD: hay que coordinar con ECOM el tamaño de subida y el espacio.
+- **ECOM: `location internal` para `/protected-media/` en el ingress (D-09/H-05).** Sin eso no hay `Range` y los videos subidos no son viables: bloquea C-05 en modo «subido».
 - Fichas nuevas: Cursado, Tarjeta de capacitación, Editor de lectura, Subida con progreso.
 - Material inicial: el video de Becas existente (2 h 12 min) conviene partirlo en pasos de 5–15 min.
 
@@ -232,7 +236,7 @@ No hay editor enriquecido en el proyecto. Propuesta: barra mínima propia (negri
 | C-02 | Administrar: listado, alta/edición, publicar, archivar, duplicar | 10 |
 | C-03 | Pasos: alta/edición por tipo, orden con SortableJS + teclado | 10 |
 | C-04 | Editor de lectura (pieza + ficha + saneo `nh3`) | 9 |
-| C-05 | Video: validador, subida con progreso, nginx `X-Accel-Redirect`, regla de media, servido con `Range` | 14 |
+| C-05 | Video: validador, subida con progreso, regla en `media_protegida` (reusa `MEDIA_X_ACCEL`), `inline` para el prefijo, servido con `Range` | 14 |
 | C-06 | Destinatarios (rol, programa, usuario) y selector «Mis capacitaciones» | 8 |
 | C-07 | Mis capacitaciones (tarjeta nueva + 3 grupos + contador del sidebar) | 8 |
 | C-08 | Cursado (arquetipo nuevo: índice, reproductor, avance al 90 %, completar y seguir) | 14 |
@@ -245,7 +249,7 @@ No hay editor enriquecido en el proyecto. Propuesta: barra mínima propia (negri
 | | Capacitación (cargar la primera capacitación de Becas con el equipo) | 4 |
 | | **Total** | **156** |
 
-Riesgo principal: infraestructura de ECOM (tamaño de subida y espacio). Si no se habilita, la alternativa de enlaces externos baja C-05 a 4 h y suma 2 h de CSP.
+Riesgo principal: infraestructura de ECOM (tamaño de subida, espacio y el `location internal` de D-09/H-05). Si no se habilita, la alternativa de enlaces externos baja C-05 a 4 h y suma 2 h de CSP.
 
 ---
 
@@ -254,4 +258,5 @@ Riesgo principal: infraestructura de ECOM (tamaño de subida y espacio). Si no s
 | Fecha | Cambio | Motivo |
 |---|---|---|
 | 28/11/2026 | Estimación revisada: más horas de desarrollo, diseño y QA | Pedido del PM: la primera versión quedaba corta |
+| 30/11/2026 | Video servido por `media_protegida` + `MEDIA_X_ACCEL` (sin vista ni `location` propios), dependencia D-09/H-05 de ECOM, el avance solo avanza, contador en `sidebar_badges` con caché | Auditoría del PR #1426 |
 | 2026-11-28 | Versión inicial | Propuesta 2 del PM |

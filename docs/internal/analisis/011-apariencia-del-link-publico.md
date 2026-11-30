@@ -149,14 +149,14 @@ Lo que **no** se parametriza: la estructura (panel a la izquierda, stepper de 3 
 | `marca_nombre`, `marca_bajada`, `etiqueta`, `titulo`, `bajada` | Char | longitudes de §3 |
 | `texto_confirmacion`, `texto_no_disponible` | Text 300 | |
 | `contacto_email`, `contacto_whatsapp`, `contacto_aclaracion` | Char | |
-| `clave_publica` | UUID, único | nombre de los archivos públicos, no expone el pk |
+| `clave_publica` | UUID, único | nombre de los archivos públicos, no expone el pk. Migración a `char(36)` (patrón de `programas.0073`) y búsqueda con `q_uuid_en_texto`, por MariaDB |
 
 `Relevamiento` suma `apariencia = FK(AparienciaLinkPublico, null, on_delete=PROTECT)`. Migración de datos: crea DATAÑACH con los valores actuales y copia `mini-logo.png` como logo.
 
 ### 6.2 Servicios y selectores
 
 - `programas/selectors/apariencia.py`: `apariencia_efectiva(relevamiento)` (fallback de RN-011-06, cacheado), `apariencias_del_programa(programa, solo_activas)`.
-- `programas/services/apariencia.py`: `crear`, `editar` (devuelve links afectados), `duplicar`, `archivar`, `marcar_predeterminada`, `contraste(hex) -> float` (fórmula WCAG de luminancia relativa).
+- `programas/services/apariencia.py`: `crear`, `editar` (devuelve links afectados), `duplicar`, `archivar`, `marcar_predeterminada`, `contraste(hex) -> float` (fórmula WCAG de luminancia relativa). `editar`, `archivar` y `marcar_predeterminada` borran la caché de `apariencia_efectiva` de los relevamientos afectados, para que «los cambios se ven al instante» sea cierto.
 - `portal/views/inscripcion.py`: las 6 vistas agregan `apariencia` al contexto (un context helper único).
 
 ### 6.3 Pantallas públicas
@@ -165,7 +165,7 @@ Lo que **no** se parametriza: la estructura (panel a la izquierda, stepper de 3 
 
 ### 6.4 Archivos públicos
 
-Vista nueva `portal:apariencia_archivo` (`/portal/apariencia/<clave_publica>/<logo|logo2|fondo>/`), sin login, que entrega el archivo solo si la apariencia es del sistema, está activa o está asignada a un relevamiento público; cabeceras `Cache-Control: public, max-age=3600` y `X-Content-Type-Options: nosniff`. Además hay que sumar la regla del nuevo `ImageField` en `media_protegida` (el test `core/tests/test_media_protegida.py` exige regla para todo FileField) para que el backoffice también lo vea.
+Vista nueva `portal:apariencia_archivo` (`/portal/apariencia/<clave_publica>/<logo|logo2|fondo>/`), sin login, que busca con `q_uuid_en_texto("clave_publica", ...)` como el token del link público, que entrega el archivo solo si la apariencia es del sistema, está activa o está asignada a un relevamiento público; cabeceras `Cache-Control: public, max-age=3600` y `X-Content-Type-Options: nosniff`. Además hay que sumar la regla del nuevo `ImageField` en `media_protegida` (el test `core/tests/test_media_protegida.py` exige regla para todo FileField) para que el backoffice también lo vea.
 
 ### 6.5 Permisos
 
@@ -267,6 +267,8 @@ Riesgos: los snapshots de Becas congelan el shell (regenerar); el correo en clie
 
 | Fecha | Cambio | Motivo |
 |---|---|---|
+| 30/11/2026 | `clave_publica` con `char(36)` + `q_uuid_en_texto`; invalidación de la caché al editar | Auditoría del PR #1426 |
+
 | 28/11/2026 | Estimación revisada: más horas de desarrollo, diseño y QA | Pedido del PM: la primera versión quedaba corta |
 | 28/11/2026 | Segunda revisión de la estimación: 91 h → 112 h | Pedido del PM: sumar más margen en este análisis |
 | 2026-11-28 | Versión inicial | Propuesta 1 del PM |
