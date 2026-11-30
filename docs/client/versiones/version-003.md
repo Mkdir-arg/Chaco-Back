@@ -28,6 +28,46 @@
 
 ---
 
+## :material-lightbulb-on-outline: Propuestas analizadas, a aprobar
+
+Tres funcionalidades nuevas, analizadas y estimadas, que el Ministerio tiene para aprobar. Cada análisis cuenta el problema de hoy, qué se propone, las pantallas, las horas y las decisiones que tiene que tomar el Ministerio.
+
+<div class="grid cards" markdown>
+
+-   :material-school-outline: **Capacitaciones internas**
+
+    ---
+
+    Capacitaciones por módulo, con videos, lecturas y documentos, asignadas a quien corresponda y con el avance de cada persona.
+
+    :material-clock-outline: **156 h** a aprobar · Transversal
+
+    [:octicons-arrow-right-16: Ver análisis](../funcionalidades/propuesta-capacitaciones.md) · [Ver pantallas](../mockups/analisis-011-013.html#capacitaciones)
+
+-   :material-palette-outline: **Apariencia del link público**
+
+    ---
+
+    Que el Ministerio cambie por sí mismo los colores, los logos, los textos y los datos de contacto del link de inscripción de Becas.
+
+    :material-clock-outline: **112 h** a aprobar · Becas
+
+    [:octicons-arrow-right-16: Ver análisis](../funcionalidades/propuesta-apariencia-link-publico.md) · [Ver pantallas](../mockups/analisis-011-013.html#apariencia)
+
+-   :material-bullhorn-outline: **Novedades de versión**
+
+    ---
+
+    Avisarle al usuario cuando sale una versión nueva y contarle qué trae, una sola vez y con un historial para volver a consultarlo.
+
+    :material-clock-outline: **102 h** a aprobar (86 h sistema web + 16 h app) · Transversal
+
+    [:octicons-arrow-right-16: Ver análisis](../funcionalidades/propuesta-novedades-de-version.md) · [Ver pantallas](../mockups/analisis-011-013.html#novedades)
+
+</div>
+
+---
+
 ## :material-clipboard-list-outline: Alcance de la versión
 
 | # | Funcionalidad | Programa | Estado | Hs aprobadas |
