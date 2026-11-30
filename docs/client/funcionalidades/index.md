@@ -20,6 +20,9 @@ hide:
 | Programa Dispositivos — MVP de la Versión 2 | Programas | Construido · en producción hasta mediados de noviembre y el resto en testing (29/11/2026) | [:material-arrow-right: Ver](mvp-dispositivos-v2.md) |
 | Programa Dispositivos y Merenderos — Propuesta funcional de la Versión 2 | Programas | En validación del Ministerio | [:material-arrow-right: Ver](propuesta-dispositivos-v2.md) |
 | Programa Dispositivos y Merenderos — Estimación de esfuerzo | Programas | Versión 1 desarrollada (436 h) · Versión 2 en validación (827 h) | [:material-arrow-right: Ver](estimacion-programa-dispositivos.md) |
+| Apariencia del link público de inscripción — Propuesta | Programas | Propuesta, a aprobar (112 h) | [:material-arrow-right: Ver](propuesta-apariencia-link-publico.md) |
+| Capacitaciones internas — Propuesta | Transversal | Propuesta, a aprobar (156 h) | [:material-arrow-right: Ver](propuesta-capacitaciones.md) |
+| Novedades de versión — Propuesta | Transversal | Propuesta, a aprobar (102 h) | [:material-arrow-right: Ver](propuesta-novedades-de-version.md) |
 | Correos de credenciales — alta de usuario y recuperación de contraseña | Usuarios | Implementado · textos en revisión | [:material-arrow-right: Ver](correos-credenciales.md) |
 
 ---

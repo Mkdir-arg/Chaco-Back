@@ -21,7 +21,7 @@
 </div>
 
 !!! abstract "Objetivo"
-    Llevar a **producción** lo construido al cierre de la Versión 002 y completar la **operación del Programa Dispositivos** —stock y equipo por edificio, y la Versión 2 completa cuando el Ministerio la apruebe—. En paralelo, cerrar las definiciones del **módulo de Capacitación** y del **aspecto del link público**.
+    Llevar a **producción** lo construido al cierre de la Versión 002 y completar la **operación del Programa Dispositivos** —stock y equipo por edificio, y la Versión 2 completa cuando el Ministerio la apruebe—. En paralelo, el Ministerio tiene para aprobar tres propuestas: las **capacitaciones internas**, la **apariencia del link público** y las **novedades de versión**.
 
 !!! info "Continuidad de la Versión 002"
     Esta versión toma los frentes que quedaron abiertos al [cierre de la Versión 002](version-002.md#que-continua-despues-del-cierre). El alcance se completa a medida que se acuerdan las definiciones con el Ministerio: acá se publica solo lo confirmado.
@@ -37,14 +37,15 @@
 | 3 | Equipo por edificio en la app de campo | Dispositivos | Pendiente | A estimar |
 | 4 | Programa Dispositivos — Versión 2 completa | Dispositivos | En validación del Ministerio | 827 h *(a aprobar)* |
 | 5 | Análisis funcional de la Versión 2.2 de Dispositivos | Dispositivos | En análisis | — |
-| 6 | Módulo de Capacitación | Transversal | En análisis | A estimar |
-| 7 | Aspecto del link público | Becas | En análisis | A estimar |
+| 6 | [Capacitaciones internas](../funcionalidades/propuesta-capacitaciones.md) | Transversal | Propuesta, a aprobar | 156 h *(a aprobar)* |
+| 7 | [Apariencia del link público](../funcionalidades/propuesta-apariencia-link-publico.md) | Becas | Propuesta, a aprobar | 112 h *(a aprobar)* |
 | 8 | Campo «Firma» del constructor de formularios | Becas | Publicado en testing | — |
 | 9 | App de campo con el formulario por convocatoria | Becas | Pendiente de confirmación | A estimar |
 | 10 | Textos de los correos de credenciales — aprobación | Transversal | Pendiente del Ministerio | — |
+| 11 | [Novedades de versión](../funcionalidades/propuesta-novedades-de-version.md) | Transversal | Propuesta, a aprobar | 102 h *(a aprobar: 86 h sistema + 16 h app)* |
 
 !!! note "Criterio de las horas"
-    La Versión 2 completa de Dispositivos está estimada en **827 h** y se construye recién cuando el Ministerio la apruebe. Los frentes marcados *A estimar* se cuantifican cuando se cierre su definición. Diciembre arranca sin horas trasladadas de noviembre. El consumo real se registra, como siempre, en el [detalle por entregable](../financiero/detalle-tareas.md).
+    La Versión 2 completa de Dispositivos está estimada en **827 h** y se construye recién cuando el Ministerio la apruebe. Las tres propuestas nuevas suman **370 h** a aprobar (112 h de apariencia del link público, 156 h de capacitaciones internas y 102 h de novedades de versión), además de esas 827 h. Los frentes marcados *A estimar* se cuantifican cuando se cierre su definición. Diciembre arranca sin horas trasladadas de noviembre. El consumo real se registra, como siempre, en el [detalle por entregable](../financiero/detalle-tareas.md).
 
 ---
 
@@ -70,13 +71,13 @@ La [propuesta funcional de la Versión 2](../funcionalidades/propuesta-dispositi
 
 Análisis funcional en curso. Su alcance y sus horas se publican acá cuando se acuerden con el Ministerio.
 
-### :material-school-outline: 6. Módulo de Capacitación
+### :material-school-outline: 6. Capacitaciones internas
 
-Análisis funcional en curso. Su alcance y sus horas se publican acá cuando se acuerden con el Ministerio.
+Un espacio dentro del sistema para armar capacitaciones por módulo con videos, lecturas y documentos, asignarlas por rol, programa o persona y ver quién avanzó. Está estimada en 156 h y a la espera de la aprobación del Ministerio. Ver la [propuesta](../funcionalidades/propuesta-capacitaciones.md).
 
-### :material-link-variant: 7. Aspecto del link público
+### :material-link-variant: 7. Apariencia del link público
 
-Definición en curso del aspecto de la página de inscripción por link público.
+Que el Ministerio configure por sí mismo los colores, logos, textos y contacto del link de inscripción de Becas, con vista previa y sin tocar la estructura de la página. Está estimada en 112 h y a la espera de la aprobación del Ministerio. Ver la [propuesta](../funcionalidades/propuesta-apariencia-link-publico.md).
 
 ### :material-draw: 8. Campo «Firma» del constructor
 
@@ -89,6 +90,10 @@ El sistema ya envía a la app la versión del formulario de cada convocatoria y 
 ### :material-email-check-outline: 10. Textos de los correos de credenciales
 
 Los correos de alta de usuario y de recuperación de contraseña están operativos; sus [textos siguen publicados](../funcionalidades/correos-credenciales.md) para revisión del Ministerio.
+
+### :material-bullhorn-outline: 11. Novedades de versión
+
+Un aviso que se muestra una vez al usuario cuando sale una versión nueva, con lo que trae en lenguaje claro, un historial para consultarlo y el número de versión visible. Está estimada en 102 h (86 h del sistema web y 16 h de la app móvil) y a la espera de la aprobación del Ministerio. Ver la [propuesta](../funcionalidades/propuesta-novedades-de-version.md).
 
 ---
 
