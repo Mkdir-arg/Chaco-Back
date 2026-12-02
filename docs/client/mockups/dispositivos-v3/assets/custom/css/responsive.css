@@ -1,0 +1,484 @@
+/* Responsive Utilities for NODO */
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    overflow-x: hidden;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+img,
+svg,
+video,
+canvas,
+iframe {
+    max-width: 100%;
+}
+
+img,
+video,
+canvas {
+    height: auto;
+}
+
+main,
+section,
+article,
+.overflow-x-auto,
+.overflow-x-scroll,
+.table-responsive,
+.table-scroll-wrapper {
+    min-width: 0;
+}
+
+main .grid > *,
+main .flex > * {
+    min-width: 0;
+}
+
+pre,
+code,
+.break-safe {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.overflow-x-auto,
+.overflow-x-scroll,
+.table-responsive,
+.table-scroll-wrapper {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.filter-input,
+.filter-input-sm {
+    width: 100%;
+    max-width: 100%;
+}
+
+/* Mobile-first approach */
+@media (max-width: 640px) {
+    .grid.grid-cols-3,
+    .grid.grid-cols-4,
+    .grid.grid-cols-5,
+    .grid.grid-cols-6,
+    .grid.grid-cols-7 {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .col-dni,
+    .col-dni-sm,
+    .col-actions,
+    .col-fecha,
+    .col-motivo {
+        width: auto !important;
+        max-width: 100% !important;
+    }
+
+    .btn-group,
+    .form-actions,
+    .form-buttons,
+    .action-buttons,
+    .card-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        width: 100%;
+    }
+
+    .btn-group > *,
+    .form-actions > *,
+    .form-buttons > *,
+    .action-buttons > *,
+    .card-actions > * {
+        width: 100%;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+
+    .table-responsive table,
+    .table-scroll-wrapper table,
+    .overflow-x-auto table,
+    .overflow-x-scroll table {
+        min-width: max(32rem, 100%);
+    }
+
+    /* Hide desktop-only elements */
+    .desktop-only {
+        display: none !important;
+    }
+    
+    /* Show mobile-only elements */
+    .mobile-only {
+        display: block !important;
+    }
+    
+    /* Adjust table cells for mobile */
+    .mobile-stack {
+        display: block !important;
+        width: 100% !important;
+        border: none !important;
+        padding: 0.5rem !important;
+    }
+    
+    /* Mobile card layout */
+    .mobile-card {
+        background: white;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 0.5rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+    
+    /* Responsive text sizes */
+    .responsive-text-lg {
+        font-size: 1rem !important;
+    }
+    
+    .responsive-text-xl {
+        font-size: 1.125rem !important;
+    }
+    
+    .responsive-text-2xl {
+        font-size: 1.25rem !important;
+    }
+    
+    /* Mobile navigation adjustments */
+    .mobile-nav-item {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    /* Form adjustments for mobile */
+    .mobile-form-group {
+        margin-bottom: 1rem;
+    }
+    
+    .mobile-form-input {
+        padding: 0.75rem;
+        font-size: 1rem;
+    }
+    
+    /* Button adjustments */
+    .mobile-btn {
+        padding: 0.75rem 1.5rem;
+        font-size: 0.875rem;
+        width: 100%;
+        text-align: center;
+    }
+    
+    /* Sidebar adjustments */
+    .mobile-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        background: rgba(0, 0, 0, 0.5);
+    }
+    
+    /* Chat interface mobile */
+    .mobile-chat-container {
+        height: calc(100vh - 4rem);
+    }
+    
+    .mobile-chat-input {
+        padding: 0.75rem;
+        border-radius: 0.5rem;
+    }
+}
+
+/* Tablet adjustments */
+@media (min-width: 641px) and (max-width: 1024px) {
+    .grid.grid-cols-5,
+    .grid.grid-cols-6,
+    .grid.grid-cols-7 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .grid.grid-cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .tablet-grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .tablet-grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .tablet-text-base {
+        font-size: 1rem;
+    }
+    
+    .tablet-p-4 {
+        padding: 1rem;
+    }
+}
+
+/* Desktop optimizations */
+@media (min-width: 1025px) {
+    .desktop-grid-4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    
+    .desktop-grid-6 {
+        grid-template-columns: repeat(6, 1fr);
+    }
+}
+
+/* Utility classes for responsive design */
+.overflow-x-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.min-h-screen-mobile {
+    min-height: calc(100vh - 4rem);
+}
+
+/* Touch-friendly buttons */
+.touch-target {
+    min-height: 44px;
+    min-width: 44px;
+}
+
+/* Responsive spacing */
+.responsive-p-2 {
+    padding: 0.5rem;
+}
+
+@media (min-width: 640px) {
+    .responsive-p-2 {
+        padding: 1rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .responsive-p-2 {
+        padding: 1.5rem;
+    }
+}
+
+/* Responsive margins */
+.responsive-mb-4 {
+    margin-bottom: 1rem;
+}
+
+@media (min-width: 640px) {
+    .responsive-mb-4 {
+        margin-bottom: 1.5rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .responsive-mb-4 {
+        margin-bottom: 2rem;
+    }
+}
+
+/* Fix for tables on mobile */
+.table-responsive {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table-responsive table {
+    min-width: 600px;
+}
+
+/* Mobile-first card design */
+.card-responsive {
+    background: white;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.card-responsive-header {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-base);
+    background: var(--bg-secondary);
+}
+
+.card-responsive-body {
+    padding: 1rem;
+}
+
+@media (min-width: 640px) {
+    .card-responsive-header,
+    .card-responsive-body {
+        padding: 1.5rem;
+    }
+}
+
+/* Responsive grid system */
+.grid-responsive-1 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+@media (min-width: 640px) {
+    .grid-responsive-2 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 768px) {
+    .grid-responsive-3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .grid-responsive-4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+/* Responsive flexbox utilities */
+.flex-responsive {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+@media (min-width: 640px) {
+    .flex-responsive {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+/* Mobile navigation improvements */
+.mobile-nav-toggle {
+    display: block;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 1.25rem;
+    padding: 0.5rem;
+    cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+    .mobile-nav-toggle {
+        display: none;
+    }
+}
+
+/* Responsive modal */
+.modal-responsive {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+/* La regla legacy de display:flex se carga después de Tailwind: preservar hidden. */
+.modal-responsive.hidden {
+    display: none;
+}
+
+.modal-responsive-content {
+    background: white;
+    border-radius: 0.75rem;
+    width: 100%;
+    max-width: 28rem;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+/* Print styles */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    
+    .print-full-width {
+        width: 100% !important;
+    }
+    
+    .print-break-after {
+        page-break-after: always;
+    }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .card-responsive {
+        border: 2px solid var(--text-black);
+    }
+
+    .btn-primary {
+        border: 2px solid var(--text-black);
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Focus improvements for accessibility */
+.focus-visible:focus {
+    outline: 2px solid var(--border-brand);
+    outline-offset: 2px;
+}
+
+/* Loading states */
+.loading-skeleton {
+    background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--bg-quaternary) 50%, var(--bg-tertiary) 75%);
+    background-size: 200% 100%;
+    animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+/* Responsive images */
+.img-responsive {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Sticky elements for mobile */
+.sticky-mobile {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: white;
+    border-bottom: 1px solid var(--border-base);
+}
