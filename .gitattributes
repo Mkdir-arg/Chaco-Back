@@ -45,6 +45,7 @@ docs/internal/requerimientos/*.md text eol=lf
 /scripts/requerimientos.py export-ignore
 /scripts/perf_mysql export-ignore
 /scripts/check_datos_personales.py export-ignore
+/scripts/mockups_dispositivos_v3 export-ignore
 # Cambio 196: ninguno es de runtime. La imagen instala **solo** `requirements.txt` (lo
 # fija `core/tests/test_dependencias.py`), `requirements-dev.txt` son las tres
 # herramientas de trabajo local y `requirements-ci.txt` las del CI, que vive en
