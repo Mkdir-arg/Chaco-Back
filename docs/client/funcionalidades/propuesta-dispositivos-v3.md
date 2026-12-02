@@ -484,7 +484,7 @@ Cuando esta etapa está funcionando, el legajo de cada institución dice qué pa
 
 #### 4.2 Inauguración pendiente y suspensión, con reactivación
 
-- **Hoy:** una institución pasa por Borrador, Pendiente de validación, Activo, Observado o Rechazado, y después puede inactivarse o cerrarse. Inactivar y cerrar se rechazan si hay personas alojadas, reservas o derivaciones en curso. No existe un estado para la institución que está lista pero todavía no abrió, ni uno que suspenda los ingresos y conserve a quienes ya están adentro.
+- **Hoy:** una institución pasa por Borrador, Pendiente de validación, Activo, Observado o Rechazado, y después puede inactivarse o cerrarse. Cerrar se rechaza si hay personas alojadas, reservas o derivaciones en curso; inactivar se rechaza con personas alojadas o derivaciones en curso, y libera las reservas comunes y los préstamos. No existe un estado para la institución que está lista pero todavía no abrió, ni uno que suspenda los ingresos y conserve a quienes ya están adentro.
 - **Cómo funciona:**
   1. Una institución validada que todavía no abrió queda en **inauguración pendiente**: tiene legajo, edificio y plazas, pero no admite ingresos ni aparece como disponible para derivaciones.
   2. El día que abre, el coordinador la pasa a **activa** indicando la fecha de apertura real.
