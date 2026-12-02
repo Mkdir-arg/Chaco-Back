@@ -28,12 +28,14 @@ def main():
     a = ap.parse_args()
     trabajo = Path(a.dir).resolve()
     salida = Path(a.salida).resolve() if a.salida else trabajo / "salida"
+    if trabajo == RAIZ or trabajo.is_relative_to(RAIZ) or RAIZ.is_relative_to(trabajo):
+        ap.error(f"--dir no puede ser el repo, estar dentro de él ni contenerlo: {trabajo}")
     shutil.rmtree(trabajo, ignore_errors=True)
     (trabajo / "media").mkdir(parents=True)
     env = {
         **os.environ,
         "PYTHONIOENCODING": "utf-8",
-        "DJANGO_SECRET_KEY": "test-key",
+        "DJANGO_SECRET_KEY": "test-key",  # nosec B105 - clave de la SQLite temporal
         "PYTEST_RUNNING": "1",
         "DJANGO_SYNCDB_PROJECT_APPS": "True",
         "DJANGO_SETTINGS_MODULE": "settings_captura",
