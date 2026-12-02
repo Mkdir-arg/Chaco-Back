@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | **Programa** | Dispositivos |
-| **Estado** | **Construido** (octubre y noviembre de 2026). Lo integrado hasta mediados de noviembre está **en producción**; lo posterior está **publicado en el ambiente de pruebas del organismo**, a la espera de validación. El stock de insumos está terminado; en la aplicación falta sumar personas al equipo del edificio |
+| **Estado** | **Construido** (octubre y noviembre de 2026). Lo integrado hasta mediados de noviembre está **en producción**; lo posterior está **publicado en el ambiente de pruebas del organismo**, a la espera de validación. El stock de insumos y el equipo por edificio en la aplicación siguen como frentes propios de la [Versión 003](../versiones/version-003.md) |
 | **Esfuerzo** | 700 h · aproximadamente 14 semanas |
 | **Entrega** | Construido durante octubre y noviembre de 2026 |
 | **Relación con la Versión 2** | Primer tramo de la [propuesta funcional completa](propuesta-dispositivos-v2.md), estimada en 827 h: las 700 h de este MVP son el primer recorte y el resto de la Versión 2 sigue en validación del Ministerio |
@@ -72,12 +72,13 @@ Al construir el MVP se adelantaron piezas que la propuesta ubicaba en la Versió
 - **Estados de la institución** para cerrarla o inactivarla y reactivarla, sin dejar a nadie alojado sin resolver.
 - **Ubicación en el mapa** de cada edificio, con sus coordenadas.
 - **Tipos de plaza** —cama, cupo o turno— y sus estados: disponible, reservada, ocupada, prestada y fuera de servicio, con la **disponibilidad neta** calculada sola.
-- **Reserva y préstamo de plaza** por doce o veinticuatro horas, también desde la aplicación.
+- **Reserva de plaza** para una persona y **préstamo de plaza** por doce o veinticuatro horas, también desde la aplicación.
 - **Reubicación asistida**: sacar de servicio una plaza ocupada obliga primero a mover a la persona.
 - **Versionado de las novedades**: corregir una entrada agrega una versión nueva y la anterior sigue visible.
 - **Formularios por tipo de institución con su configurador**: el Ministerio arma desde el sistema, sin pedir desarrollo, los formularios del alta del dispositivo, del ingreso, del egreso y del relevamiento edilicio.
 - **Agente externo**: el relevamiento solo se puede asignar a alguien que no trabaja en la institución relevada.
-- **Stock de insumos por edificio**: ingreso, ajuste, traspaso y entrega a la persona, desde el backoffice y desde la aplicación.
+
+Aparte de la Versión 2, el **stock de insumos por edificio** y el **equipo por edificio en la aplicación** son frentes propios de la [Versión 003](../versiones/version-003.md), con sus horas a estimar.
 
 ---
 
@@ -132,6 +133,9 @@ Nada de esto se descarta: está definido y estimado en la [propuesta de la Versi
 - **Alcance por subsecretaría**: cada institución registra de qué subsecretaría depende, pero el permiso se sigue asignando institución por institución o edificio por edificio.
 - **Niveles de sensibilidad** de la información médica, psicosocial y judicial.
 - **Separación de funciones**: que quien registra un movimiento no pueda validarlo.
+
+### De la configuración
+
 - **Reglas por tipo de institución** que hoy no se configuran: si exige autorización previa, si permite préstamo, el límite de permanencia y los motivos de egreso propios.
 - **Avisos configurables** por regla, con los que faltan: permanencia excedida, turno sin cerrar, traslado vencido y documentación vencida.
 
@@ -140,7 +144,6 @@ Nada de esto se descarta: está definido y estimado en la [propuesta de la Versi
 - **Consumos y contratos**: alquiler, luz, agua e internet con último pago, vencimiento, comprobante, aviso y escalado.
 - **Tableros configurables por rol** y recordatorios propios.
 - La **exportación de la auditoría**. El historial de lo actuado se consulta en pantalla.
-- En la aplicación, **sumar personas al equipo del edificio**. Desde el backoffice ya se puede.
 - El **programa Merenderos** completo.
 
 ---
