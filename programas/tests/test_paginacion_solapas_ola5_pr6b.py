@@ -10,7 +10,7 @@ Con ``param`` y ``extra_qs`` (Cambio 167) la pieza cubre el caso, y `Convocatori
 —que renderizaba la tabla entera— pasa a paginar, también en el re-render AJAX del modal.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -224,8 +224,8 @@ class ConvocatoriasPaginanTests(TestCase):
                 {
                     "nombre": "Conv nueva",
                     "segmento": Segmento.objects.get(nombre="Seg Conv").pk,
-                    "fecha_inicio": "2026-02-01",
-                    "fecha_fin": "2026-11-30",
+                    "fecha_inicio": (date.today() - timedelta(days=30)).isoformat(),
+                    "fecha_fin": (date.today() + timedelta(days=300)).isoformat(),
                     "activo": "on",
                     "page": "2",
                 },
@@ -248,8 +248,8 @@ class ConvocatoriasPaginanTests(TestCase):
                 {
                     "nombre": "Conv sin página",
                     "segmento": Segmento.objects.get(nombre="Seg Conv").pk,
-                    "fecha_inicio": "2026-02-01",
-                    "fecha_fin": "2026-11-30",
+                    "fecha_inicio": (date.today() - timedelta(days=30)).isoformat(),
+                    "fecha_fin": (date.today() + timedelta(days=300)).isoformat(),
                     "activo": "on",
                 },
                 headers={"x-requested-with": "XMLHttpRequest"},
