@@ -1,0 +1,204 @@
+/* NODO Brand - Manual de Marca */
+
+:root {
+    /* Colores principales — alias legacy → tokens semánticos */
+    --nodo-magenta: var(--bg-pink);
+    --nodo-purple: var(--bg-brand);
+    --nodo-violet: var(--bg-brand);
+    --nodo-cyan: var(--bg-cyan);
+    --nodo-fuchsia: var(--bg-pink);
+
+    /* Colores de texto */
+    --nodo-text-primary: var(--text-black);
+    --nodo-text-secondary: var(--text-heading);
+    --nodo-text-tertiary: var(--text-body);
+    --nodo-text-muted: var(--text-body-subtle);
+    --nodo-text-icon: var(--text-body-subtle);
+
+    /* Colores de fondo */
+    --nodo-bg-white: var(--bg-white);
+    --nodo-bg-gray: var(--bg-secondary);
+    --nodo-border: var(--border-base);
+
+    /* Gradiente principal — CHACO brand (Jacarandá → Rosa) */
+    --nodo-gradient: var(--gradient-brand);
+
+    /* Sombras */
+    --nodo-shadow-md: var(--shadow-sm);
+}
+
+/* Tipografía — CHACO brand font: Manrope */
+body {
+    font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+}
+
+/* Sobrescribir colores azules/legacy con CHACO brand */
+.bg-arg-azul,
+.bg-blue-600,
+.bg-blue-500,
+.bg-primario {
+    background: var(--nodo-gradient) !important;
+    color: var(--text-white) !important;
+}
+
+.text-arg-azul,
+.text-blue-600,
+.text-blue-500,
+.text-primario {
+    color: var(--text-fg-brand) !important;
+}
+
+.border-arg-azul,
+.border-blue-600,
+.border-blue-500 {
+    border-color: var(--border-brand) !important;
+}
+
+.hover\:bg-blue-700:hover {
+    filter: brightness(0.9) !important;
+}
+
+.hover\:text-arg-secundario:hover,
+.hover\:text-blue-700:hover {
+    color: var(--nodo-purple) !important;
+}
+
+/* Focus rings */
+.focus\:ring-arg-azul:focus,
+.focus\:ring-blue-500:focus,
+.focus\:ring-blue-600:focus {
+    --tw-ring-color: var(--nodo-magenta) !important;
+}
+
+/* Botones Brand */
+/* IMPACTO: ~4 botones legacy (btn-primary, btn-success) dependen de este gradiente automático.
+   Eliminación estructural requiere migración dedicada. Se conserva tokenizado + .btn-danger excluido.
+   Los submits deshabilitados usan el estado gris canónico de nodo-buttons.css. */
+.btn-brand,
+button[type="submit"]:not(.btn-secondary):not(.btn-tertiary):not(.btn-danger):not(:disabled),
+.bg-gradient-to-r {
+    background: var(--nodo-gradient) !important;
+    color: var(--text-white) !important;
+    border: none !important;
+    transition: all 0.2s ease !important;
+}
+
+.btn-brand:hover,
+button[type="submit"]:not(.btn-secondary):not(.btn-tertiary):not(.btn-danger):not(:disabled):hover {
+    filter: brightness(0.85) !important;
+}
+
+.btn-brand:focus,
+button[type="submit"]:not(.btn-secondary):not(.btn-tertiary):not(.btn-danger):not(:disabled):focus {
+    box-shadow: 0 0 0 2px var(--bg-brand) !important;
+}
+
+/* Badges (.badge-brand/.badge-success/.badge-warning/.badge-danger ahora en nodo-badges.css) */
+
+/* Badges azul/info — tinte del sistema (antes rgba cyan hardcodeada) */
+.bg-blue-100,
+.bg-cyan-100 {
+    background: var(--bg-info-soft) !important;
+}
+
+.text-blue-800,
+.text-cyan-800 {
+    color: var(--nodo-cyan) !important;
+}
+
+/* Módulos y tarjetas */
+.shadow-lg,
+.shadow-md {
+    box-shadow: var(--nodo-shadow-md) !important;
+}
+
+.border-gray-200,
+.border-gray-300 {
+    border-color: var(--nodo-border) !important;
+}
+
+/* Títulos */
+h1, h2, h3 {
+    color: var(--nodo-text-secondary) !important;
+}
+
+.text-gray-900 {
+    color: var(--nodo-text-primary) !important;
+}
+
+.text-gray-600,
+.text-gray-700 {
+    color: var(--nodo-text-tertiary) !important;
+}
+
+.text-gray-500 {
+    color: var(--nodo-text-muted) !important;
+}
+
+/* Inputs — foco en jacarandá del nuevo diseño (antes magenta legacy) */
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: var(--border-brand) !important;
+    --tw-ring-color: var(--border-brand) !important;
+}
+
+/* Links — color de marca jacarandá del nuevo diseño (antes magenta legacy) */
+a:not(.btn):not(.btn-nodo):not(.btn-brand):not([class*="bg-"]) {
+    color: var(--text-fg-brand) !important;
+}
+
+a:not(.btn):not(.btn-nodo):not(.btn-brand):not([class*="bg-"]):hover {
+    color: var(--text-fg-brand-strong) !important;
+}
+
+/* Iconos de acción */
+.text-green-600 {
+    color: var(--text-fg-success) !important;
+}
+
+.text-green-600:hover {
+    color: var(--text-fg-success-strong) !important;
+}
+
+/* Paginación */
+.bg-gray-100 {
+    background: var(--nodo-bg-gray) !important;
+}
+
+/* Hover states */
+.hover\:bg-gray-50:hover {
+    background: var(--nodo-bg-gray) !important;
+}
+
+.hover\:bg-gray-100:hover {
+    background: var(--bg-tertiary) !important;
+}
+
+/* Botones deshabilitados */
+button:disabled,
+.btn-disabled {
+    background: var(--bg-disabled) !important;
+    color: var(--text-disabled) !important;
+    border-color: var(--border-base) !important;
+    cursor: not-allowed !important;
+}
+
+/* Radios y gap: los overrides legacy (rounded-* a 12–15px, gap-4 a 20px) peleaban
+   con el nuevo design system (xl=12, lg=8, md=6 vía tokens; gap-4=16 estándar de
+   Tailwind) y se removieron. Ahora los radios/espaciados salen del sistema nuevo. */
+
+/* Manrope única: las clases legacy de fuente resuelven a Manrope (antes forzaban Inter). */
+.font-lora,
+.font-montserrat {
+    font-family: 'Manrope', system-ui, -apple-system, sans-serif !important;
+}
+
+/* Tracking */
+h1 {
+    letter-spacing: -0.025em !important;
+}
+
+h2, h3 {
+    letter-spacing: -0.0125em !important;
+}

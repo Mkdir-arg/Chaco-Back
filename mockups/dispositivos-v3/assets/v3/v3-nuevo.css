@@ -1,0 +1,8 @@
+/* Marca de mockup: NO es parte del sistema de diseño. Señala qué agrega la Versión 3 sobre la pantalla real. */
+.v3-nuevo { outline: 2px dashed #d97706; outline-offset: 3px; border-radius: 6px; position: relative; }
+.v3-nuevo::before { content: "Nuevo v3"; position: absolute; top: -11px; right: 8px; z-index: 5;
+  background: #d97706; color: #fff; font: 600 10px/16px Manrope, sans-serif; padding: 0 6px; border-radius: 8px; }
+.v3-nota { position: sticky; top: 0; z-index: 60; background: #fffbeb; border-bottom: 2px solid #d97706;
+  color: #78350f; font: 13px/1.45 Manrope, sans-serif; padding: 8px 16px; }
+.v3-nota strong { font-weight: 700; }
+.v3-nota a { color: #92400e; text-decoration: underline; }
