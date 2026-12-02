@@ -1,0 +1,2649 @@
+
+
+<!DOCTYPE html>
+<html lang="es" class="h-full overflow-x-hidden">
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="shortcut icon" type="image/png" href="../assets/custom/chaco/favicon.png" />
+        
+        <!-- Tailwind compilado: evita descargar y compilar utilidades en el navegador. -->
+        <link rel="stylesheet" href="../assets/custom/css/tailwind.css" />
+        
+        <!-- Google Fonts -->
+        <link href="../assets/vendor/manrope/manrope.css" rel="stylesheet">
+        
+        <!-- La fuente de iconos se descubre recién al parsear all.min.css y viene con
+             font-display:block, así que sin precarga los iconos tardan un round-trip extra. -->
+        <link rel="preload" as="font" type="font/woff2" crossorigin
+              href="../assets/vendor/fontawesome/webfonts/fa-solid-900.woff2" />
+        <!-- Font Awesome -->
+        <link rel="stylesheet" href="../assets/vendor/fontawesome/css/all.min.css" />
+        
+        <!-- Alpine.js for interactivity -->
+        <script defer src="../assets/vendor/alpinejs/alpine.min.js"></script>
+        
+        <!-- CHACO Design Tokens — DEBE IR PRIMERO (define todas las CSS variables) -->
+        <link rel="stylesheet" href="../assets/custom/css/chaco-tokens.css" />
+
+        <!-- Paleta de colores unificada (sombras, transiciones) -->
+        <link rel="stylesheet" href="../assets/custom/css/paleta-unificada.css" />
+        
+        <!-- NODO Brand Manual de Marca -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-brand.css" />
+        <style>
+            :root {
+                /* === puente legacy: único consumo vivo = borde inferior .card-header (custom.css:183) === */
+                --color-primario: var(--border-base);
+                /* === === */
+                /* === canvas — repuntados a tokens semánticos para que dark mode funcione === */
+                --fondo-principal: var(--bg-secondary);
+                /* === puente legacy: consumido por custom.css (.texto-primario) === */
+                --texto-primario: var(--text-heading);
+                /* override que neutraliza valores legacy de nodo-brand.css hasta su migración (Fase 4/5).
+                   nodo-brand.css define sus propios :root con valores off-brand. Este bloque viene
+                   DESPUÉS en el orden de carga y pisa esas definiciones con tokens semánticos de marca.
+                   Sin estos overrides gana el legacy → colores off-brand en runtime. */
+                /* consumidos como background/gradient */
+                --nodo-gradient: var(--gradient-brand);
+                --nodo-bg-gray: var(--bg-secondary);
+                --nodo-shadow-md: var(--shadow-sm);
+                /* consumidos como color sólido de marca (hover links, focus shadow) */
+                --nodo-purple: var(--bg-brand);
+                /* consumido como --tw-ring-color en focus rings de clases Tailwind legacy */
+                --nodo-magenta: var(--bg-brand);
+                /* consumido como color de acento cyan — apuntado a brand para evitar cyan off-brand */
+                --nodo-cyan: var(--text-fg-brand);
+                /* consumidos como color de texto */
+                --nodo-text-primary: var(--text-heading);
+                --nodo-text-secondary: var(--text-heading);
+                --nodo-text-tertiary: var(--text-body);
+                --nodo-text-muted: var(--text-body-subtle);
+                --nodo-border: var(--border-base);
+            }
+        </style>
+        
+        <!-- NODO Buttons Design System -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-buttons.css" />
+
+        <!-- NODO Badges Design System -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-badges.css" />
+
+        <!-- NODO Forms Design System -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-forms.css" />
+
+        <!-- NODO Tables Design System (tabla densa: .nodo-thead-row, .nodo-th, .nodo-td) -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-tables.css" />
+
+        <!-- NODO Menú de fila (botón ⋮ de las tablas densas, components/_menu_fila.html) -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-menu-fila.css" />
+        <!-- NODO Hero de inicio de programa (components/_hero_inicio.html; solo inicio y tableros de programa) -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-hero.css" />
+
+        <!-- NODO Stat card, variante «tablero» (components/_stat_card.html, variante="tablero") -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-stat-card.css" />
+
+        <!-- NODO Indicador de pasos (components/_stepper.html, arquetipo Wizard) -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-stepper.css" />
+        <!-- NODO Sección de ficha, bloqueada y medidor (components/_ficha_seccion.html, `bloqueada`) -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-ficha.css" />
+        <!-- NODO Barra con marcas de umbral (components/_barra_umbral.html) -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-barra-umbral.css" />
+        <!-- NODO Gráfico de barras pareadas (components/_barras_pareadas.html) -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-barras.css" />
+        <!-- NODO Ítem de lista de selección (components/_item_lista.html) -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-item-lista.css" />
+
+        <!-- NODO SweetAlert2 theming (fuente única — cascada a los 29 Swal.fire del sistema) -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-swal.css" />
+        <link rel="stylesheet" href="../assets/custom/css/nodo-tooltips.css" />
+
+        <!-- Custom CSS Files -->
+        <link rel="stylesheet" href="../assets/custom/css/main.css" />
+        <link rel="stylesheet" href="../assets/custom/css/custom.css" />
+        <link rel="stylesheet" href="../assets/custom/css/utils.css" />
+        <link rel="stylesheet" href="../assets/custom/css/override.css" />
+        <link rel="stylesheet" href="../assets/custom/css/responsive.css" />
+        <link rel="stylesheet" href="../assets/custom/css/mobile-modals.css" />
+        <link rel="stylesheet" href="../assets/custom/css/mobile-forms.css" />
+        <link rel="stylesheet" href="../assets/custom/css/mobile-tables.css" />
+        <link rel="stylesheet" href="../assets/custom/css/alertas_notifications.css" />
+        <link rel="stylesheet" href="../assets/custom/css/dynamic-list-filters.css" />
+
+        <!-- NODO Toast (notificaciones toast — reemplaza los mensajes inline) -->
+        <link rel="stylesheet" href="../assets/custom/css/nodo-toast.css" />
+
+        <!-- Page specific CSS -->
+        
+        
+        <!-- Custom styles -->
+        
+        
+        <title>DATAÑACH - Dispositivos · CIS N.º 3 · Bitácora · Regularizar un día anterior</title>
+            <link rel="stylesheet" href="../assets/v3/v3-nuevo.css" />
+    </head>
+    <body class="min-h-[100dvh] overflow-x-hidden bg-white font-sans" x-data="{ sidebarOpen: false, sidebarCollapsed: false }" style="background: var(--fondo-principal);">
+<div class="v3-nota"><strong>Versión 3 · 2.5 Regularización de días anteriores</strong> — Quien tiene la capacidad de regularizar puede cargar lo que pasó en un turno anterior, dentro de la ventana configurada. La novedad queda marcada como «fuera de término». El modal se muestra abierto. <a href="index.html">Todas las pantallas</a></div>
+        <div class="min-h-[100dvh] overflow-x-hidden">
+            
+<style>
+    /* navbar-accent: color de texto para links de acento (ahora usa token de marca, no magenta) */
+    .navbar-accent {
+        color: var(--text-fg-brand) !important;
+    }
+
+    .navbar-accent-hover:hover {
+        color: var(--text-fg-brand-strong) !important;
+    }
+
+    /* navbar-accent-bg: botón sólido de acción (ej. "Dashboard de Alertas") — fondo de marca */
+    .navbar-accent-bg {
+        background-color: var(--bg-brand-strong) !important;
+        color: var(--text-white) !important;
+        font-weight: 700;
+        border-radius: var(--rounded-lg);
+    }
+
+    .navbar-accent-bg:hover {
+        filter: brightness(0.9);
+        color: var(--text-white) !important;
+    }
+
+    /* Fix autofill celeste: la técnica inset box-shadow superpone el fondo correcto sobre
+       el highlight del browser (:-webkit-autofill tiene prioridad sobre author styles sin !important) */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus {
+        -webkit-box-shadow: 0 0 0 50px var(--bg-secondary) inset !important;
+        box-shadow: 0 0 0 50px var(--bg-secondary) inset !important;
+        -webkit-text-fill-color: var(--text-heading) !important;
+    }
+
+</style>
+<div class="sticky top-0 z-20 flex h-16 min-w-0 shrink-0 items-center gap-x-3 border-b px-4 shadow-sm sm:gap-x-6 sm:px-6 lg:pr-8 transition-all duration-300"
+     :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'"
+     style="background: var(--bg-primary); border-color: var(--border-base);">
+    <!-- Mobile menu button -->
+    <button type="button" class="-m-2.5 p-2.5 lg:hidden" style="color: var(--text-body);" @click="sidebarOpen = true">
+        <span class="sr-only">Abrir sidebar</span>
+        <i class="fas fa-bars h-6 w-6" aria-hidden="true"></i>
+    </button>
+
+    <!-- Separator -->
+    <div class="h-6 w-px lg:hidden" aria-hidden="true" style="background-color: var(--border-base);"></div>
+
+    <div class="flex min-w-0 flex-1 gap-x-3 self-stretch sm:gap-x-4 lg:gap-x-6">
+        <!-- Search bar -->
+        <div class="hidden sm:flex sm:flex-1 sm:items-center">
+            <form method="get" action="#" role="search" style="width: 320px; max-width: 34vw;">
+                <div class="relative">
+                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3" aria-hidden="true"
+                          style="color: var(--text-body-subtle);">
+                        <i class="fas fa-magnifying-glass" style="font-size: 18px;"></i>
+                    </span>
+                    <input
+                        type="search"
+                        name="search"
+                        value=""
+                        placeholder="Buscar ciudadanos..."
+                        aria-label="Buscar ciudadanos"
+                        autocomplete="off"
+                        style="height: 40px; border-radius: var(--rounded-full); background: var(--bg-secondary); border: 1px solid var(--border-base); padding: 0 14px 0 40px; font-size: 13.5px; font-family: var(--font-sans); color: var(--text-heading); width: 100%; transition: border-color 0.15s, box-shadow 0.15s;"
+                        onfocus="this.style.borderColor='var(--border-brand)'; this.style.boxShadow='var(--ring-brand)';"
+                        onblur="this.style.borderColor='var(--border-base)'; this.style.boxShadow='none';"
+                    >
+                </div>
+            </form>
+        </div>
+        <div class="flex-1 sm:hidden"></div>
+        <div class="flex items-center gap-x-3 sm:gap-x-4 lg:gap-x-6">
+            
+            
+            
+            <!-- Indicador de alertas -->
+            <div id="alertas-campana" class="relative" x-data="{ showDropdown: false }"
+                 data-url-count="/legajos/alertas/count/"
+                 data-url-preview="/legajos/alertas/preview/">
+                <button @click="showDropdown = !showDropdown"
+                        class="navbar-accent-hover transition-colors relative"
+                        style="color: var(--text-body-subtle);"
+                        aria-label="Ver alertas">
+                    <i class="fas fa-bell" aria-hidden="true" style="font-size: 22px;"></i>
+                    <span id="alertas-counter" class="absolute -top-2 -right-2 text-white rounded-full px-1 min-w-[16px] h-4 flex items-center justify-center hidden" style="background-color: var(--bg-danger); font-size: 10px; font-weight: 700;">0</span>
+                </button>
+
+                <!-- Dropdown de alertas -->
+                <div x-show="showDropdown" @click.away="showDropdown = false"
+                     x-transition:enter="transition ease-out duration-100"
+                     x-transition:enter-start="transform opacity-0 scale-95"
+                     x-transition:enter-end="transform opacity-100 scale-100"
+                     x-transition:leave="transition ease-in duration-75"
+                     x-transition:leave-start="transform opacity-100 scale-100"
+                     x-transition:leave-end="transform opacity-0 scale-95"
+                     class="absolute right-0 z-50 mt-2 w-[calc(100vw-2rem)] max-w-sm rounded-lg sm:w-80"
+                     style="background: var(--bg-primary); box-shadow: var(--shadow-md); border: 1px solid var(--border-base);">
+
+                    <div class="p-4" style="border-bottom: 1px solid var(--border-base);">
+                        <div class="flex items-center justify-between">
+                            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-heading);">Alertas Activas</h3>
+                            <a href="#" class="navbar-accent navbar-accent-hover text-sm">
+                                Ver todas
+                            </a>
+                        </div>
+                    </div>
+
+                    <div id="alertas-preview" class="max-h-64 overflow-y-auto">
+                        <div class="p-4 text-center" style="color: var(--text-body-subtle);">
+                            <i class="fas fa-spinner fa-spin mb-2" aria-hidden="true"></i>
+                            <p>Cargando alertas...</p>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-b-lg" style="border-top: 1px solid var(--border-base); background: var(--bg-secondary);">
+                        <a href="#" class="block w-full text-center navbar-accent-bg text-white py-2 px-4 transition-colors">
+                            <i class="fas fa-external-link-alt mr-2" aria-hidden="true"></i>Dashboard de Alertas
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            
+            <!-- Estado WebSocket -->
+            <div class="flex items-center">
+                <span id="websocket-status" class="w-2 h-2 rounded-full" style="background-color: var(--text-disabled);" title="Estado de conexión"></span>
+            </div>
+            
+            <!-- Profile dropdown -->
+            <div class="relative shrink-0" x-data="{ open: false }">
+                <button type="button"
+                        class="-m-1.5 flex items-center p-1.5"
+                        @click="open = !open"
+                        aria-label="Abrir menú de usuario">
+                    <span class="sr-only">Abrir menú de usuario</span>
+                    <div class="rounded-full flex items-center justify-center" style="width: 36px; height: 36px; background: var(--gradient-brand);">
+                        <span style="font-size: 14px; font-weight: 700; color: #fff;">C</span>
+                    </div>
+                    <span class="hidden lg:flex lg:items-center">
+                        <span class="ml-4 text-sm font-semibold leading-6" style="color: var(--text-heading);">Marina Quiroga</span>
+                        <i class="ml-2 h-5 w-5 fas fa-chevron-down" aria-hidden="true" style="color: var(--text-body-subtle);"></i>
+                    </span>
+                </button>
+
+                <!-- Dropdown menu -->
+                <div x-show="open" @click.away="open = false" x-transition:enter="transition ease-out duration-100" x-transition:enter-start="transform opacity-0 scale-95" x-transition:enter-end="transform opacity-100 scale-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="transform opacity-100 scale-100" x-transition:leave-end="transform opacity-0 scale-95"
+                     class="absolute right-0 z-10 mt-2.5 w-40 origin-top-right rounded-xl py-2"
+                     style="background: var(--bg-primary); box-shadow: var(--shadow-md); border: 1px solid var(--border-base);">
+                    
+                    <a href="#"
+                       class="block w-full text-left px-3 py-1 text-sm leading-6 text-heading hover:bg-secondary">
+                        <i class="fas fa-key mr-2" aria-hidden="true"></i>Cambiar contraseña
+                    </a>
+                    
+                    <form method="post" action="#">
+                        <input type="hidden" name="csrfmiddlewaretoken" value="mockup">
+                        <button type="submit" class="block w-full text-left px-3 py-1 text-sm leading-6"
+                                style="color: var(--text-heading); background: transparent; border: none; cursor: pointer; font-family: inherit;"
+                                onmouseover="this.style.background='var(--bg-tertiary)'" onmouseout="this.style.background='transparent'">
+                            <i class="fas fa-sign-out-alt mr-2" aria-hidden="true"></i>Cerrar sesión
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+            
+<!-- ============================================================
+     SIDEBAR — Chaco NODO Design System §14
+     Mobile overlay + Desktop fixed (colapsable)
+     ============================================================ -->
+<style>
+    /* ============================================================
+       Sidebar — comportamiento de botones de navegación (spec §14).
+       Fuente única de estados, blindada contra el CSS global legacy
+       (gana siempre el token). Va inline en el HTML (no en .css cacheado).
+       ============================================================ */
+    .ds-snav a, .ds-snav button {
+        display: flex;
+        position: relative;                            /* ancla el dot de conteo en modo colapsado */
+        width: 100%;                                   /* el pill ocupa toda la fila, no solo el texto */
+        box-sizing: border-box;
+        font-family: var(--font-sans);
+        font-weight: 500;                              /* inactivo: medium */
+        color: var(--text-body) !important;
+        background: transparent;
+        transition: background 150ms var(--ease-standard, ease), color 150ms;
+        align-items: center;
+        justify-content: flex-start !important;         /* ícono + texto a la izquierda (expandido) */
+        gap: 12px;
+        text-align: left;
+    }
+    /* Colapsado (Alpine agrega .justify-center): ícono centrado */
+    .ds-snav a.justify-center, .ds-snav button.justify-center { justify-content: center !important; }
+    .ds-snav a svg, .ds-snav button svg { color: var(--text-body-subtle) !important; }
+
+    /* Vence la regla legacy de nodo-brand.css:
+       a:not(.btn):not(.btn-nodo):not(.btn-brand):not([class*="bg-"]) { color: magenta !important }
+       (espec. 0,4,1) — afecta el texto que es nodo directo del <a>, p.ej. subítems.
+       Replicamos su patrón con .ds-snav delante para ganar por especificidad (0,5,1). */
+    .ds-snav a:not(.btn):not(.btn-nodo):not(.btn-brand):not([class*="bg-"]) { color: var(--text-body) !important; }
+    .ds-snav a[aria-current="page"]:not(.btn):not(.btn-nodo):not(.btn-brand):not([class*="bg-"]) { color: #fff !important; }
+
+    /* Hover — solo si NO está activo (gris muy suave) */
+    .ds-snav a:not([aria-current="page"]):hover,
+    .ds-snav button:hover { background: var(--bg-tertiary) !important; }
+
+    /* Activo — único con fondo de marca; texto e ícono blancos; bold */
+    .ds-snav [aria-current="page"] {
+        background: var(--bg-brand) !important;
+        color: #fff !important;
+        font-weight: 700 !important;
+    }
+    .ds-snav [aria-current="page"] svg { color: #fff !important; }
+    /* El texto va en un <span>; forzarlo en el span mismo (un color directo en el
+       span vence a la herencia del <a>, por eso CSS legacy lo pintaba). */
+    .ds-snav a span, .ds-snav button span { color: inherit !important; }
+    .ds-snav a:not([aria-current="page"]) span { color: var(--text-body) !important; }
+    .ds-snav [aria-current="page"] span { color: #fff !important; }
+
+    /* Contador / badge dentro del ítem */
+    .ds-snav .nav-count {
+        font-size: 11px; font-weight: 700; line-height: 1;
+        padding: 1px 8px; border-radius: 9999px;
+        background: var(--bg-tertiary); color: var(--text-body-subtle);
+    }
+    .ds-snav [aria-current="page"] .nav-count { background: rgba(255,255,255,.25); color: #fff; }
+    /* Colapsado: el contador se reduce a un punto 7px (rojo si inactivo, blanco si activo) */
+    .ds-snav .nav-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bg-danger); }
+    .ds-snav [aria-current="page"] .nav-dot { background: #fff; }
+
+    /* Área táctil mínima, solo con puntero grueso (FE-01). Antes la imponía
+       `mobile-enhancements.js` en todos los anchos: con mouse los ítems pasaban
+       de 40 a 44 px. */
+    @media (pointer: coarse) {
+        .ds-snav a, .ds-snav button { min-height: 44px; }
+    }
+</style>
+
+<!-- Backdrop móvil. El panel se renderiza una sola vez y cambia de presentación por breakpoint. -->
+<div class="fixed inset-0 z-40 bg-black/50 lg:hidden"
+     x-show="sidebarOpen"
+     style="display: none;"
+     x-transition:enter="transition-opacity ease-linear duration-300"
+     x-transition:enter-start="opacity-0"
+     x-transition:enter-end="opacity-100"
+     x-transition:leave="transition-opacity ease-linear duration-300"
+     x-transition:leave-start="opacity-100"
+     x-transition:leave-end="opacity-0"
+     @click="sidebarOpen = false"></div>
+
+<!-- ── Sidebar única: overlay móvil + fixed colapsable en escritorio ── -->
+<aside class="fixed inset-y-0 left-0 z-50 flex w-full max-w-xs flex-col transform transition-transform duration-300 sm:max-w-sm lg:max-w-none lg:transition-[width]"
+       :class="[sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0', sidebarCollapsed ? 'lg:w-20' : 'lg:w-72']"
+       @keydown.escape.window="sidebarOpen = false"
+       style="background: var(--bg-white); border-right: 1px solid var(--border-base);">
+
+    <!-- Botón cerrar (solo móvil, fuera del panel) -->
+    <div x-show="sidebarOpen" style="display: none;"
+         class="absolute left-full top-0 flex w-8 justify-center pt-5 sm:w-16 lg:hidden">
+        <button type="button" class="-m-2.5 p-2.5" @click="sidebarOpen = false" aria-label="Cerrar sidebar">
+            <span class="sr-only">Cerrar sidebar</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                 width="24" height="24" aria-hidden="true" style="color: #fff;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- ── Header de marca ── -->
+    <div style="border-bottom: 1px solid var(--border-base);">
+
+        <!-- Móvil: siempre expandido -->
+        <div class="lg:hidden" style="padding: 16px;">
+            <div class="flex items-center gap-3">
+                <div class="flex items-center justify-center flex-shrink-0"
+                     style="width: 44px; height: 44px; border-radius: 12px;
+                            background: var(--bg-white); border: 1px solid var(--border-base);">
+                    <img src="../assets/custom/chaco/mini-logo.png"
+                         alt="" aria-hidden="true"
+                         style="width: 32px; height: 32px; object-fit: contain;">
+                </div>
+                <div class="min-w-0">
+                    <p style="font-size: 15px; font-weight: 800; color: var(--text-heading);
+                              line-height: 1.15; white-space: nowrap;">DATAÑACH</p>
+                    <p style="font-size: 11.5px; color: var(--text-body-subtle);
+                              line-height: 1.3; white-space: nowrap;">Gobierno del Chaco</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Escritorio: colapsable -->
+        <div class="hidden lg:block">
+
+            <!-- Expandido: logo box + título + subtítulo -->
+            <template x-if="!sidebarCollapsed">
+                <div style="padding: 16px;">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-center flex-shrink-0"
+                             style="width: 44px; height: 44px; border-radius: 12px;
+                                    background: var(--bg-white); border: 1px solid var(--border-base);">
+                            <img src="../assets/custom/chaco/mini-logo.png"
+                                 alt="" aria-hidden="true"
+                                 style="width: 32px; height: 32px; object-fit: contain;">
+                        </div>
+                        <div class="min-w-0">
+                            <p style="font-size: 15px; font-weight: 800; color: var(--text-heading);
+                                      line-height: 1.15; white-space: nowrap; overflow: hidden;
+                                      text-overflow: ellipsis;">DATAÑACH</p>
+                            <p style="font-size: 11.5px; color: var(--text-body-subtle);
+                                      line-height: 1.3; white-space: nowrap; overflow: hidden;
+                                      text-overflow: ellipsis;">Gobierno del Chaco</p>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Colapsado: solo logo box centrado -->
+            <template x-if="sidebarCollapsed">
+                <div style="padding: 16px; display: flex; justify-content: center;">
+                    <div class="flex items-center justify-center"
+                         style="width: 44px; height: 44px; border-radius: 12px;
+                                background: var(--bg-white); border: 1px solid var(--border-base);">
+                        <img src="../assets/custom/chaco/mini-logo.png"
+                             alt="DATAÑACH"
+                             style="width: 32px; height: 32px; object-fit: contain;">
+                    </div>
+                </div>
+            </template>
+        </div>
+
+    </div>
+
+    <!-- ── Navegación compartida ── -->
+    <nav class="flex-1 overflow-y-auto" style="padding: 12px;">
+        
+
+
+
+
+
+
+<div class="flex flex-1 flex-col" style="gap: 0;">
+
+    
+    <div style="margin-bottom: 8px;">
+
+        
+        <template x-if="!sidebarCollapsed">
+            <div style="padding: 14px 16px; border-bottom: 1px solid var(--border-base); margin-bottom: 4px;">
+                <div class="flex items-center gap-2">
+                    
+                    <div class="flex items-center justify-center flex-shrink-0"
+                         style="width: 36px; height: 36px; border-radius: 9999px;
+                                background: var(--gradient-brand);">
+                        <span style="font-size: 14px; font-weight: 700; color: #fff; line-height: 1;">
+                            M
+                        </span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p style="font-size: 13px; font-weight: 700;
+                                  color: var(--text-heading); white-space: nowrap;
+                                  overflow: hidden; text-overflow: ellipsis;">
+                            Marina Quiroga
+                        </p>
+                        <p style="font-size: 11px; color: var(--text-body-subtle);
+                                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            
+                                Sin grupo
+                            
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        
+        <template x-if="sidebarCollapsed">
+            <div style="display: flex; justify-content: center;
+                        padding: 14px 0; border-bottom: 1px solid var(--border-base);
+                        margin-bottom: 4px;">
+                <div class="flex items-center justify-center"
+                     style="width: 36px; height: 36px; border-radius: 9999px;
+                            background: var(--gradient-brand);"
+                     title="Marina Quiroga">
+                    <span style="font-size: 14px; font-weight: 700; color: #fff; line-height: 1;">
+                        M
+                    </span>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    
+    <nav class="ds-snav flex flex-col gap-0.5">
+
+        
+        <div class="relative" style="margin-bottom: 2px;">
+            <a href="#"
+               class="group flex items-center transition-colors duration-150"
+               :class="sidebarCollapsed ? 'justify-center' : 'gap-x-3'"
+               style="padding: 10px 14px; border-radius: 9999px; text-decoration: none;
+                      
+                          background: transparent; color: var(--text-body); font-weight: 500;
+                      
+                      font-size: 13.5px; font-family: var(--font-sans);"
+               >
+                
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                     width="20" height="20" aria-hidden="true" class="flex-shrink-0"
+                     style="color: var(--text-body-subtle);">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.5a.75.75 0 0 0 .75.75h4.5a.75.75 0 0 0 .75-.75V15a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75v5.25c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75V9.75M8.25 21h8.25"/>
+                </svg>
+                <template x-if="!sidebarCollapsed">
+                    <span>Inicio</span>
+                </template>
+            </a>
+        </div>
+
+        
+        
+        
+        <div class="relative mb-0.5">
+            <a href="#"
+               class="group flex items-center transition-colors duration-150 px-3.5 py-2.5 rounded-full text-[13.5px]"
+               :class="sidebarCollapsed ? 'justify-center' : 'gap-x-3'"
+               title="Mapa" aria-label="Mapa"
+               >
+                
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                     width="20" height="20" aria-hidden="true" class="flex-shrink-0">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z"/>
+                </svg>
+                <template x-if="!sidebarCollapsed">
+                    <span>Mapa</span>
+                </template>
+            </a>
+        </div>
+        
+
+        
+        
+        
+        <div x-data="{ open: false }"
+             class="relative" style="margin-bottom: 2px;">
+
+            
+            <template x-if="!sidebarCollapsed">
+                <div>
+                    <button @click="open = !open"
+                            class="group flex w-full items-center gap-x-3 transition-colors duration-150"
+                            style="padding: 10px 14px; border-radius: 9999px; border: none; cursor: pointer;
+                                   background: transparent; color: var(--text-body); font-weight: 500;
+                                   font-size: 13.5px; font-family: var(--font-sans); text-align: left;">
+                        
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="20" height="20" aria-hidden="true" class="flex-shrink-0"
+                             style="color: var(--text-body-subtle);">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/>
+                        </svg>
+                        <span class="flex-1">Dashboard</span>
+                        
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="14" height="14" aria-hidden="true"
+                             style="color: var(--text-body-subtle); transition: transform 150ms;"
+                             :style="open ? 'transform: rotate(180deg)' : ''">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                        </svg>
+                    </button>
+
+                    
+                    <div x-show="open" x-transition class="mt-0.5 ml-5 flex flex-col gap-0.5">
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  
+                                      background: transparent; color: var(--text-body-subtle); font-weight: 500;
+                                  "
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/>
+                            </svg>
+                            Dashboard Contactos
+                        </a>
+                    </div>
+                </div>
+            </template>
+
+            
+            <template x-if="sidebarCollapsed">
+                <a href="#"
+                   class="group flex items-center justify-center transition-colors duration-150"
+                   style="padding: 10px 14px; border-radius: 9999px; text-decoration: none;
+                          
+                              background: transparent;
+                          "
+                   title="Dashboard"
+                   aria-label="Dashboard"
+                   >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                         width="20" height="20" aria-hidden="true"
+                         style="color: var(--text-body-subtle);">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/>
+                    </svg>
+                </a>
+            </template>
+        </div>
+        
+
+        
+        
+        <div class="relative" style="margin-bottom: 2px;">
+            <a href="#"
+               class="group flex items-center transition-colors duration-150"
+               :class="sidebarCollapsed ? 'justify-center' : 'gap-x-3'"
+               style="padding: 10px 14px; border-radius: 9999px; text-decoration: none;
+                      
+                          background: transparent; color: var(--text-body); font-weight: 500;
+                      
+                      font-size: 13.5px; font-family: var(--font-sans);"
+               >
+                
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                     width="20" height="20" aria-hidden="true" class="flex-shrink-0"
+                     style="color: var(--text-body-subtle);">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/>
+                </svg>
+                <template x-if="!sidebarCollapsed">
+                    <span>Ciudadanos</span>
+                </template>
+            </a>
+        </div>
+        
+        
+        
+
+        
+
+        
+
+        
+        
+        <div class="relative" style="margin-bottom: 2px;">
+            <a href="#"
+               class="group flex items-center transition-colors duration-150"
+               :class="sidebarCollapsed ? 'justify-center' : 'gap-x-3'"
+               style="padding: 10px 14px; border-radius: 9999px; text-decoration: none;
+                      
+                          background: transparent; color: var(--text-body); font-weight: 500;
+                      
+                      font-size: 13.5px; font-family: var(--font-sans);"
+               >
+                
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                     width="20" height="20" aria-hidden="true" class="flex-shrink-0"
+                     style="color: var(--text-body-subtle);">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/>
+                </svg>
+                <template x-if="!sidebarCollapsed">
+                    <span>Reportes</span>
+                </template>
+            </a>
+        </div>
+        
+
+        
+        
+        
+        <div x-data="{ open: false }"
+             class="relative mb-0.5">
+
+            <template x-if="!sidebarCollapsed">
+                <div>
+                    <button @click="open = !open"
+                            class="group flex w-full items-center gap-x-3 transition-colors duration-150 px-3.5 py-2.5 rounded-full border-0 cursor-pointer text-left text-[13.5px]">
+                        
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="20" height="20" aria-hidden="true" class="flex-shrink-0">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+                        </svg>
+                        <span class="flex-1">Notificaciones</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="14" height="14" aria-hidden="true" class="transition-transform duration-150"
+                             :class="open ? 'rotate-180' : ''">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-transition class="mt-0.5 ml-5 flex flex-col gap-0.5">
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5"/>
+                            </svg>
+                            Campañas
+                        </a>
+                    </div>
+                </div>
+            </template>
+
+            <template x-if="sidebarCollapsed">
+                <a href="#"
+                   class="group flex items-center justify-center transition-colors duration-150 px-3.5 py-2.5 rounded-full"
+                   title="Notificaciones"
+                   aria-label="Notificaciones"
+                   >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                         width="20" height="20" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+                    </svg>
+                </a>
+            </template>
+        </div>
+        
+
+        
+        
+        <div x-data="{ open: false }"
+             class="relative" style="margin-bottom: 2px;">
+
+            <template x-if="!sidebarCollapsed">
+                <div>
+                    <button @click="open = !open"
+                            class="group flex w-full items-center gap-x-3 transition-colors duration-150"
+                            style="padding: 10px 14px; border-radius: 9999px; border: none; cursor: pointer;
+                                   background: transparent; color: var(--text-body); font-weight: 500;
+                                   font-size: 13.5px; font-family: var(--font-sans); text-align: left;">
+                        
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="20" height="20" aria-hidden="true" class="flex-shrink-0"
+                             style="color: var(--text-body-subtle);">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/>
+                        </svg>
+                        <span class="flex-1">Configuración</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="14" height="14" aria-hidden="true"
+                             style="color: var(--text-body-subtle); transition: transform 150ms;"
+                             :style="open ? 'transform: rotate(180deg)' : ''">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-transition class="mt-0.5 ml-5 flex flex-col gap-0.5">
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/>
+                            </svg>
+                            Provincias
+                        </a>
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z"/>
+                            </svg>
+                            Municipios
+                        </a>
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/>
+                            </svg>
+                            Localidades
+                        </a>
+                        
+                    </div>
+                </div>
+            </template>
+
+            <template x-if="sidebarCollapsed">
+                <a href="#"
+                   class="group flex items-center justify-center transition-colors duration-150"
+                   style="padding: 10px 14px; border-radius: 9999px; text-decoration: none;
+                          background: transparent;"
+                   title="Configuración"
+                   aria-label="Configuración"
+                   >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                         width="20" height="20" aria-hidden="true"
+                         style="color: var(--text-body-subtle);">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/>
+                    </svg>
+                </a>
+            </template>
+        </div>
+        
+
+        
+        
+        <div x-data="{ open: false }"
+             class="relative" style="margin-bottom: 2px;">
+
+            <template x-if="!sidebarCollapsed">
+                <div>
+                    <button @click="open = !open"
+                            class="group flex w-full items-center gap-x-3 transition-colors duration-150"
+                            style="padding: 10px 14px; border-radius: 9999px; border: none; cursor: pointer;
+                                   background: transparent; color: var(--text-body); font-weight: 500;
+                                   font-size: 13.5px; font-family: var(--font-sans); text-align: left;">
+                        
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="20" height="20" aria-hidden="true" class="flex-shrink-0"
+                             style="color: var(--text-body-subtle);">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5"/>
+                        </svg>
+                        <span class="flex-1">Programas</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="14" height="14" aria-hidden="true"
+                             style="color: var(--text-body-subtle); transition: transform 150ms;"
+                             :style="open ? 'transform: rotate(180deg)' : ''">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-transition class="mt-0.5 ml-5 flex flex-col gap-0.5">
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/>
+                            </svg>
+                            Programas
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 0 0-1.883 2.542l.857 6a2.25 2.25 0 0 0 2.227 1.932H19.05a2.25 2.25 0 0 0 2.227-1.932l.857-6a2.25 2.25 0 0 0-1.883-2.542m-16.5 0V6A2.25 2.25 0 0 1 6 3.75h3.879a1.5 1.5 0 0 1 1.06.44l2.122 2.12a1.5 1.5 0 0 0 1.06.44H18A2.25 2.25 0 0 1 20.25 6v.776"/>
+                            </svg>
+                            Segmentos
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z"/>
+                            </svg>
+                            Requisitos generales
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.51l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46"/>
+                            </svg>
+                            Convocatorias
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M11.35 3.836c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m8.9-4.414c.376.023.75.05 1.124.08 1.131.094 1.976 1.057 1.976 2.192V16.5A2.25 2.25 0 0 1 18 18.75h-2.25m-7.5-10.5H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V18.75m-7.5-10.5h6.375c.621 0 1.125.504 1.125 1.125v9.375m-8.25-3 1.5 1.5 3-3.75"/>
+                            </svg>
+                            Relevamientos
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z"/>
+                            </svg>
+                            Revisión
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                   >
+                            <i class="fas fa-chart-column" style="width:16px; text-align:center;"></i>
+                            Reportes
+                        </a>
+                        
+                    </div>
+                </div>
+            </template>
+
+            
+            <template x-if="sidebarCollapsed">
+                <a href="#"
+                   class="group flex items-center justify-center transition-colors duration-150"
+                   style="padding: 10px 14px; border-radius: 9999px; text-decoration: none;
+                          background: transparent;"
+                   title="Programas"
+                   aria-label="Programas"
+                   >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                         width="20" height="20" aria-hidden="true"
+                         style="color: var(--text-body-subtle);">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5"/>
+                    </svg>
+                </a>
+            </template>
+            
+
+            
+            <template x-if="sidebarCollapsed">
+                <a href="#"
+                   class="group flex items-center justify-center transition-colors duration-150"
+                   style="padding: 10px 14px; border-radius: 9999px; text-decoration: none;
+                          background: transparent;"
+                   title="Reportes"
+                   aria-label="Reportes"
+                   >
+                    <i class="fas fa-chart-column" aria-hidden="true"
+                       style="width:20px; text-align:center; color: var(--text-body-subtle);"></i>
+                </a>
+            </template>
+            
+        </div>
+        
+
+        
+        
+        
+        <div x-data="{ open: false }"
+             class="relative mb-0.5">
+
+            <template x-if="!sidebarCollapsed">
+                <div>
+                    <button @click="open = !open"
+                            class="group flex w-full items-center gap-x-3 transition-colors duration-150 px-3.5 py-2.5 rounded-full border-0 cursor-pointer text-left text-[13.5px]">
+                        
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="20" height="20" aria-hidden="true" class="flex-shrink-0">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/>
+                        </svg>
+                        <span class="flex-1">Emergencia</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="14" height="14" aria-hidden="true" class="transition-transform duration-150"
+                             :class="open ? 'rotate-180' : ''">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-transition class="mt-0.5 ml-5 flex flex-col gap-0.5">
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H6.911a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661Z"/>
+                            </svg>
+                            Casos
+                        </a>
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/>
+                            </svg>
+                            Entregas de kits
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="m6.115 5.19.319 1.913A6 6 0 0 0 8.11 10.36L9.75 12l-.387.775c-.217.433-.132.956.21 1.298l1.348 1.348c.21.21.329.497.329.795v1.089c0 .426.24.815.622 1.006l.153.076c.433.217.956.132 1.298-.21l.723-.723a8.7 8.7 0 0 0 2.288-4.042 1.087 1.087 0 0 0-.358-1.099l-1.33-1.108c-.251-.21-.582-.299-.905-.245l-1.17.195a1.125 1.125 0 0 1-.98-.314l-.295-.295a1.125 1.125 0 0 1 0-1.591l.13-.132a1.125 1.125 0 0 1 1.3-.21l.603.302a.809.809 0 0 0 1.086-1.086L14.25 7.5l1.256-.837a4.5 4.5 0 0 0 1.528-1.732l.146-.292M6.115 5.19A9 9 0 1 0 17.18 4.64M6.115 5.19A8.965 8.965 0 0 1 12 3c1.929 0 3.716.607 5.18 1.64"/>
+                            </svg>
+                            Situación
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/>
+                            </svg>
+                            Tablero
+                        </a>
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"/>
+                            </svg>
+                            Insumos
+                        </a>
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                            </svg>
+                            Plazos de atención
+                        </a>
+                        
+                    </div>
+                </div>
+            </template>
+
+            <template x-if="sidebarCollapsed">
+                
+                <a href="#"
+                   class="group flex items-center justify-center transition-colors duration-150 px-3.5 py-2.5 rounded-full"
+                   title="Emergencia"
+                   aria-label="Emergencia"
+                   >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                         width="20" height="20" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/>
+                    </svg>
+                </a>
+            </template>
+        </div>
+        
+
+        
+        
+        <div x-data="{ open: true }"
+             class="relative" style="margin-bottom: 2px;">
+
+            <template x-if="!sidebarCollapsed">
+                <div>
+                    <button @click="open = !open"
+                            class="group flex w-full items-center gap-x-3 transition-colors duration-150"
+                            style="padding: 10px 14px; border-radius: 9999px; border: none; cursor: pointer;
+                                   background: transparent; color: var(--text-body); font-weight: 500;
+                                   font-size: 13.5px; font-family: var(--font-sans); text-align: left;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="20" height="20" aria-hidden="true" class="flex-shrink-0"
+                             style="color: var(--text-body-subtle);">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M3.75 21h16.5M4.5 3.75h15v17.25h-15V3.75Zm3.75 3h1.5m4.5 0h1.5m-7.5 3.75h1.5m4.5 0h1.5m-7.5 3.75h1.5m4.5 0h1.5M9.75 21v-3.75h4.5V21"/>
+                        </svg>
+                        <span class="flex-1">Dispositivos</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="14" height="14" aria-hidden="true"
+                             style="color: var(--text-body-subtle); transition: transform 150ms;"
+                             :style="open ? 'transform: rotate(180deg)' : ''">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-transition class="mt-0.5 ml-5 flex flex-col gap-0.5">
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           aria-current="page">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3.75h15v17.25h-15V3.75Zm3.75 3h1.5m4.5 0h1.5m-7.5 3.75h1.5m4.5 0h1.5m-7.5 3.75h1.5m4.5 0h1.5M9.75 21v-3.75h4.5V21"/>
+                            </svg>
+                            Instituciones
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M8.25 21v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21m0 0h4.5V3.545M12.75 21h7.5V10.75M2.25 21h1.5m18 0h-18M2.25 9l4.5-1.636M18.75 3l-1.5.545m0 6.205 3 1m1.5.5-1.5-.5M6.75 7.364V3h-3v18m3-13.636 10.5-3.819"/>
+                            </svg>
+                            Edificios
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150 px-3 py-2 rounded-full text-[13px]"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z"/>
+                            </svg>
+                            Relevamientos
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M8.25 6.75h7.5m-7.5 3h7.5m-7.5 3h4.5M6 20.25h12A2.25 2.25 0 0 0 20.25 18V6A2.25 2.25 0 0 0 18 3.75H6A2.25 2.25 0 0 0 3.75 6v12A2.25 2.25 0 0 0 6 20.25Z"/>
+                            </svg>
+                            Configuración
+                        </a>
+                        
+                    </div>
+                </div>
+            </template>
+
+            <template x-if="sidebarCollapsed">
+                <a href="#"
+                   class="group flex items-center justify-center transition-colors duration-150"
+                   style="padding: 10px 14px; border-radius: 9999px; text-decoration: none;
+                          background: var(--bg-brand);"
+                   title="Dispositivos"
+                   aria-label="Dispositivos"
+                   aria-current="page">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                         width="20" height="20" aria-hidden="true"
+                         style="color: #fff;">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M3.75 21h16.5M4.5 3.75h15v17.25h-15V3.75Zm3.75 3h1.5m4.5 0h1.5m-7.5 3.75h1.5m4.5 0h1.5m-7.5 3.75h1.5m4.5 0h1.5M9.75 21v-3.75h4.5V21"/>
+                    </svg>
+                </a>
+            </template>
+        </div>
+        
+
+        
+        
+        <div x-data="{ open: false }"
+             class="relative" style="margin-bottom: 2px;">
+
+            <template x-if="!sidebarCollapsed">
+                <div>
+                    <button @click="open = !open"
+                            class="group flex w-full items-center gap-x-3 transition-colors duration-150"
+                            style="padding: 10px 14px; border-radius: 9999px; border: none; cursor: pointer;
+                                   background: transparent; color: var(--text-body); font-weight: 500;
+                                   font-size: 13.5px; font-family: var(--font-sans); text-align: left;">
+                        
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="20" height="20" aria-hidden="true" class="flex-shrink-0"
+                             style="color: var(--text-body-subtle);">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.24-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.281Z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+                        </svg>
+                        <span class="flex-1">Administración</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="14" height="14" aria-hidden="true"
+                             style="color: var(--text-body-subtle); transition: transform 150ms;"
+                             :style="open ? 'transform: rotate(180deg)' : ''">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-transition class="mt-0.5 ml-5 flex flex-col gap-0.5">
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/>
+                            </svg>
+                            Usuarios
+                        </a>
+                        
+                        
+                        <a href="#"
+                           class="flex items-center gap-2 transition-colors duration-150"
+                           style="padding: 8px 12px; border-radius: 9999px; text-decoration: none; font-size: 13px; font-family: var(--font-sans);
+                                  background: transparent; color: var(--text-body-subtle); font-weight: 500;"
+                           >
+                            
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                 width="16" height="16" aria-hidden="true" class="flex-shrink-0"
+                                 style="color: var(--text-body-subtle);">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0ZM10.5 15.75a3 3 0 0 0-6 0v.75c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.75Z"/>
+                            </svg>
+                            Roles
+                        </a>
+                        
+                    </div>
+                </div>
+            </template>
+
+            <template x-if="sidebarCollapsed">
+                <a href="#"
+                   class="group flex items-center justify-center transition-colors duration-150"
+                   style="padding: 10px 14px; border-radius: 9999px; text-decoration: none;
+                          background: transparent;"
+                   title="Administración"
+                   aria-label="Administración"
+                   >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                         width="20" height="20" aria-hidden="true"
+                         style="color: var(--text-body-subtle);">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.24-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.281Z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+                    </svg>
+                </a>
+            </template>
+        </div>
+        
+
+    </nav>
+</div>
+
+
+    </nav>
+
+    <!-- ── Footer: botón Minimizar (solo escritorio) ── -->
+    <div class="hidden lg:block" style="padding: 12px; border-top: 1px solid var(--border-base);">
+            <button @click="sidebarCollapsed = !sidebarCollapsed"
+                    class="w-full flex items-center justify-center gap-2 transition-colors duration-150"
+                    style="background: var(--bg-secondary); border-radius: 9999px;
+                           padding: 10px 14px; border: none; cursor: pointer;"
+                    aria-label="Minimizar sidebar">
+
+                <!-- Colapsado → apunta a la derecha (expandir) -->
+                <template x-if="sidebarCollapsed">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                         width="16" height="16" aria-hidden="true"
+                         style="color: var(--text-body-subtle); flex-shrink: 0;">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+                    </svg>
+                </template>
+
+                <!-- Expandido → apunta a la izquierda + label -->
+                <template x-if="!sidebarCollapsed">
+                    <div class="flex items-center gap-2">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                             width="16" height="16" aria-hidden="true"
+                             style="color: var(--text-body-subtle); flex-shrink: 0;">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/>
+                        </svg>
+                        <span style="font-size: 13px; font-weight: 600;
+                                     color: var(--text-body-subtle);">Minimizar</span>
+                    </div>
+                </template>
+            </button>
+    </div>
+</aside>
+
+            
+            <div class="min-w-0 transition-all duration-300" :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'">
+                <main class="min-w-0 py-4 sm:py-6 lg:py-10">
+                    <div class="min-w-0 px-4 sm:px-6 lg:px-8">
+                        
+                        
+
+                        
+<div x-data="{
+       modalNovedad: false,
+       modalCorregir: false,
+       modalTurnos: false,
+       correccion: { entrada: '', tipo: '', texto: '', adjuntos: [], personas: [] },
+       turnoForm: { turno: '', nombre: '', desde: '', hasta: '', orden: '0', activo: true },
+       datos(id) {
+         var nodo = document.getElementById(id);
+         return nodo ? JSON.parse(nodo.textContent) : {};
+       },
+       elegirCorreccion() {
+         var elegida = this.datos('bitacora-corregibles')[this.correccion.entrada] || { tipo: '', texto: '', adjuntos: [], personas: [] };
+         this.correccion.tipo = elegida.tipo;
+         this.correccion.texto = elegida.texto;
+         this.correccion.adjuntos = elegida.adjuntos;
+         this.correccion.personas = elegida.personas;
+       },
+       elegirTurno() {
+         var turno = this.datos('bitacora-turnos')[this.turnoForm.turno];
+         this.turnoForm = turno
+           ? { turno: this.turnoForm.turno, nombre: turno.nombre, desde: turno.desde, hasta: turno.hasta, orden: turno.orden, activo: turno.activo }
+           : { turno: '', nombre: '', desde: '', hasta: '', orden: '0', activo: true };
+       }
+     }"
+     x-init="if (correccion.entrada) elegirCorreccion()"
+     @becas-saved.window="modalNovedad=false; modalCorregir=false; modalTurnos=false">
+
+  
+  <div class="space-y-5">
+
+    
+    
+    
+<div class="space-y-3">
+  
+  <nav aria-label="Migas">
+    <ol class="flex items-center gap-1.5 flex-wrap text-xs text-body-subtle">
+      
+      
+      <li><a href="#" class="text-fg-brand hover:underline">Instituciones</a></li>
+      <li aria-hidden="true">/</li>
+      
+      
+      
+      <li><a href="#" class="text-fg-brand hover:underline">CIS N.º 3</a></li>
+      <li aria-hidden="true">/</li>
+      
+      
+      
+      <li aria-current="page" class="font-semibold text-body">Bitácora</li>
+      
+      
+    </ol>
+  </nav>
+  
+  <div class="flex items-start justify-between gap-4 flex-wrap">
+    <div class="flex items-start gap-3 min-w-0">
+      
+      <a href="#"
+         class="btn-tertiary btn-back-circle"
+         aria-label="Volver a CIS N.º 3">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+      </a>
+      
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-wide text-fg-brand mb-1">CIS N.º 3</p>
+        <h1 class="text-3xl font-extrabold text-heading tracking-tight">Bitácora</h1>
+        <p class="text-sm text-body-subtle mt-1">Un registro por turno: las novedades se agregan y corregir crea una versión nueva, sin borrar la anterior.</p>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-2 flex-wrap">
+      
+      <nav class="flex items-center gap-2" aria-label="Día de la bitácora">
+        
+        <a href="#" class="btn-nodo btn-secondary btn-sm btn-fit" aria-label="Día anterior: lunes 30/11/2026">
+          <i class="fas fa-chevron-left" aria-hidden="true"></i>
+        </a>
+        
+        <span class="text-sm font-semibold text-heading" aria-current="date">martes 01/12/2026</span>
+        
+        <a href="#" class="btn-nodo btn-secondary btn-sm btn-fit" aria-label="Día siguiente: miércoles 02/12/2026">
+          <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        </a>
+        
+      </nav>
+      <a href="#" class="btn-nodo btn-secondary btn-sm btn-fit">Hoy</a>
+      
+      <a href="#" @click.prevent="modalTurnos=true" class="btn-nodo btn-secondary btn-sm btn-fit">
+        <i class="fas fa-gear" aria-hidden="true"></i> Configurar turnos
+      </a>
+      
+    
+    </div>
+    
+  </div>
+</div>
+
+
+    
+    
+    
+
+<div class="v3-nuevo "><div class="flex items-center gap-2" style="padding:10px 12px; border-radius:10px; background:var(--bg-info-soft); border:1px solid var(--color-brand-200)" role="status">
+  <i class="fas fa-clock-rotate-left text-lg flex-shrink-0" style="color:var(--text-fg-info)" aria-hidden="true"></i>
+  <div class="flex-1 min-w-0">
+    <span style="font-size:12.5px; color:var(--text-body)"><strong class="text-heading">Día anterior.</strong> Podés regularizar hasta 3 días hacia atrás (la ventana que definió el programa central). Lo que cargues queda marcado como fuera de término, con quién lo cargó y cuándo; no pisa lo ya cargado.</span>
+  </div>
+  <a href="#" class="flex-shrink-0 text-sm font-medium underline text-fg-info">Regularizar un turno</a>
+</div></div>
+
+
+    
+    
+
+    
+    
+    <section aria-labelledby="turnos-titulo">
+      <h2 id="turnos-titulo" class="sr-only">Turnos del martes 01/12/2026</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        
+<article class="rounded-xl border p-4 shadow-sm bg-white border-base">
+  <div class="flex items-center justify-between gap-2">
+    <h3 class="text-sm font-bold text-heading">Mañana <span class="font-normal text-body-subtle">· 06:00–14:00</span></h3>
+    <span class="badge badge-dot badge-success">Cerrado</span>
+  </div>
+  <p class="mt-2 text-xs text-body-subtle">2 entradas · 4 al inicio · 3 al cierre</p>
+  <div class="v3-nuevo mt-3 flex flex-wrap items-center gap-2"><a href="#" class="btn-nodo btn-sm btn-fit btn-secondary"><i class="fas fa-pen" aria-hidden="true"></i> Regularizar</a></div>
+  
+</article>
+
+<article class="rounded-xl border p-4 shadow-sm bg-white border-base">
+  <div class="flex items-center justify-between gap-2">
+    <h3 class="text-sm font-bold text-heading">Tarde <span class="font-normal text-body-subtle">· 14:00–22:00</span></h3>
+    <span class="badge badge-dot badge-success">Cerrado</span>
+  </div>
+  <p class="mt-2 text-xs text-body-subtle">2 entradas · 3 al inicio · 4 al cierre</p>
+  
+  <div class="mt-3 flex flex-wrap items-center gap-2">
+    <a href="#" class="btn-nodo btn-sm btn-fit btn-tertiary">Ver</a>
+  </div>
+  
+</article>
+
+<article class="rounded-xl border p-4 shadow-sm bg-white border-base">
+  <div class="flex items-center justify-between gap-2">
+    <h3 class="text-sm font-bold text-heading">Noche <span class="font-normal text-body-subtle">· 22:00–06:00</span></h3>
+    <span class="badge badge-dot badge-success">Cerrado</span>
+  </div>
+  <p class="mt-2 text-xs text-body-subtle">1 entrada · 4 al inicio · 4 al cierre</p>
+  
+  <div class="mt-3 flex flex-wrap items-center gap-2">
+    <a href="#" class="btn-nodo btn-sm btn-fit btn-tertiary">Ver</a>
+  </div>
+  
+</article>
+
+      </div>
+    </section>
+    
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+
+      
+      <div class="lg:col-span-2 grid grid-cols-1 gap-4">
+        <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="entradas-titulo">
+          
+          <div class="px-5 py-4 border-b border-light flex items-start justify-between gap-4 flex-wrap">
+            <div class="min-w-0">
+              <h2 id="entradas-titulo" class="text-heading font-bold">Turno Mañana · entradas</h2>
+              <p class="text-xs text-body-subtle mt-1">Corregir crea una versión nueva.</p>
+            </div>
+            
+<form method="get" class="flex flex-wrap items-center gap-2" aria-label="Filtros rápidos">
+  <input type="hidden" name="fecha" value="2026-12-01"><input type="hidden" name="turno" value="1">
+  
+  <label class="nodo-pildora">
+    <span>Tipo:</span>
+    <select name="tipo" class="nodo-pildora__control" aria-label="Tipo">
+      <option value="">Todas</option>
+      <option value="GENERAL">General</option><option value="INCIDENTE">Incidente</option><option value="VISITA">Visita</option><option value="SALUD">Salud</option><option value="ALIMENTOS">Alimentos</option><option value="LIMPIEZA">Limpieza</option><option value="MANTENIMIENTO">Mantenimiento</option><option value="INGRESO">Ingreso</option><option value="EGRESO">Egreso</option><option value="MOVIMIENTO">Movimiento</option><option value="PERMISO">Permiso</option>
+    </select>
+  </label>
+  
+  <label class="nodo-pildora">
+    <span>Edificio:</span>
+    <select name="edificio" class="nodo-pildora__control" aria-label="Edificio">
+      <option value="">Todos</option>
+      <option value="sin">Sin edificio</option><option value="1">Edificio CIS N.º 3</option>
+    </select>
+  </label>
+  
+  <button type="submit" class="btn-nodo btn-tertiary btn-sm"><i class="fas fa-filter" aria-hidden="true"></i> Filtrar</button>
+</form>
+
+          </div>
+          <div class="px-5">
+            
+            
+
+<ol class="divide-y divide-light" role="list">
+  
+  
+  <li class="v3-nuevo flex flex-wrap gap-x-3 gap-y-1 py-3 text-sm">
+    <span class="w-12 flex-shrink-0 tabular-nums text-body-subtle">10:15</span>
+    <span class="w-32 flex-shrink-0"><span class="badge badge-gray"><i class="fas fa-circle" aria-hidden="true"></i> Salud</span></span>
+    <div class="min-w-0 w-full sm:flex-1 break-words text-body">
+      Control de presión de Domínguez, Marta: valores normales.
+      <p class="mt-1 text-xs text-body-subtle">Lucía Méndez · <span class="badge badge-warning">Fuera de término</span> cargada el 02/12/2026 15:40 por Marina Quiroga · <a href="#" class="text-fg-brand hover:underline">Ver detalle</a></p>
+    </div>
+  </li>
+  <li class="flex flex-wrap gap-x-3 gap-y-1 py-3 text-sm">
+    <span class="w-12 flex-shrink-0 tabular-nums text-body-subtle">09:00</span>
+    <span class="w-32 flex-shrink-0"><span class="badge badge-gray"><i class="fas fa-circle" aria-hidden="true"></i> Egreso</span></span>
+    <div class="min-w-0 w-full sm:flex-1 break-words text-body">
+      Egreso · motivo: Alta<br>Personas: Aguirre, Sofía
+      <p class="mt-1 text-xs text-body-subtle">Automática · Marina Quiroga · <i class="fas fa-building" aria-hidden="true"></i> Edificio CIS N.º 3 · <a href="#" class="text-fg-brand hover:underline">Ver detalle</a></p>
+    </div>
+  </li>
+  
+  
+  <li class="flex flex-wrap gap-x-3 gap-y-1 py-3 text-sm">
+    <span class="w-12 flex-shrink-0 tabular-nums text-body-subtle">08:00</span>
+    <span class="w-32 flex-shrink-0"><span class="badge badge-gray"><i class="fas fa-circle" aria-hidden="true"></i> General</span></span>
+    <div class="min-w-0 w-full sm:flex-1 break-words text-body">
+      Se repone el stock de frazadas y se ordena el depósito.
+      <p class="mt-1 text-xs text-body-subtle">Lucía Méndez · <a href="#" class="text-fg-brand hover:underline">Ver detalle</a></p>
+    </div>
+  </li>
+  
+</ol>
+
+
+
+            
+          </div>
+          
+        </section>
+
+        
+      </div>
+
+      
+      <div class="grid grid-cols-1 gap-4">
+        <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="censo-titulo">
+          <div class="px-5 py-4 border-b border-light flex items-center justify-between gap-2">
+            <h2 id="censo-titulo" class="text-heading font-bold">Censo del turno</h2>
+            <span class="badge badge-gray">Calculado</span>
+          </div>
+          <div class="p-5 grid grid-cols-1 gap-4">
+            
+            
+            <dl>
+              
+              <div class="flex items-center justify-between gap-4 py-2 text-sm">
+                <dt class="text-body-subtle">Al inicio del turno · 06:00</dt>
+                <dd class="tabular-nums text-right text-body">4</dd>
+              </div>
+              
+              <div class="flex items-center justify-between gap-4 py-2 text-sm border-t border-light">
+                <dt class="text-body-subtle">Ingresos del turno</dt>
+                <dd class="tabular-nums text-right text-body">0</dd>
+              </div>
+              
+              <div class="flex items-center justify-between gap-4 py-2 text-sm border-t border-light">
+                <dt class="text-body-subtle">Egresos del turno</dt>
+                <dd class="tabular-nums text-right text-body">1</dd>
+              </div>
+              
+              <div class="flex items-center justify-between gap-4 py-2 text-sm border-t border-light">
+                <dt class="text-body-subtle">Ingresos del día</dt>
+                <dd class="tabular-nums text-right text-body">1</dd>
+              </div>
+              
+              <div class="flex items-center justify-between gap-4 py-2 text-sm border-t border-light">
+                <dt class="text-body-subtle">Egresos del día</dt>
+                <dd class="tabular-nums text-right text-body">1</dd>
+              </div>
+              
+              <div class="flex items-center justify-between gap-4 py-2 text-sm border-t border-light">
+                <dt class="text-body-subtle">Al cierre del turno · 14:00</dt>
+                <dd class="tabular-nums text-right text-body">3</dd>
+              </div>
+              
+            </dl>
+          </div>
+        </section>
+
+        
+      </div>
+    </div>
+  </div>
+
+  
+
+  
+
+  
+  <script id="bitacora-turnos" type="application/json">{"1": {"nombre": "Ma\u00f1ana", "desde": "06:00", "hasta": "14:00", "orden": "1", "activo": true}, "2": {"nombre": "Tarde", "desde": "14:00", "hasta": "22:00", "orden": "2", "activo": true}, "3": {"nombre": "Noche", "desde": "22:00", "hasta": "06:00", "orden": "3", "activo": true}}</script>
+  
+  <div x-show="modalTurnos" x-cloak x-becas-modal="modalTurnos" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="modalTurnos=false"></div>
+    <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-[560px] max-h-[90vh] flex flex-col overflow-hidden" @click.stop
+         role="dialog" aria-modal="true" aria-labelledby="modal-turnos-titulo">
+      
+<div class="flex items-center gap-3 px-6 py-5 border-b border-light flex-shrink-0">
+  
+  <div class="flex items-center justify-center w-10 h-10 rounded-lg flex-shrink-0 text-lg bg-brand-soft text-fg-brand">
+    <i class="fas fa-clock" aria-hidden="true"></i>
+  </div>
+  
+  <div class="flex-1 min-w-0">
+    <h3 id="modal-turnos-titulo" class="text-lg font-bold text-heading">Configurar turnos</h3>
+    <p class="text-xs text-body-subtle mt-0.5">CIS N.º 3</p>
+  </div>
+  <button type="button" data-becas-modal-cerrar @click="modalTurnos=false" aria-label="Cerrar"
+          class="p-1.5 rounded-lg text-body-subtle hover:text-heading hover:bg-secondary transition-colors flex-shrink-0">
+    <i class="fas fa-xmark text-base" aria-hidden="true"></i>
+  </button>
+</div>
+
+      <form method="post" action="#" data-ajax class="flex flex-col flex-1 min-h-0">
+        <input type="hidden" name="csrfmiddlewaretoken" value="mockup">
+        <div class="px-6 py-6 space-y-5 overflow-y-auto min-h-0">
+          <div>
+            <p class="mb-2 text-xs text-fg-danger hidden" data-error="__all__" role="alert"></p>
+            
+<div class="">
+  <label id="id_turno-etiqueta" class="block text-sm font-medium text-heading mb-1" for="id_turno">
+    Turno
+  </label>
+  <select name="turno" class="nodo-field" x-model="turnoForm.turno" @change="elegirTurno()" id="id_turno">
+  <option value="" selected>Nuevo turno</option>
+
+  <option value="1">Mañana · 06:00–14:00</option>
+
+  <option value="2">Tarde · 14:00–22:00</option>
+
+  <option value="3">Noche · 22:00–06:00</option>
+
+</select>
+  
+  <p id="id_turno-error" class="mt-1 text-xs text-fg-danger hidden" data-error="turno"></p>
+</div>
+
+          </div>
+          
+<div class="">
+  <label id="id_nombre-etiqueta" class="block text-sm font-medium text-heading mb-1" for="id_nombre">
+    Nombre <span class="text-fg-danger">*</span>
+  </label>
+  <input type="text" name="nombre" class="nodo-field" placeholder="Mañana" x-model="turnoForm.nombre" maxlength="60" required id="id_nombre">
+  
+  <p id="id_nombre-error" class="mt-1 text-xs text-fg-danger hidden" data-error="nombre"></p>
+</div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            
+<div class="">
+  <label id="id_hora_desde-etiqueta" class="block text-sm font-medium text-heading mb-1" for="id_hora_desde">
+    Desde <span class="text-fg-danger">*</span>
+  </label>
+  <input type="time" name="hora_desde" class="nodo-field" x-model="turnoForm.desde" required id="id_hora_desde">
+  
+  <p id="id_hora_desde-error" class="mt-1 text-xs text-fg-danger hidden" data-error="hora_desde"></p>
+</div>
+
+            
+<div class="">
+  <label id="id_hora_hasta-etiqueta" class="block text-sm font-medium text-heading mb-1" for="id_hora_hasta">
+    Hasta <span class="text-fg-danger">*</span>
+  </label>
+  <input type="time" name="hora_hasta" class="nodo-field" x-model="turnoForm.hasta" aria-describedby="id_hora_hasta-ayuda" required id="id_hora_hasta">
+  <p id="id_hora_hasta-ayuda" class="mt-1 text-xs text-body-subtle">Si termina más temprano que su inicio, cruza la medianoche (22:00 a 06:00).</p>
+  <p id="id_hora_hasta-error" class="mt-1 text-xs text-fg-danger hidden" data-error="hora_hasta"></p>
+</div>
+
+          </div>
+          
+<div class="">
+  <label id="id_orden-etiqueta" class="block text-sm font-medium text-heading mb-1" for="id_orden">
+    Orden
+  </label>
+  <input type="number" name="orden" value="0" class="nodo-field" x-model="turnoForm.orden" min="0" max="32767" id="id_orden">
+  
+  <p id="id_orden-error" class="mt-1 text-xs text-fg-danger hidden" data-error="orden"></p>
+</div>
+
+          
+          
+<div class="">
+  <label id="id_activo-etiqueta" class="block text-sm font-medium text-heading mb-1" for="id_activo">
+    Activo
+  </label>
+  <input type="checkbox" name="activo" class="nodo-switch" role="switch" x-model="turnoForm.activo" id="id_activo" checked>
+  
+  <p id="id_activo-error" class="mt-1 text-xs text-fg-danger hidden" data-error="activo"></p>
+</div>
+
+          
+
+<div class="flex items-center gap-2" style="padding:10px 12px; border-radius:10px; background:var(--bg-info-soft); border:1px solid var(--color-brand-200)" role="status">
+  <i class="fas fa-circle-info flex-shrink-0" style="color:var(--text-fg-info)" aria-hidden="true"></i>
+  <div class="flex-1 min-w-0">
+    <span style="font-size:12.5px; color:var(--text-body)">Dos turnos activos no se pueden superponer. Un turno no se borra: se da de baja, y sus novedades quedan. Las novedades ya cargadas conservan su turno; el censo de días anteriores se recalcula con los horarios vigentes.</span>
+    
+  </div>
+  
+</div>
+
+
+        </div>
+        
+<div class="flex justify-end gap-3 px-6 py-4 border-t border-light bg-secondary flex-shrink-0">
+  <button type="button" data-becas-modal-cerrar @click="modalTurnos=false" class="btn-nodo btn-tertiary btn-base">Cancelar</button>
+  <button type="submit" class="btn-nodo btn-brand btn-base">Guardar turno</button>
+</div>
+
+      </form>
+    </div>
+  </div>
+  
+</div>
+
+                    
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+  <div class="v3-nuevo w-full max-w-[560px] max-h-[90vh] flex">
+    <div class="relative bg-white rounded-2xl shadow-xl w-full max-h-[90vh] flex flex-col overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="regularizar-titulo">
+<div class="flex items-center gap-3 px-6 py-5 border-b border-light flex-shrink-0">
+  <div class="flex items-center justify-center w-10 h-10 rounded-lg flex-shrink-0 text-lg bg-brand-soft text-fg-brand">
+    <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+  </div>
+  <div class="flex-1 min-w-0">
+    <h3 id="regularizar-titulo" class="text-lg font-bold text-heading">Regularizar un turno anterior</h3>
+    <p class="text-xs text-body-subtle mt-0.5">Bitácora de CIS N.º 3</p>
+  </div>
+  <button type="button" aria-label="Cerrar" class="p-1.5 rounded-lg text-body-subtle hover:text-heading hover:bg-secondary transition-colors flex-shrink-0">
+    <i class="fas fa-xmark text-base" aria-hidden="true"></i>
+  </button>
+</div>
+      <form method="post" action="#" class="flex flex-col flex-1 min-h-0">
+        <input type="hidden" name="csrfmiddlewaretoken" value="mockup">
+<div class="px-6 py-6 space-y-5 overflow-y-auto min-h-0">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div class="">
+  <label class="block text-sm font-medium text-heading mb-1" for="reg_dia">Día <span class="text-fg-danger">*</span></label>
+  <select id="reg_dia" name="reg_dia" class="nodo-field"><option value="martes 01/12/2026" selected>martes 01/12/2026</option><option value="lunes 30/11/2026">lunes 30/11/2026</option><option value="domingo 29/11/2026">domingo 29/11/2026</option></select>
+  <p class="mt-1 text-xs text-body-subtle">Hasta 3 días hacia atrás.</p>
+</div><div class="">
+  <label class="block text-sm font-medium text-heading mb-1" for="reg_turno">Turno <span class="text-fg-danger">*</span></label>
+  <select id="reg_turno" name="reg_turno" class="nodo-field"><option value="Mañana · 06:00–14:00" selected>Mañana · 06:00–14:00</option><option value="Tarde · 14:00–22:00">Tarde · 14:00–22:00</option><option value="Noche · 22:00–06:00">Noche · 22:00–06:00</option></select>
+</div></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div class="">
+  <label class="block text-sm font-medium text-heading mb-1" for="reg_hora">Hora en que ocurrió <span class="text-fg-danger">*</span></label>
+  <input type="time" id="reg_hora" name="reg_hora" value="10:15" class="nodo-field" required>
+</div><div class="">
+  <label class="block text-sm font-medium text-heading mb-1" for="reg_tipo">Tipo de novedad <span class="text-fg-danger">*</span></label>
+  <select id="reg_tipo" name="reg_tipo" class="nodo-field"><option value="General">General</option><option value="Incidente">Incidente</option><option value="Visita">Visita</option><option value="Salud" selected>Salud</option><option value="Alimentos">Alimentos</option><option value="Limpieza">Limpieza</option><option value="Mantenimiento">Mantenimiento</option></select>
+</div></div><div class="">
+  <label class="block text-sm font-medium text-heading mb-1" for="reg_texto">Novedad <span class="text-fg-danger">*</span></label>
+  <textarea id="reg_texto" name="reg_texto" rows="3" class="nodo-field">Control de presión de Domínguez, Marta: valores normales.</textarea>
+</div><div class="flex items-center gap-2" style="padding:10px 12px; border-radius:10px; background:var(--bg-info-soft); border:1px solid var(--color-brand-200)" role="status">
+  <i class="fas fa-circle-info flex-shrink-0" style="color:var(--text-fg-info)" aria-hidden="true"></i>
+  <div class="flex-1 min-w-0">
+    <span style="font-size:12.5px; color:var(--text-body)">La novedad se agrega al turno elegido con la marca «fuera de término», y la marca no se saca. Se ve en la bitácora, en el censo y en la línea de tiempo. Pasada la ventana de 3 días, hay que pedirle al programa central que lo resuelva.</span>
+  </div>
+</div>
+</div>
+<div class="flex justify-end gap-3 px-6 py-4 border-t border-light bg-secondary flex-shrink-0">
+<button type="button" class="btn-nodo btn-tertiary btn-base">Cancelar</button>
+  <button type="submit" class="btn-nodo btn-brand btn-base"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Cargar fuera de término</button>
+</div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+                </main>
+            </div>
+        </div>
+        
+        <!-- Alertas de Eventos Críticos -->
+        
+
+<style>
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Renombramos para evitar conflicto con Tailwind 'pulse' y quitamos cambios de opacidad */
+@keyframes alertPulse {
+    0%, 100% {
+        transform: scale(1);
+        filter: none;
+    }
+    50% {
+        transform: scale(1.02);
+        filter: brightness(1.03);
+    }
+}
+
+#alertas-eventos .alerta-critica {
+    opacity: 1 !important;
+    background: var(--bg-danger) !important;
+    animation: slideInRight 0.5s ease-out, alertPulse 2s infinite !important;
+    box-shadow: 0 10px 25px rgba(220, 38, 38, 0.3) !important;
+}
+
+#alertas-eventos .alerta-critica:hover {
+    animation-play-state: paused !important;
+    transform: scale(1.02) !important;
+}
+</style>
+
+<!-- Alertas de Eventos Críticos -->
+<div id="alertas-eventos" class="fixed top-20 right-4 z-[60] space-y-2">
+    
+</div>
+
+<script>
+function cerrarAlerta(eventoId) {
+    // Obtener CSRF token
+    const csrfToken =
+ document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                     document.querySelector('meta[name=csrf-token]')?.getAttribute('content') ||
+                     getCookie('csrftoken');
+    
+    if (!csrfToken) {
+        console.error('CSRF token no encontrado');
+        return;
+    }
+    
+    fetch('/legajos/alertas/0/cerrar-ajax/'.replace('0', eventoId), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken
+        },
+        body: ''
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const alertElement = document.getElementById('alerta-' + eventoId);
+            if (alertElement) {
+                alertElement.style.opacity = '0';
+                alertElement.style.transform = 'translateX(100%)';
+                setTimeout(() => alertElement.remove(), 300);
+            }
+        } else {
+            console.error('Error al cerrar alerta:', data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+
+// Función auxiliar para obtener cookie CSRF
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+
+        
+        <!-- Sistema de Modales Modernos -->
+        <template id="nodo-list-filters-template">
+<div class="dynamic-list-filters__toolbar">
+  <div class="dynamic-list-filters__title">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg>
+    <span>Filtros</span>
+  </div>
+  <div class="dynamic-list-filters__actions">
+    <button type="button" class="btn-nodo btn-tertiary btn-base" data-list-filter-add>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+      Agregar filtro
+    </button>
+  </div>
+</div>
+<div class="dynamic-list-filters__rows" data-list-filter-rows></div>
+<div class="dynamic-list-filters__footer" data-list-filter-footer hidden>
+  <select class="nodo-field" style="width:120px" data-list-filter-logic>
+    <option value="AND">Todos</option>
+    
+  </select>
+  <a href="#" class="btn-nodo btn-tertiary btn-base" data-list-filter-clear>Limpiar filtros</a>
+  <button type="submit" class="btn-nodo btn-brand btn-base">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+    Aplicar
+  </button>
+</div>
+</template>
+
+        <div id="modal-overlay" class="modal-responsive fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm transition-opacity duration-300">
+            <div class="flex min-h-[100dvh] items-end justify-center p-0 sm:min-h-screen sm:items-center sm:p-4">
+                <div id="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-message" class="modal-responsive-content w-full transform bg-white shadow-lg transition-all duration-300 scale-95 opacity-0 sm:max-w-md sm:rounded-2xl">
+                    <!-- Modal Header -->
+                    <div id="modal-header" class="modal-header border-b border-[color:var(--border-light)] p-4 sm:p-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div id="modal-icon" class="w-10 h-10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-info-circle text-[18px]" aria-hidden="true"></i>
+                                </div>
+                                <h3 id="modal-title" class="text-lg font-bold text-[color:var(--text-heading)]">Información</h3>
+                            </div>
+                            <button id="modal-close" aria-label="Cerrar" class="touch-target text-[color:var(--text-body-subtle)] transition-colors hover:text-[color:var(--text-heading)]">
+                                <i class="fas fa-times text-[18px]" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Modal Body -->
+                    <div id="modal-body" class="modal-body p-4 sm:p-6">
+                        <p id="modal-message" class="text-[color:var(--text-body)] leading-relaxed"></p>
+                    </div>
+                    <!-- Modal Footer -->
+                    <div id="modal-footer" class="modal-footer flex flex-col-reverse gap-3 border-t border-[color:var(--border-light)] bg-[color:var(--bg-secondary)] p-4 sm:flex-row sm:justify-end sm:gap-0 sm:space-x-3 sm:p-6">
+                        <button id="modal-cancel" class="btn-nodo btn-tertiary btn-base hidden w-full sm:w-auto">
+                            Cancelar
+                        </button>
+                        <button id="modal-confirm" class="btn-nodo btn-brand btn-base w-full sm:w-auto">
+                            Aceptar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- CSRF Token para AJAX -->
+        <input type="hidden" name="csrfmiddlewaretoken" value="mockup">
+        
+        <!-- NODO Toast: lee los mensajes de Django y expone window.toast() -->
+        <script src="../assets/custom/js/nodo-toast.js"></script>
+        
+        <!-- Sistema de Modales Modernos -->
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                // Sistema de Modales Modernos
+                // Cada show() abre un turno nuevo: el cierre diferido de un modal anterior
+                // (p. ej. un onConfirm que abre otro modal) no toca al que está abierto.
+                let modalTurno = 0;
+                window.ModernModal = {
+                    show: function(options) {
+                        const turno = ++modalTurno;
+                        const overlay = document.getElementById('modal-overlay');
+                        const content = document.getElementById('modal-content');
+                        const icon = document.getElementById('modal-icon');
+                        const title = document.getElementById('modal-title');
+                        const message = document.getElementById('modal-message');
+                        const confirmBtn = document.getElementById('modal-confirm');
+                        const cancelBtn = document.getElementById('modal-cancel');
+                        const closeBtn = document.getElementById('modal-close');
+                        
+                        // Configurar tipo de modal.
+                        // iconColor usa clases Tailwind mapeadas a los tokens del sistema (sin hex hardcodeado).
+                        const types = {
+                            success: { icon: 'fa-check-circle',        iconColor: 'bg-[color:var(--bg-success-soft)] text-[color:var(--text-fg-success)]' },
+                            error:   { icon: 'fa-exclamation-circle',  iconColor: 'bg-[color:var(--bg-danger-soft)] text-[color:var(--text-fg-danger)]' },
+                            warning: { icon: 'fa-exclamation-triangle', iconColor: 'bg-[color:var(--bg-warning-soft)] text-[color:var(--text-fg-warning)]' },
+                            info:    { icon: 'fa-info-circle',         iconColor: 'bg-[color:var(--bg-brand-soft)] text-[color:var(--text-fg-brand)]' },
+                            confirm: { icon: 'fa-question-circle',     iconColor: 'bg-[color:var(--bg-tertiary)] text-[color:var(--text-body-subtle)]' }
+                        };
+
+                        // Para confirmaciones destructivas pasá options.danger = true
+                        // (o options.confirmVariant = 'danger'): el botón toma btn-danger,
+                        // el ícono pasa al tono danger y el foco inicial va a Cancelar.
+                        const isDestructive = options.danger === true || options.confirmVariant === 'danger';
+
+                        // Tono del ícono de una confirmación: options.icon
+                        // ('warning' | 'danger' | 'question' | 'info'). Sin icon, una
+                        // destructiva usa 'danger' y el resto el «?» de siempre.
+                        const confirmIcons = {
+                            warning:  types.warning,
+                            danger:   types.error,
+                            question: types.confirm,
+                            info:     types.info
+                        };
+
+                        let type = types[options.type] || types.info;
+                        if (options.type === 'confirm') {
+                            type = Object.prototype.hasOwnProperty.call(confirmIcons, options.icon)
+                                ? confirmIcons[options.icon]
+                                : (isDestructive ? confirmIcons.danger : types.confirm);
+                        }
+
+                        // Configurar contenido
+                        icon.className = `w-10 h-10 rounded-lg flex items-center justify-center ${type.iconColor}`;
+                        icon.querySelector('i').className = `fas ${type.icon} text-[18px]`;
+                        title.textContent = options.title || 'Información';
+                        message.textContent = options.message || '';
+
+                        // Configurar botón confirmar: btn-brand por defecto, btn-danger si es
+                        // destructiva. Mismo tamaño (btn-base) que los modales de formulario.
+                        confirmBtn.textContent = options.confirmText || 'Aceptar';
+                        confirmBtn.className = isDestructive
+                            ? 'btn-nodo btn-danger btn-base w-full sm:w-auto'
+                            : 'btn-nodo btn-brand btn-base w-full sm:w-auto';
+
+                        if (options.type === 'confirm') {
+                            cancelBtn.classList.remove('hidden');
+                            cancelBtn.textContent = options.cancelText || 'Cancelar';
+                        } else {
+                            cancelBtn.classList.add('hidden');
+                        }
+
+                        // Guardar el elemento que tenía el foco antes de abrir el modal
+                        // para restituirlo al cerrar (requisito a11y focus-return).
+                        const previouslyFocused = document.activeElement;
+
+                        // Trampa de foco: Tab / Shift+Tab ciclan solo entre los elementos
+                        // focusables del modal.
+                        const focusTrap = function(e) {
+                            if (e.key !== 'Tab') return;
+                            const focusable = Array.from(
+                                content.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+                            ).filter(el => !el.disabled && !el.classList.contains('hidden'));
+                            if (focusable.length === 0) return;
+                            const first = focusable[0];
+                            const last = focusable[focusable.length - 1];
+                            if (e.shiftKey) {
+                                if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+                            } else {
+                                if (document.activeElement === last) { e.preventDefault(); first.focus(); }
+                            }
+                        };
+
+                        // Escape cierra el modal.
+                        const escHandler = function(e) {
+                            if (e.key === 'Escape') closeModal();
+                        };
+
+                        // Durante la animación de cierre (300 ms) los botones siguen en el DOM:
+                        // tras el primer confirmar/cancelar/cerrar se ignoran los clics repetidos,
+                        // así un doble clic o un Enter-Enter no ejecuta onConfirm dos veces.
+                        let resuelto = false;
+                        let cerrando = false;
+
+                        // Configurar eventos de cierre (definidos antes de usarlos en los handlers)
+                        const closeModal = () => {
+                            if (cerrando) return;
+                            cerrando = true;
+                            resuelto = true;
+                            document.removeEventListener('keydown', focusTrap);
+                            document.removeEventListener('keydown', escHandler);
+                            if (turno !== modalTurno) return;
+                            overlay.style.opacity = '0';
+                            content.style.transform = 'scale(0.95)';
+                            content.style.opacity = '0';
+                            setTimeout(() => {
+                                if (turno !== modalTurno) return;
+                                overlay.classList.add('hidden');
+                                // Devolver el foco al elemento que lo tenía antes de abrir.
+                                if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+                                    previouslyFocused.focus();
+                                }
+                            }, 300);
+                        };
+
+                        // Mostrar modal
+                        overlay.classList.remove('hidden');
+                        setTimeout(() => {
+                            overlay.style.opacity = '1';
+                            content.style.transform = 'scale(1)';
+                            content.style.opacity = '1';
+                            // Foco inicial: en una confirmación destructiva va a Cancelar (un Enter
+                            // de más no confirma); en el resto, al botón confirmar.
+                            (isDestructive && options.type === 'confirm' ? cancelBtn : confirmBtn).focus();
+                        }, 10);
+
+                        document.addEventListener('keydown', focusTrap);
+                        document.addEventListener('keydown', escHandler);
+
+                        confirmBtn.onclick = () => {
+                            if (resuelto) return;
+                            resuelto = true;
+                            if (options.onConfirm) options.onConfirm();
+                            closeModal();
+                        };
+
+                        cancelBtn.onclick = () => {
+                            if (resuelto) return;
+                            resuelto = true;
+                            if (options.onCancel) options.onCancel();
+                            closeModal();
+                        };
+
+                        closeBtn.onclick = closeModal;
+
+                        overlay.onclick = (e) => {
+                            if (e.target === overlay) closeModal();
+                        };
+                    }
+                };
+
+                // Función global para mostrar alertas modernas.
+                // alert() nativo está prohibido; si ModernModal no estuviera disponible
+                // (no debería ocurrir en producción) se registra un error de diagnóstico.
+                window.showModernAlert = function(type, title, message) {
+                    if (typeof ModernModal !== 'undefined') {
+                        ModernModal.show({
+                            type: type,
+                            title: title,
+                            message: message
+                        });
+                    } else {
+                        console.error('ModernModal no disponible', message);
+                    }
+                };
+            });
+        </script>
+        
+        <!-- Cierre de sesión por inactividad (idle logout) -->
+        
+            <!-- Alertas WebSocket -->
+        
+            
+            <script id="user-groups-data" type="application/json">[]</script>
+            <script>
+                // Pasar grupos del usuario al JavaScript
+                window.userGroups = JSON.parse(document.getElementById("user-groups-data").textContent);
+                window.isSuperuser = true;
+                window.websocketsEnabled = false;
+                // Destino de «Ver» en la alerta crítica: lo resuelve Django y no una
+                // ruta literal escrita en el JS. El `0` es el placeholder del id.
+                window.alertasConfig = {
+                    ciudadanoDetalleUrlTemplate: "/legajos/ciudadanos/0/",
+                };
+            </script>
+            
+                <script src="../assets/custom/js/websocket_disable.js"></script>
+            
+            
+            
+            
+        
+        
+        
+<script>
+(function () {
+  var TEXTO_OCUPADO = 'Guardando…';
+  var ultimoError = null;
+
+  function getCookie(name) {
+    var m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return m ? m.pop() : '';
+  }
+
+  // Aviso del sistema (nodo-toast). Devuelve el nodo del toast, o null.
+  function aviso(tipo, mensaje, opciones) {
+    if (typeof window.toast !== 'function') return null;
+    var t = window.toast(tipo, mensaje, opciones);
+    if (tipo === 'error') ultimoError = t;
+    return t;
+  }
+
+  // Los errores quedan hasta que se cierran: al reintentar se cierra el anterior
+  // para no apilar el mismo aviso.
+  function cerrarUltimoError() {
+    var t = ultimoError;
+    ultimoError = null;
+    var cerrar = t && t.querySelector && t.querySelector('.toast__close');
+    if (cerrar) cerrar.click();
+  }
+
+  // Botones submit del form, incluidos los que viven afuera con form="id".
+  function botonesSubmit(form) {
+    return Array.prototype.filter.call(form.elements || [], function (el) {
+      return el.type === 'submit';
+    });
+  }
+
+  function ocupar(form, submitter) {
+    var botones = botonesSubmit(form);
+    var principal = submitter || botones[0] || null;
+    var estado = {
+      botones: botones.map(function (b) { return { el: b, disabled: b.disabled }; }),
+      principal: principal,
+      contenido: principal ? Array.prototype.slice.call(principal.childNodes) : [],
+      valor: principal && principal.tagName === 'INPUT' ? principal.value : null,
+    };
+    form.__becasAjax = estado;
+    form.setAttribute('aria-busy', 'true');
+    botones.forEach(function (b) { b.disabled = true; });
+    if (!principal) return;
+    principal.setAttribute('aria-busy', 'true');
+    if (estado.valor !== null) {
+      principal.value = TEXTO_OCUPADO;
+      return;
+    }
+    // Se mueven los nodos originales (no se copia innerHTML) para no perder los
+    // bindings de Alpine que tengan adentro.
+    while (principal.firstChild) principal.removeChild(principal.firstChild);
+    var icono = document.createElement('i');
+    icono.className = 'fas fa-circle-notch fa-spin';
+    icono.setAttribute('aria-hidden', 'true');
+    principal.appendChild(icono);
+    principal.appendChild(document.createTextNode(' ' + TEXTO_OCUPADO));
+  }
+
+  function liberar(form) {
+    var estado = form.__becasAjax;
+    form.__becasAjax = null;
+    form.removeAttribute('aria-busy');
+    if (!estado) return;
+    estado.botones.forEach(function (b) { b.el.disabled = b.disabled; });
+    var principal = estado.principal;
+    if (!principal) return;
+    principal.removeAttribute('aria-busy');
+    if (estado.valor !== null) {
+      principal.value = estado.valor;
+      return;
+    }
+    while (principal.firstChild) principal.removeChild(principal.firstChild);
+    estado.contenido.forEach(function (n) { principal.appendChild(n); });
+  }
+
+  // Los controles del campo `nombre` dentro del form. Un grupo de radios o de
+  // checkboxes llega como RadioNodeList: son varios controles del mismo campo.
+  // Un formulario con prefijo (`formulario-pg-12`) rinde el error con la clave sin
+  // prefijo (`data-error="pg-12"`): si no hay un control con ese nombre exacto, se
+  // buscan los que lo llevan como sufijo después de un guion.
+  function controlesDe(form, campo) {
+    var nodos = form.elements ? form.elements[campo] : null;
+    if (nodos) return nodos.tagName ? [nodos] : Array.prototype.slice.call(nodos);
+    if (!form.elements) return [];
+    return Array.prototype.filter.call(form.elements, function (control) {
+      var nombre = control.name || '';
+      return nombre.length > campo.length && nombre.slice(-(campo.length + 1)) === '-' + campo;
+    });
+  }
+
+  // El `<p data-error>` de un control: el de su nombre exacto o, si el formulario
+  // lleva prefijo, el de su nombre sin él (`formulario-pg-12` -> `pg-12`).
+  function cajaDeError(form, nombre) {
+    var clave = nombre;
+    while (clave) {
+      var box = form.querySelector('[data-error="' + clave + '"]');
+      if (box) return box;
+      var corte = clave.indexOf('-');
+      clave = corte === -1 ? '' : clave.slice(corte + 1);
+    }
+    return null;
+  }
+
+  // `aria-describedby` apunta a un id, así que el `<p>` del error necesita uno.
+  // `components/_field.html` ya lo escribe (`<auto_id>-error`); los modales que
+  // dibujan el campo a mano no, y ahí se deriva del control con la misma forma,
+  // para no tener que tocar cada pantalla.
+  function idDelError(box, controles) {
+    if (box.id) return box.id;
+    var base = controles[0] && controles[0].id;
+    if (!base) return '';
+    box.id = base + '-error';
+    return box.id;
+  }
+
+  // `aria-describedby` es una lista de ids: se agrega y se saca el del error sin
+  // pisar el de la ayuda del campo, que `components/_field.html` ya puso.
+  function describedby(control) {
+    return (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+  }
+
+  function marcarInvalido(control, errorId) {
+    control.setAttribute('aria-invalid', 'true');
+    if (!errorId) return;
+    var ids = describedby(control);
+    if (ids.indexOf(errorId) !== -1) return;
+    ids.push(errorId);
+    control.setAttribute('aria-describedby', ids.join(' '));
+  }
+
+  function marcarValido(control, errorId) {
+    control.removeAttribute('aria-invalid');
+    var ids = describedby(control).filter(function (id) { return id !== errorId; });
+    if (ids.length) control.setAttribute('aria-describedby', ids.join(' '));
+    else control.removeAttribute('aria-describedby');
+  }
+
+  // Vacía un `<p data-error>` y desmarca sus controles. Es la misma operación al
+  // reenviar el formulario y al corregir el campo que falló.
+  function limpiarError(form, box) {
+    box.textContent = '';
+    box.classList.add('hidden');
+    controlesDe(form, box.getAttribute('data-error')).forEach(function (control) {
+      marcarValido(control, box.id);
+    });
+  }
+
+  function limpiarErrores(form) {
+    form.querySelectorAll('[data-error]').forEach(function (box) { limpiarError(form, box); });
+  }
+
+  // 400: cada error bajo su campo y un solo aviso de resumen. Lo que no tiene
+  // lugar inline en el form viaja en ese mismo aviso para no perderse.
+  // El contrato de accesibilidad es el de `components/_field.html`: el control
+  // lleva `aria-invalid="true"` y el id del `<p>` del error en `aria-describedby`,
+  // y el foco va al primer campo que falló, no al `<body>`.
+  function mostrarErrores(form, errores) {
+    var sueltos = [];
+    Object.keys(errores).forEach(function (campo) {
+      var texto = (errores[campo] || []).join(' ');
+      var box = form.querySelector('[data-error="' + campo + '"]');
+      if (!box) { if (texto) sueltos.push(texto); return; }
+      box.textContent = texto;
+      box.classList.remove('hidden');
+      if (!texto) return;
+      var controles = controlesDe(form, campo);
+      var errorId = idDelError(box, controles);
+      controles.forEach(function (control) { marcarInvalido(control, errorId); });
+    });
+    aviso('error', sueltos.length
+      ? 'Revisá los datos del formulario: ' + sueltos.join(' ')
+      : 'Revisá los datos del formulario.',
+    // Opt-in `data-toast-temporal`: un modal ancho donde el toast tapa el pie; el error ya está en su campo.
+    form.hasAttribute('data-toast-temporal') && !sueltos.length ? { duration: 7000 } : undefined);
+    // El primero en orden del documento, que es el que la persona lee primero. El
+    // error general (`__all__`) no tiene control: ahí no se mueve el foco y lo
+    // anuncia su `role="alert"`.
+    var primero = form.querySelector('[aria-invalid="true"]');
+    if (primero && typeof primero.focus === 'function') primero.focus();
+  }
+
+  // 409: otra asignación en las mismas fechas. Se reenvía con
+  // confirmar_solapamiento=1 solo si la persona confirma, y una sola vez.
+  function confirmarSolapamiento(form, mensaje) {
+    var texto = mensaje || 'Ya existe otra asignación para esa fecha.';
+    if (!window.ModernModal || typeof window.ModernModal.show !== 'function') {
+      aviso('warning', texto);
+      return;
+    }
+    var confirmado = false;
+    window.ModernModal.show({
+      type: 'confirm',
+      icon: 'warning',
+      title: '¿Asignar igual?',
+      message: texto,
+      confirmText: 'Sí, asignar igual',
+      cancelText: 'Cancelar',
+      onConfirm: function () {
+        if (confirmado) return;
+        confirmado = true;
+        var confirmacion = form.querySelector('input[data-confirmacion-auto]');
+        if (!confirmacion) {
+          confirmacion = document.createElement('input');
+          confirmacion.type = 'hidden';
+          confirmacion.name = 'confirmar_solapamiento';
+          confirmacion.setAttribute('data-confirmacion-auto', '');
+          form.appendChild(confirmacion);
+        }
+        confirmacion.value = '1';
+        form.requestSubmit();
+      },
+    });
+  }
+
+  // La URL de login que manda la vista, con `next` apuntando a la página actual: el `next` que trae es el
+  // endpoint del POST, que casi siempre solo acepta POST y dejaría un 405 después de loguearse. Un destino
+  // de otro origen no se sigue (devuelve null y se avisa como cualquier otro error).
+  function urlDeLogin(redirect) {
+    if (!redirect) return null;
+    var url;
+    try { url = new URL(redirect, window.location.href); } catch (err) { return null; }
+    if (url.origin !== window.location.origin) return null;
+    url.searchParams.set('next', window.location.pathname + window.location.search);
+    return url.href;
+  }
+
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-ajax')) return;
+    e.preventDefault();
+    if (form.__becasAjax) return; // ya hay un envío en curso
+    cerrarUltimoError();
+    limpiarErrores(form);
+    var body = new FormData(form);
+    // La confirmación de solapamiento vale para un solo envío.
+    var auto = form.querySelector('input[data-confirmacion-auto]');
+    if (auto) auto.parentNode.removeChild(auto);
+    ocupar(form, e.submitter);
+    var navegando = false;
+
+    fetch(form.action, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': getCookie('csrftoken') },
+      body: body,
+    }).then(function (resp) {
+      return resp.json().catch(function () { return {}; }).then(function (data) {
+        return { status: resp.status, data: data };
+      });
+    }).then(function (r) {
+      var data = r.data || {};
+      if (r.status >= 200 && r.status < 300 && data.ok) {
+        // "Guardar y configurar": navegar al detalle de la entidad creada. El botón
+        // sigue en «Guardando…» hasta que cambia la página (evita el doble alta).
+        if (data.redirect) { navegando = true; window.location.href = data.redirect; return; }
+        if (data.target && typeof data.html === 'string') {
+          var tgt = document.querySelector(data.target);
+          if (tgt) {
+            tgt.innerHTML = data.html;
+            // Re-inicializar directivas Alpine en el contenido inyectado.
+            if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+              window.Alpine.initTree(tgt);
+            }
+            // La tabla nueva necesita la sombra de la columna de acciones fija.
+            if (window.nodoTablas) window.nodoTablas.barrer();
+          }
+        }
+        if (form.getAttribute('data-reset') !== 'false') form.reset();
+        window.dispatchEvent(new CustomEvent('becas-saved', { detail: data }));
+        aviso('success', data.message || 'Guardado.');
+      } else if (r.status === 400 && data.errors) {
+        mostrarErrores(form, data.errors);
+      } else if (r.status === 409 && data.confirm_required) {
+        liberar(form);
+        confirmarSolapamiento(form, data.message);
+      } else if (r.status === 401 && urlDeLogin(data.redirect)) {
+        // Sesión vencida: se va al login y, al volver, a esta página (no al endpoint del POST).
+        navegando = true;
+        window.location.href = urlDeLogin(data.redirect);
+      } else if (r.status === 403) {
+        aviso('error', data.message || 'No tiene permisos para realizar esta acción.');
+      } else if (r.status === 404) {
+        aviso('error', data.message || 'No encontramos lo que buscabas o ya no tenés acceso.');
+      } else {
+        aviso('error', data.message || 'Ocurrió un error del sistema. Si persiste, avisá al administrador.');
+      }
+    }).catch(function () {
+      aviso('error', 'No se pudo conectar con el servidor. Revisá la conexión y reintentá.');
+    }).finally(function () {
+      if (!navegando) liberar(form);
+    });
+  });
+
+  // Al corregir el campo, su error se va: el mensaje de un valor que ya se cambió
+  // miente, y el `aria-invalid` que queda puesto hace que el lector lo siga leyendo
+  // como inválido. Se escuchan los dos eventos porque `input` no lo emiten todos los
+  // `<select>` viejos ni los `<input type="file">`.
+  function limpiarAlCorregir(e) {
+    var control = e.target;
+    if (!control || !control.name || !control.form) return;
+    var form = control.form;
+    if (!form.hasAttribute('data-ajax')) return;
+    var box = cajaDeError(form, control.name);
+    if (box && box.textContent) limpiarError(form, box);
+  }
+  document.addEventListener('input', limpiarAlCorregir);
+  document.addEventListener('change', limpiarAlCorregir);
+
+  window.becasAjax = { limpiarErrores: limpiarErrores };
+
+  // Volver con «atrás» (bfcache) después de navegar: los botones como estaban.
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    document.querySelectorAll('form[data-ajax][aria-busy="true"]').forEach(liberar);
+  });
+})();
+</script>
+
+<script>
+(function () {
+  if (window.__becasConfirmJs) return; // el include puede repetirse en una página
+  window.__becasConfirmJs = true;
+
+  function csrfToken() {
+    var campo = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (campo) return campo.value;
+    var m = (document.cookie || '').match('(^|;)\\s*csrftoken\\s*=\\s*([^;]+)');
+    return m ? m.pop() : '';
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-confirm-url]');
+    if (!btn) return;
+    e.preventDefault();
+    if (btn.dataset.confirmEnviado) return; // ya se confirmó y se está enviando
+    var icon = btn.dataset.confirmIcon || 'warning';
+    var danger = btn.dataset.confirmDanger !== undefined
+      ? btn.dataset.confirmDanger === 'true'
+      : icon === 'warning';
+    var opciones = {
+      type: 'confirm',
+      danger: danger,
+      title: btn.dataset.confirmTitle || '¿Confirmás la acción?',
+      message: btn.dataset.confirmText || '',
+      confirmText: btn.dataset.confirmOk || 'Sí, confirmar',
+      cancelText: 'Cancelar',
+      onConfirm: function () {
+        if (btn.dataset.confirmEnviado) return; // doble clic en el botón del modal
+        btn.dataset.confirmEnviado = '1';
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.action = btn.dataset.confirmUrl;
+        var token =
+ csrfToken();
+        if (token) {
+          var input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = 'csrfmiddlewaretoken';
+          input.value = token;
+          form.appendChild(input);
+        }
+        document.body.appendChild(form);
+        form.submit();
+      }
+    };
+    // El ícono viaja solo si el consumidor lo pidió (ModernModal lo ignora si no lo soporta).
+    if (btn.dataset.confirmIcon) opciones.icon = btn.dataset.confirmIcon;
+    ModernModal.show(opciones);
+  });
+
+  // Volver con «atrás» (bfcache): el botón se puede volver a usar.
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    document.querySelectorAll('[data-confirm-enviado]').forEach(function (b) {
+      delete b.dataset.confirmEnviado;
+    });
+  });
+})();
+</script>
+
+
+<script src="../assets/custom/js/becas-modal.js"></script>
+
+        <script src="../assets/custom/js/nodo-tooltips.js"></script>
+        <script src="../assets/custom/js/dynamic_list_filters.js"></script>
+
+        <!-- Guardia de doble envío de los formularios clásicos (los `data-ajax` de
+             Becas traen la suya en _ajax_js.html). -->
+        
+
+        <!-- Teclado de las solapas (FE-24): flechas, Home/End y tabindex itinerante
+             sobre toda [role="tablist"]. Mejora progresiva: no cambia nada visual ni
+             el estado de Alpine; activa la solapa disparando su propio click. -->
+        <script src="../assets/custom/js/nodo-tabs.js"></script>
+
+        <!-- Menú de fila (components/_menu_fila.html): teclado, foco atrapado, Escape y posición del menú.
+             Delegado sobre [data-menu-fila]; sin este script el menú queda cerrado. -->
+        <script src="../assets/custom/js/nodo-menu-fila.js"></script>
+
+        <!-- Tablas: sombra de scroll horizontal (mejora progresiva, nodo-tables.css). -->
+        <script src="../assets/custom/js/nodo-tables.js"></script>
+
+        <!-- NODO SweetAlert2 theming (fuente única): se ejecuta después de customJS
+             a propósito — reasigna window.Swal = Swal.mixin(...) y cada Swal.fire()
+             existente lee esa variable global recién al momento del click. -->
+        <script src="../assets/custom/js/nodo-swal-theme.js"></script>
+    </body>
+</html>
