@@ -6,11 +6,11 @@
 | | |
 |---|---|
 | **Programa** | Dispositivos |
-| **Estado** | **Construido** (octubre y noviembre de 2026). Lo integrado hasta mediados de noviembre está **en producción**; lo posterior está **publicado en el ambiente de pruebas del organismo**, a la espera de validación. El stock y la parte móvil del equipo por edificio siguen en curso |
+| **Estado** | **Construido** (octubre y noviembre de 2026). Lo integrado hasta mediados de noviembre está **en producción**; lo posterior está **publicado en el ambiente de pruebas del organismo**, a la espera de validación. El stock de insumos está terminado; en la aplicación falta sumar personas al equipo del edificio |
 | **Esfuerzo** | 700 h · aproximadamente 14 semanas |
 | **Entrega** | Construido durante octubre y noviembre de 2026 |
 | **Relación con la Versión 2** | Primer tramo de la [propuesta funcional completa](propuesta-dispositivos-v2.md), estimada en 827 h: las 700 h de este MVP son el primer recorte y el resto de la Versión 2 sigue en validación del Ministerio |
-| **Última actualización** | 2026-11-29 |
+| **Última actualización** | 2026-12-02 |
 
 !!! warning "Para qué sirve este documento"
     El alcance que definió el Ministerio está escrito en cuatro párrafos breves. Acá se abre en detalle **qué se entrega y qué no**, para que no haya sorpresas al momento de la entrega. Si algo de lo que figura acá no coincide con lo que el Ministerio tenía en mente, **es el momento de corregirlo**: una vez acordado, esto es lo que se construye.
@@ -63,76 +63,84 @@ El criterio del recorte es poner en marcha **el circuito de las personas** y **e
 - **Vista de situación del dispositivo**: quiénes están alojados, en qué sector y cuántas plazas quedan.
 - **Auditoría básica** de lo actuado.
 
+### Lo que se sumó durante la construcción
+
+Al construir el MVP se adelantaron piezas que la propuesta ubicaba en la Versión 2 completa, porque el circuito de las personas las necesitaba para funcionar bien:
+
+- **Encuadre jurídico** de la institución: categoría, **titularidad del inmueble** y **dependencia de la gestión** por separado.
+- **Control de duplicados** al dar de alta una institución.
+- **Estados de la institución** para cerrarla o inactivarla y reactivarla, sin dejar a nadie alojado sin resolver.
+- **Ubicación en el mapa** de cada edificio, con sus coordenadas.
+- **Tipos de plaza** —cama, cupo o turno— y sus estados: disponible, reservada, ocupada, prestada y fuera de servicio, con la **disponibilidad neta** calculada sola.
+- **Reserva y préstamo de plaza** por doce o veinticuatro horas, también desde la aplicación.
+- **Reubicación asistida**: sacar de servicio una plaza ocupada obliga primero a mover a la persona.
+- **Versionado de las novedades**: corregir una entrada agrega una versión nueva y la anterior sigue visible.
+- **Formularios por tipo de institución con su configurador**: el Ministerio arma desde el sistema, sin pedir desarrollo, los formularios del alta del dispositivo, del ingreso, del egreso y del relevamiento edilicio.
+- **Agente externo**: el relevamiento solo se puede asignar a alguien que no trabaja en la institución relevada.
+- **Stock de insumos por edificio**: ingreso, ajuste, traspaso y entrega a la persona, desde el backoffice y desde la aplicación.
+
 ---
 
 ## 3. Qué no se entrega
 
-Nada de esto se descarta: está definido y estimado en la [propuesta de la Versión 2](propuesta-dispositivos-v2.md) y se retoma después.
+Nada de esto se descarta: está definido y estimado en la [propuesta de la Versión 2](propuesta-dispositivos-v2.md) y se retoma después. Lo que el MVP terminó adelantando figura en la sección anterior, en «Lo que se sumó durante la construcción».
 
 ### Del legajo de la institución
 
-- Encuadre jurídico con **titularidad del inmueble** y **dependencia de la gestión** por separado.
-- La **subsecretaría** de la que depende cada institución.
 - **Documentación con vigencia** y aviso de vencimiento.
-- Estados de **inauguración pendiente** y **suspensión** con reactivación.
-- **Control de duplicados** al dar de alta y **fusión** de instituciones repetidas.
+- Estados de **inauguración pendiente** y **suspensión**. Cerrar, inactivar y reactivar sí están.
+- **Fusión** de instituciones repetidas. El control de duplicados al dar de alta sí está.
 
 ### De la infraestructura del edificio
 
 - **Estado de tenencia**: propio, alquilado, comodato o donado.
-- **Ubicación en mapa**, más allá de la dirección en texto.
-- **Cantidad de habitaciones** y plano del edificio.
+- **Plano del edificio**. Las habitaciones se registran como sectores con sus plazas.
 - **Servicios disponibles**: luz, agua, internet y señal.
-- **Vencimiento automático** del relevamiento a los seis meses, o al mes si el dispositivo está en obra, con aviso por correo.
+- **Vencimiento automático** del relevamiento a los seis meses, o al mes si el dispositivo está en obra, con aviso por correo. Hoy el coordinador fija el vencimiento al crear el relevamiento y el aviso se ve dentro del sistema.
 - El botón **«Relevar ya»** para forzar una revisión ante un reclamo puntual.
-- El **informe oficial** generado y vinculado al legajo del dispositivo.
-- La regla de que el agente sea **externo a la institución** que releva.
+- El **informe oficial** como documento generado y vinculado al legajo. Hoy el relevamiento se consulta en pantalla, con sus fotos y observaciones.
 
 ### Del circuito de las personas
 
 - La **solicitud de ingreso con autorización previa** del programa central, que hoy usan el CIS N.º 3 y el Parador Nocturno. Acá todo ingreso es directo.
-- La **detección automática de reingreso**.
+- La **detección automática de reingreso** al momento de ingresar. Hoy el detalle de la estadía marca que es un reingreso, pero no avisa antes.
 - El **ingreso excepcional por encima de la capacidad**, con registro de quién lo autorizó y por qué.
 - El **traslado entre dispositivos** con estado *en tránsito* visible en las dos puntas. Un traslado se registra como un egreso acá y un ingreso allá, sin vínculo entre los dos.
 - La **estadía ambulatoria**: el seguimiento de personas que no ocupan una plaza, que es como trabaja Abordaje Psicosocial.
-- El **préstamo de plaza** entre residentes por doce o veinticuatro horas.
+- El **préstamo de plaza entre residentes** que conserva el vínculo del titular. Hoy se presta una plaza libre por doce o veinticuatro horas.
 - El **permiso de salida con regreso previsto** y el aviso cuando la persona no vuelve.
-
-### De la capacidad
-
-- **Tipos de plaza** diferenciados: cama, cupo o turno según el dispositivo.
-- **Estados de la plaza** y reubicación asistida cuando se saca de servicio una que está ocupada.
-- **Disponibilidad neta**.
 
 ### De la operación diaria
 
 - El **pase de guardia**: el cierre formal del turno donde el responsable entrega un resumen y el turno siguiente lo recibe, con constancia de quién entregó y quién recibió. El censo sí se calcula solo; lo que no hay es el acto de entrega entre turnos.
-- El **versionado de las novedades**. Una corrección modifica el registro; no queda la versión anterior visible al lado de la nueva.
 - La **regularización de días anteriores** con marca de carga fuera de término.
 - Los **tipos de novedad configurables** por el Ministerio.
 
 ### De los formularios
 
-- Los **formularios de la persona por tipo de institución**: no hay ficha socioeconómica ni de salud, solo observaciones en texto.
-- El **configurador** que permite al Ministerio armar y cambiar un formulario sin pedir desarrollo.
+- Los formularios de la **asignación de plaza**, de las **novedades del turno** y del **traslado**, y los formularios propios: el configurador permite armarlos, pero el circuito todavía no los pide.
 
 ### De la mirada de red
 
-- **Lista de espera** con prioridad y reserva de plaza.
+- **Lista de espera** con prioridad.
 - **Derivaciones** entre instituciones y a organismos externos, con aceptación, rechazo y vencimiento.
-- **Tablero de toda la red** y **reportes exportables**.
-- **Importador** del padrón inicial de instituciones, sectores y plazas.
+- **Tablero de toda la red** y los **reportes** de ocupación, movimientos, censo y bitácora. Hoy se exporta el padrón de instituciones.
+- **Importador** con pantalla propia para el padrón inicial de instituciones, sectores, plazas y personas alojadas.
 
 ### De los permisos
 
-- **Alcance por subsecretaría**: hoy el permiso se asigna institución por institución.
+- **Alcance por subsecretaría**: cada institución registra de qué subsecretaría depende, pero el permiso se sigue asignando institución por institución o edificio por edificio.
 - **Niveles de sensibilidad** de la información médica, psicosocial y judicial.
 - **Separación de funciones**: que quien registra un movimiento no pueda validarlo.
+- **Reglas por tipo de institución** que hoy no se configuran: si exige autorización previa, si permite préstamo, el límite de permanencia y los motivos de egreso propios.
+- **Avisos configurables** por regla, con los que faltan: permanencia excedida, turno sin cerrar, traslado vencido y documentación vencida.
 
 ### Lo demás
 
 - **Consumos y contratos**: alquiler, luz, agua e internet con último pago, vencimiento, comprobante, aviso y escalado.
 - **Tableros configurables por rol** y recordatorios propios.
+- La **exportación de la auditoría**. El historial de lo actuado se consulta en pantalla.
+- En la aplicación, **sumar personas al equipo del edificio**. Desde el backoffice ya se puede.
 - El **programa Merenderos** completo.
 
 ---
