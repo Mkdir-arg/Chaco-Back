@@ -2,7 +2,7 @@
 
 Es la lectura de lo que la web muestra en la página operativa del edificio (``EdificioOperativoView``) con el mismo alcance
 y las mismas reglas: nada de reglas nuevas, solo otra forma de entregarlas. Quién ve qué sale de
-``CAPACIDADES_QUE_VEN_PLAZAS`` (Cambio 629: ``dispositivo.ver`` y también las de campo ``dispositivo.admitir`` y
+``CAPACIDADES_QUE_VEN_PLAZAS`` (Cambio 628: ``dispositivo.ver`` y también las de campo ``dispositivo.admitir`` y
 ``emergencia.recibir_kit``, cada una con su alcance), y qué puede hacer con cada cama, de ``acciones_de_plaza`` con las
 capacidades ``dispositivo.admitir|egresar|editar`` y ``ciudadano.ver`` **sobre este edificio**: abrir la lectura no
 habilita escribir. La web sigue pidiendo ``dispositivo.ver``.
@@ -112,7 +112,7 @@ def _resumen(conteo):
 # ---------------------------------------------------------------------------------------
 
 
-#: Quién ve «Plazas y estadías» en la app (Cambio 629, decisión del PM del 07/12/2026): quien tiene **alguna** de estas
+#: Quién ve «Plazas y estadías» en la app (Cambio 628, decisión del PM del 07/12/2026): quien tiene **alguna** de estas
 #: sobre el edificio, con el alcance de esa capacidad. Es la definición única: la usan el perfil, las pantallas de
 #: Plazas, las acciones sobre una cama, las estadías y el ingreso. El backoffice sigue pidiendo ``dispositivo.ver``.
 CAPACIDADES_QUE_VEN_PLAZAS = (CAP_VER, CAP_ADMITIR, CAP_RECIBIR_KIT)

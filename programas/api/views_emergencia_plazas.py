@@ -1,7 +1,7 @@
 """API de campo, «Plazas y estadías» (Cambio 596): lectura de los edificios, el mapa de camas y las estadías.
 
 Vale para **cualquier** institución y edificio, de Emergencia o no: quién ve qué es el alcance de siempre
-(``dispositivo.ver``, o las de campo ``dispositivo.admitir`` y ``emergencia.recibir_kit``: Cambio 629, la unión está en
+(``dispositivo.ver``, o las de campo ``dispositivo.admitir`` y ``emergencia.recibir_kit``: Cambio 628, la unión está en
 ``plazas_app``), igual que la página operativa del edificio de la web. Un edificio ajeno, desvinculado o fuera de alcance es **404**, igual que un id que no existe.
 El permiso de módulo es el de todo el namespace (``modulo_de_campo_habilitado``: el stock solo no lo abre).
 

@@ -165,8 +165,8 @@ class PerfilConPlazasTests(BasePlazasApp):
     def test_sin_edificios_en_su_alcance_plazas_es_false(self):
         """La guardia de ``setUp`` admite en una institución sin edificios: abre el módulo y no abre «Plazas».
 
-        Desde el Cambio 629 admitir también abre Plazas, pero sobre un edificio en su alcance: sin ninguno, no hay
-        nada que mostrar. (Con edificio, ver ``test_plazas_app_capacidad_de_campo_629``.)
+        Desde el Cambio 628 admitir también abre Plazas, pero sobre un edificio en su alcance: sin ninguno, no hay
+        nada que mostrar. (Con edificio, ver ``test_plazas_app_capacidad_de_campo``.)
         """
 
         respuesta = self._como(self.guardia).get(URL_PERFIL)

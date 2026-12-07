@@ -236,7 +236,7 @@ class AccesoAlStockTests(BaseApiStock):
 
         con_campo = self._usuario_con("stock_y_admite", ("stock.ver", "dispositivo.admitir"))
 
-        # Exactamente lo que dice el test (Cambio 629): el rol no trae ``dispositivo.ver`` por abajo.
+        # Exactamente lo que dice el test (Cambio 628): el rol no trae ``dispositivo.ver`` por abajo.
         self.assertFalse(puede(con_campo, "dispositivo.ver"))
         self.assertTrue(modulo_de_campo_habilitado(con_campo))
         respuesta = self._como(con_campo).get(reverse("emergencia_api:edificios"))
