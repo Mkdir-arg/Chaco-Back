@@ -40,6 +40,7 @@ from django.urls import reverse
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
+from core.rbac import puede
 from legajos.models import Ciudadano
 from programas.api.throttles import ConsultaPersonasThrottle
 from programas.models import (
@@ -235,10 +236,13 @@ class AccesoAlStockTests(BaseApiStock):
 
         con_campo = self._usuario_con("stock_y_admite", ("stock.ver", "dispositivo.admitir"))
 
+        # Exactamente lo que dice el test (Cambio 629): el rol no trae ``dispositivo.ver`` por abajo.
+        self.assertFalse(puede(con_campo, "dispositivo.ver"))
         self.assertTrue(modulo_de_campo_habilitado(con_campo))
         respuesta = self._como(con_campo).get(reverse("emergencia_api:edificios"))
         self.assertEqual(respuesta.status_code, 200)
         self.assertTrue(roles_en_app(con_campo)["plazas"])
+        self.assertTrue(self._como(con_campo).get(URL_PERFIL).json()["plazas"])
         mapa = self._get(con_campo, "edificio-mapa")
         self.assertEqual(mapa.status_code, 200)
 

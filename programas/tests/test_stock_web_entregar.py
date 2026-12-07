@@ -56,13 +56,13 @@ class PermisosDeLaVistaTests(BaseWebEntregar):
         self.assertIn("next=", respuesta.url)
 
     def test_sin_stock_entregar_en_ningun_lado_es_403(self):
-        lector = self._usuario_con("lector", ("stock.ver", "ciudadano.ver"))
+        lector = self._usuario_con("lector", ("dispositivo.ver", "stock.ver", "ciudadano.ver"))
         self._entrar(lector)
         self.assertEqual(self.client.get(self._url()).status_code, 403)
         self.assertEqual(self.client.post(self._url(), self._datos({self.colchon: 1})).status_code, 403)
 
     def test_sin_ciudadano_ver_es_403(self):
-        sin_identidad = self._usuario_con("sin_identidad", ("stock.ver", "stock.entregar"))
+        sin_identidad = self._usuario_con("sin_identidad", ("dispositivo.ver", "stock.ver", "stock.entregar"))
         self._entrar(sin_identidad)
         self.assertEqual(self.client.get(self._url()).status_code, 403)
 
@@ -109,7 +109,7 @@ class PermisosDeLaVistaTests(BaseWebEntregar):
     def test_sin_stock_ver_es_403_en_el_get_sin_dni(self):
         """Primera capa, ``stock.ver``: sin ella la pantalla ni abre (el servicio solo cortaría al pedir un DNI)."""
 
-        sin_ver = self._usuario_con("sin_ver", ("stock.entregar", "ciudadano.ver"))
+        sin_ver = self._usuario_con("sin_ver", ("dispositivo.ver", "stock.entregar", "ciudadano.ver"))
         self._entrar(sin_ver)
         self.assertEqual(self.client.get(self._url()).status_code, 403)
 
@@ -133,7 +133,7 @@ class PermisosDeLaVistaTests(BaseWebEntregar):
     def test_el_servicio_rechaza_aunque_la_vista_deje_pasar(self):
         """Segunda capa: sin el chequeo de la vista, el POST igual muere en el servicio y no escribe nada."""
 
-        lector = self._usuario_con("lector2", ("stock.ver", "ciudadano.ver"))
+        lector = self._usuario_con("lector2", ("dispositivo.ver", "stock.ver", "ciudadano.ver"))
         self._entrar(lector)
 
         def dejar_pasar(_vista, _usuario, _dispositivo_pk, _edificio_pk):
@@ -225,7 +225,9 @@ class ElGetNoEscribeTests(BaseWebEntregar):
     def test_el_historial_nombra_solo_la_propia_institucion(self):
         self._sembrar(self.colchon, 3, self.edificio_b, self.disp_b)
         self._entregar(
-            self._usuario_con("guardia_b", ("stock.ver", "stock.entregar", "ciudadano.ver"), self.disp_b),
+            self._usuario_con(
+                "guardia_b", ("dispositivo.ver", "stock.ver", "stock.entregar", "ciudadano.ver"), self.disp_b
+            ),
             {self.colchon.pk: 2},
             dispositivo=self.disp_b,
             edificio=self.edificio_b,
@@ -393,7 +395,7 @@ class ElPostEntregaTests(BaseWebEntregar):
         self.assertNotEqual(str(respuesta.context["form"]["uuid_cliente"].value()), str(usado))
 
     def _otra_guardia(self):
-        return self._usuario_con("guardia2", ("stock.ver", "stock.entregar", "ciudadano.ver"))
+        return self._usuario_con("guardia2", ("dispositivo.ver", "stock.ver", "stock.entregar", "ciudadano.ver"))
 
     def test_persona_nueva_se_da_de_alta_al_entregar(self):
         with patch(self.CONSULTA_RENAPER, return_value=self.RENAPER_ENCUENTRA):

@@ -23,14 +23,12 @@ from programas.api.serializers_emergencia_estadias import (
 from programas.api.serializers_emergencia_plazas import MapaDelEdificioSerializer
 from programas.api.views_emergencia import _SIN_MODULO, _SIN_TOKEN, _respuesta_de_validacion, _VistaDeCampo
 from programas.models import Estadia, MomentoFormulario, MotivoEgreso, Plaza
-from programas.services.dispositivos import puede_operar_plaza, q_edificios_en_alcance
-from programas.services.edificio_operativo import edificio_de_la_institucion
+from programas.services.dispositivos import puede_operar_plaza
 from programas.services.estadias import CAP_ADMITIR, CAP_EGRESAR, asignar_plaza, cambiar_plaza, egresar_persona
 from programas.services.ingreso import plazas_para_ingresar
-from programas.services.plazas_app import mapa_del_edificio
+from programas.services.plazas_app import edificio_de_plazas, mapa_del_edificio, q_plazas_en_alcance
 from programas.services.respuestas_dispositivo import formulario_vigente
 
-CAP_VER = "dispositivo.ver"
 CODIGO_EGRESO_CON_FORMULARIO = "EGRESO_CON_FORMULARIO"
 MENSAJE_EGRESO_CON_FORMULARIO = "Este egreso se registra desde el backoffice."
 MENSAJE_SIN_EGRESAR = "No tenés permiso para registrar egresos en este dispositivo."
@@ -44,7 +42,7 @@ def _mapa_actualizado(request, dispositivo, edificio_id):
     """El mapa del edificio indicado, para que la app repinte sin otro pedido (``None`` si no hay edificio)."""
     if edificio_id is None:
         return None
-    edificio = edificio_de_la_institucion(request.user, dispositivo, edificio_id)
+    edificio = edificio_de_plazas(request.user, dispositivo, edificio_id)
     if edificio is None:
         return None
     return MapaDelEdificioSerializer(mapa_del_edificio(request.user, dispositivo, edificio)).data
@@ -54,7 +52,7 @@ class _VistaDeEstadia(_VistaDeCampo):
     def _estadia(self, request, pk):
         """La estadía de un edificio que el usuario ve, o 404 (el mismo cuerpo exista o no)."""
         consulta = Estadia.objects.select_related("ciudadano", "dispositivo__tipo", "plaza__sector").filter(
-            q_edificios_en_alcance(request.user, CAP_VER, "dispositivo_id", "plaza__sector__edificio_id")
+            q_plazas_en_alcance(request.user, "dispositivo_id", "plaza__sector__edificio_id")
         )
         return self._o_404(consulta, pk)
 
