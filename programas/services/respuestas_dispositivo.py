@@ -129,12 +129,22 @@ def faltantes_de(foto, respuestas, hoy=None):
 # ── Lectura y guardado del alta ──────────────────────────────────────────────
 
 
+def _respuestas_guardadas(modelo, dueno, diseno):
+    """``{clave: valor}`` de la fila de ``modelo`` del ``dueno`` (``{campo_fk: instancia}``) en ``diseno``."""
+    if diseno is None or any(instancia is None or instancia.pk is None for instancia in dueno.values()):
+        return {}
+    fila = modelo.objects.filter(diseno=diseno, **dueno).only("respuestas").first()
+    return dict(fila.respuestas or {}) if fila is not None else {}
+
+
 def respuestas_guardadas(dispositivo, diseno):
     """``{clave: valor}`` que el dispositivo ya respondió en ``diseno`` (vacío si nada)."""
-    if dispositivo is None or dispositivo.pk is None or diseno is None:
-        return {}
-    fila = RespuestasAltaDispositivo.objects.filter(dispositivo=dispositivo, diseno=diseno).only("respuestas").first()
-    return dict(fila.respuestas or {}) if fila is not None else {}
+    return _respuestas_guardadas(RespuestasAltaDispositivo, {"dispositivo": dispositivo}, diseno)
+
+
+def respuestas_edificio_guardadas(edificio, dispositivo, diseno):
+    """``{clave: valor}`` que ``dispositivo`` ya respondió sobre ``edificio`` en ``diseno`` (vacío si nada)."""
+    return _respuestas_guardadas(RespuestasAltaEdificio, {"edificio": edificio, "dispositivo": dispositivo}, diseno)
 
 
 def _guardar_respuestas(modelo, modelo_adjunto, dueno, diseno, foto, respuestas, archivos, usuario):
@@ -186,6 +196,24 @@ def guardar_respuestas_alta(dispositivo, diseno, foto, respuestas, archivos=(), 
         RespuestasAltaDispositivo,
         AdjuntoRespuestaAlta,
         {"dispositivo": dispositivo},
+        diseno,
+        foto,
+        respuestas,
+        archivos,
+        usuario,
+    )
+
+
+def guardar_respuestas_edificio(edificio, dispositivo, diseno, foto, respuestas, archivos=(), usuario=None):
+    """Guarda lo que ``dispositivo`` respondió sobre ``edificio`` en «Crear edificio» (Cambio 625).
+
+    Mismo contrato que :func:`guardar_respuestas_alta`: va dentro de la transacción del servicio
+    de edificios, con ``archivos_atomicos`` por afuera. Los obligatorios los exige quien llama.
+    """
+    return _guardar_respuestas(
+        RespuestasAltaEdificio,
+        AdjuntoRespuestaAltaEdificio,
+        {"edificio": edificio, "dispositivo": dispositivo},
         diseno,
         foto,
         respuestas,
