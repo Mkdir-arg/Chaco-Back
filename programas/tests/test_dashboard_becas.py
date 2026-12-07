@@ -3,6 +3,7 @@
 import csv
 from datetime import date, datetime, time, timedelta
 from io import BytesIO, StringIO
+from unittest import mock
 
 from django.apps import apps
 from django.contrib.auth.models import Group, Permission, User
@@ -44,6 +45,12 @@ VENTANA = svc.Filtros(desde=HOY - timedelta(days=89), hasta=HOY)  # «últimos 9
 
 class DashboardBecasBase(TestCase):
     def setUp(self):
+        # Los fixtures cuelgan de HOY (fecha fija) y el form del tablero resuelve «últimos N días»
+        # y «hasta no posterior a hoy» con ``timezone.localdate()``. Sin anclarlo, los casos de
+        # HOY-1 salen de la ventana de 90 días a partir del 3-dic-2026 (Cambio 630).
+        patch_hoy = mock.patch("django.utils.timezone.localdate", return_value=HOY)
+        patch_hoy.start()
+        self.addCleanup(patch_hoy.stop)
         cache.clear()
         call_command("seed_becas", stdout=StringIO())
         self.programa = ProgramaSiis.objects.create(
