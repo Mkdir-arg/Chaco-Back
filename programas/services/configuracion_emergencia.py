@@ -61,6 +61,8 @@ MENSAJE_INSUMO_USADO = (
     "Este insumo ya salió en entregas: no se puede cambiar. Desactivalo y cargá uno nuevo con el dato corregido."
 )
 
+MENSAJE_UNIDAD_SIN_LETRAS = "La unidad tiene que tener letras (por ejemplo: unidad, kg, bidón)."
+
 #: Lo que identifica a un insumo en las entregas que ya salieron: no cambia una vez usado.
 CAMPOS_DE_IDENTIDAD = ("nombre", "unidad")
 
@@ -201,6 +203,18 @@ def nombre_de_kit_en_uso(nombre, excluir_pk=None):
     return repetidos.exists()
 
 
+def unidad_tiene_letras(unidad):
+    """Una unidad no vacía cuenta con al menos una letra (Unicode: «bidón», «kg», «m²»; no «10», «12,5», «-»)."""
+    unidad = (unidad or "").strip()
+    return not unidad or any(caracter.isalpha() for caracter in unidad)
+
+
+def validar_unidad_de_insumo(unidad):
+    """Única regla de la unidad de un insumo: la usan el formulario y el servicio (alta y edición)."""
+    if not unidad_tiene_letras(unidad):
+        raise ValidationError({"unidad": MENSAJE_UNIDAD_SIN_LETRAS})
+
+
 def _validar_tipo_kit(tipo):
     if nombre_de_kit_en_uso(tipo.nombre, excluir_pk=tipo.pk):
         raise ValidationError({"nombre": MENSAJE_NOMBRE_DUPLICADO})
@@ -228,9 +242,11 @@ def crear_tipo_kit(
     if orden is None:
         ultimo = TipoKit.objects.aggregate(ultimo=Max("orden"))["ultimo"]
         orden = 0 if ultimo is None else ultimo + 1
+    unidad = (unidad or "").strip()
+    validar_unidad_de_insumo(unidad)
     tipo = TipoKit(
         nombre=normalizar_nombre(nombre),
-        unidad=(unidad or "").strip(),
+        unidad=unidad,
         orden=orden,
         activo=activo,
         regla_modo=regla_modo or "",
@@ -278,6 +294,9 @@ def editar_tipo_kit(usuario, tipo, **campos):
         campos["nombre"] = normalizar_nombre(campos["nombre"])
     if "unidad" in campos:
         campos["unidad"] = (campos["unidad"] or "").strip()
+        if campos["unidad"] != tipo.unidad:
+            # Solo hacia adelante: un insumo viejo con unidad numérica se edita si la unidad no cambia.
+            validar_unidad_de_insumo(campos["unidad"])
     _exigir_identidad_intacta(tipo, campos)
     cambios = _aplicar(tipo, campos, CAMPOS_TIPO_KIT)
     if not cambios:
