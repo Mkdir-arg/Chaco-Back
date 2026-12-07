@@ -30,6 +30,7 @@ from core.archivos import anotar_archivo_escrito
 from core.utils_fechas import fecha_local
 from programas.models import (
     AdjuntoRespuestaAlta,
+    AdjuntoRespuestaAltaEdificio,
     AdjuntoRespuestaEgreso,
     AdjuntoRespuestaIngreso,
     AdjuntoRespuestaRelevamiento,
@@ -37,6 +38,7 @@ from programas.models import (
     InspeccionEdificio,
     MomentoFormulario,
     RespuestasAltaDispositivo,
+    RespuestasAltaEdificio,
     RespuestasEgresoEstadia,
     RespuestasIngresoEstadia,
     RespuestasRelevamiento,
@@ -53,6 +55,7 @@ from programas.services.respuestas import EXTENSIONES_IMAGEN, aplicar, campos_de
 #: antes de que haya una sola respuesta, y ese formulario tampoco se borra.
 MODELOS_DE_RESPUESTAS = (
     RespuestasAltaDispositivo,
+    RespuestasAltaEdificio,
     RespuestasIngresoEstadia,
     RespuestasEgresoEstadia,
     RespuestasRelevamiento,
