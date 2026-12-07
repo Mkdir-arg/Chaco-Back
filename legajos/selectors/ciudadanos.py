@@ -105,7 +105,7 @@ def get_ciudadanos_dashboard_metrics(total_ciudadanos=None):
     )
 
 
-def build_ciudadano_detail_context(ciudadano, user=None):
+def build_ciudadano_detail_context(ciudadano, user=None, entregas_page=None):
 
     from core.rbac import puede
 
@@ -172,6 +172,13 @@ def build_ciudadano_detail_context(ciudadano, user=None):
         "programas_activos": programas_activos,
     }
     context["solapas_programas"] = [s for s in context["solapas"] if not s["estatica"]]
+
+    # Cambio 629: la solapa «Entregas de insumos» existe solo para quien tiene una capacidad de stock; el servicio
+    # entrega la página ya resuelta en texto (qué lugar se nombra lo decide el alcance, no el template).
+    if any(solapa["id"] == "entregas_insumos" for solapa in solapas):
+        from programas.services.stock_legajo import entregas_del_legajo
+
+        context["entregas_insumos"] = entregas_del_legajo(user, ciudadano, entregas_page)
 
     # --- Becas (issue #80): tab embebida, contenido con prefijo para evitar colisiones ---
     if any(solapa["id"] == "becas" for solapa in context["solapas_programas"]):

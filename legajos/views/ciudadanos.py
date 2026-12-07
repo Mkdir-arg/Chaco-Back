@@ -122,7 +122,11 @@ class CiudadanoDetailView(CapacidadRequeridaMixin, LoginRequiredMixin, DetailVie
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(build_ciudadano_detail_context(self.object, user=self.request.user))
+        context.update(
+            build_ciudadano_detail_context(
+                self.object, user=self.request.user, entregas_page=self.request.GET.get("entregas_page")
+            )
+        )
         return context
 
 

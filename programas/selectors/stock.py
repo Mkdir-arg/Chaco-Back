@@ -97,6 +97,65 @@ def resumen_de_insumos_por_edificio(dispositivo, edificio_ids):
     }
 
 
+#: Cuántas entregas trae cada página de la solapa «Entregas de insumos» del legajo (Cambio 629).
+ENTREGAS_DEL_LEGAJO_POR_PAGINA = 20
+
+
+def _lineas_por_operacion(operacion_ids):
+    """``{operacion_id: [{"nombre", "unidad", "cantidad"}]}`` de lo que dejó cada entrega, en **una** consulta.
+
+    El movimiento es la salida (negativa): lo que recibió la persona es el valor absoluto. Por nombre de insumo.
+    """
+
+    lineas = defaultdict(list)
+    movimientos = (
+        MovimientoStock.objects.filter(operacion_id__in=list(operacion_ids))
+        .order_by("item__nombre", "item_id")
+        .values("operacion_id", "item__nombre", "item__unidad", "cantidad")
+    )
+    for movimiento in movimientos:
+        lineas[movimiento["operacion_id"]].append(
+            {
+                "nombre": movimiento["item__nombre"],
+                "unidad": movimiento["item__unidad"],
+                "cantidad": -movimiento["cantidad"],
+            }
+        )
+    return lineas
+
+
+def entregas_de_persona(ciudadano):
+    """Las entregas de insumos a ``ciudadano`` en **toda la red**, de la más nueva a la más vieja, sin límite.
+
+    Un ``QuerySet`` de ``values`` (paginable: quien llama corta con ``Paginator``) con lo que hace falta para decidir
+    qué se muestra: ``id``, ``creado_en``, ``observacion``, la institución y el edificio (id y nombre) y si el tipo de
+    la institución tiene la ubicación reservada. **No decide privacidad**: ``services.stock_legajo`` resuelve qué se
+    nombra según el alcance de quien mira. Es lo que lee la solapa del legajo; ``historial_de_persona`` sigue siendo la
+    de la pantalla de entrega, con su propia salida.
+    """
+
+    return (
+        OperacionStock.objects.filter(ciudadano=ciudadano, tipo=OperacionStock.Tipo.ENTREGA_PERSONA)
+        .order_by("-creado_en", "-id")
+        .values(
+            "id",
+            "creado_en",
+            "observacion",
+            "dispositivo_id",
+            "dispositivo__nombre",
+            "dispositivo__tipo__ubicacion_reservada",
+            "edificio_id",
+            "edificio__nombre",
+        )
+    )
+
+
+def lineas_de_entregas(operacion_ids):
+    """Los insumos y cantidades de esas entregas, ``{operacion_id: [...]}``, en una consulta."""
+
+    return _lineas_por_operacion(operacion_ids)
+
+
 #: Cuántas entregas muestra el historial de una persona (RN-010-10).
 HISTORIAL_DE_PERSONA = 20
 OTRA_INSTITUCION = "Otra institución"
@@ -122,21 +181,7 @@ def historial_de_persona(ciudadano, desde_dispositivo, limite=HISTORIAL_DE_PERSO
     )
     if not operaciones:
         return []
-    lineas = defaultdict(list)
-    movimientos = (
-        MovimientoStock.objects.filter(operacion_id__in=[operacion["id"] for operacion in operaciones])
-        .order_by("item__nombre", "item_id")
-        .values("operacion_id", "item__nombre", "item__unidad", "cantidad")
-    )
-    for movimiento in movimientos:
-        lineas[movimiento["operacion_id"]].append(
-            {
-                "nombre": movimiento["item__nombre"],
-                "unidad": movimiento["item__unidad"],
-                # El movimiento es la salida (negativa): lo que recibió la persona es el valor absoluto.
-                "cantidad": -movimiento["cantidad"],
-            }
-        )
+    lineas = _lineas_por_operacion([operacion["id"] for operacion in operaciones])
     return [
         {
             "creado_en": operacion["creado_en"],

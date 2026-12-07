@@ -833,6 +833,53 @@
     </div>
     {% endif %}
 
+    {% comment %}
+    Cambio 629: solo existe para quien tiene alguna capacidad de stock (la solapa no se lista sin ella).
+    El lugar y la observación llegan ya resueltos por `programas.services.stock_legajo`: acá solo se imprimen.
+    {% endcomment %}
+    {% if entregas_insumos is not None %}
+    <!-- Tab: Entregas de insumos -->
+    <div id="tab-entregas_insumos" class="tab-content hidden" role="tabpanel" aria-labelledby="tab-btn-entregas_insumos">
+        <div class="bg-white rounded-xl border border-base shadow-sm overflow-hidden">
+            <div class="border-b border-base px-6 py-4">
+                <h3 class="flex items-center text-base font-bold text-heading">
+                    <i class="fas fa-box-open mr-2 text-fg-brand" aria-hidden="true"></i>Entregas de insumos
+                </h3>
+            </div>
+            {% if entregas_insumos.object_list %}
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="nodo-thead-row">
+                            <th class="nodo-th">Fecha</th>
+                            <th class="nodo-th">Insumos</th>
+                            <th class="nodo-th">Institución y edificio</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entrega in entregas_insumos.object_list %}
+                        <tr class="hover:bg-secondary">
+                            <td class="nodo-td whitespace-nowrap">{{ entrega.fecha }}</td>
+                            <td class="nodo-td text-heading font-medium">
+                                {% for linea in entrega.lineas %}<span class="block">{{ linea }}</span>{% endfor %}
+                            </td>
+                            <td class="nodo-td">
+                                {{ entrega.lugar }}
+                                {% if entrega.observacion %}<span class="block text-xs text-body-subtle">{{ entrega.observacion }}</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "components/_paginacion.html" with page_obj=entregas_insumos entidad="entrega" param="entregas_page" extra_qs="tab=entregas_insumos" %}
+            {% else %}
+            {% include "components/_estado_vacio.html" with icono="fa-box-open" titulo="No recibió insumos." texto="Las entregas del stock a esta persona aparecen acá." %}
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Tab: Línea de tiempo -->
     <div id="tab-linea_tiempo" class="tab-content hidden" role="tabpanel" aria-labelledby="tab-btn-linea_tiempo">
         <div class="overflow-hidden rounded-xl border" style="border-color: var(--border-base); background: var(--bg-primary); box-shadow: var(--shadow-sm);">
@@ -1050,7 +1097,8 @@ document.addEventListener('DOMContentLoaded', function() {
     {% if puede_ver_sensible %}cargarPrediccionRiesgo();{% endif %}
 
     // Restaurar solapa desde la URL (deep-link)
-    const hash = window.location.hash.slice(1);
+    // También acepta `?tab=`: el pie de paginación de una solapa (Entregas de insumos) vuelve a ella así.
+    const hash = window.location.hash.slice(1) || new URLSearchParams(window.location.search).get('tab') || '';
     if (hash && document.getElementById(`tab-${hash}`)) {
         cambiarTab(hash);
     }
