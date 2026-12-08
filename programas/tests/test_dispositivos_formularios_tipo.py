@@ -156,7 +156,15 @@ class ServicioTests(_Base):
         libres = momentos_libres(["ingreso", "propio"])
         self.assertEqual(
             [valor for valor, _ in libres],
-            ["crear_dispositivo", "crear_edificio", "asignacion_plaza", "novedades_turno", "egreso", "traslado", "relevamiento"],
+            [
+                "crear_dispositivo",
+                "crear_edificio",
+                "asignacion_plaza",
+                "novedades_turno",
+                "egreso",
+                "traslado",
+                "relevamiento",
+            ],
         )
         self.assertEqual(libres[0][1], "Crear dispositivo")
 
