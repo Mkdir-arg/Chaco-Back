@@ -1,4 +1,4 @@
-"""Cambio 628: «Plazas y estadías» en la app abre con ``dispositivo.ver``, ``dispositivo.admitir`` o ``emergencia.recibir_kit``.
+"""Cambio 630: «Plazas y estadías» en la app abre con ``dispositivo.ver``, ``dispositivo.admitir`` o ``emergencia.recibir_kit``.
 
 Decisión del PM (07-dic-2026, opción B): no se implican capacidades en el ABM de Roles ni hay migración de datos; la
 app de campo deja entrar a Plazas a quien tiene **alguna** de las tres sobre el edificio, con el alcance de siempre.

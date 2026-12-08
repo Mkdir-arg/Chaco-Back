@@ -35,7 +35,7 @@ class BaseStock(BaseEquipo):
         return self._fresco(usuario)
 
     def _usuario_con(self, nombre, capacidades, dispositivo=None):
-        """Un miembro del equipo cuyo rol tiene **solo** ``capacidades``: ni una más (Cambio 628).
+        """Un miembro del equipo cuyo rol tiene **solo** ``capacidades``: ni una más (Cambio 630).
 
         Antes sumaba ``dispositivo.ver`` sin decirlo y un test podía pasar por una capacidad que no nombraba.
         """

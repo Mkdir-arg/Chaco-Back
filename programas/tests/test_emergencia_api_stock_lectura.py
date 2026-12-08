@@ -53,6 +53,7 @@ from programas.models import (
 )
 from programas.services import stock as servicio
 from programas.services.emergencia_programa import modulo_de_campo_habilitado, modulo_habilitado, roles_en_app
+from programas.services.plazas_app import ve_plazas
 from programas.tests.base_emergencia_api import (
     CLAVES_ENTREGA,
     CLAVES_PERFIL,
@@ -163,9 +164,14 @@ class AccesoAlStockTests(BaseApiStock):
         self.assertEqual(perfil.status_code, 200)
         self.assertEqual(sorted(perfil.json()), CLAVES_PERFIL)
         self.assertIs(perfil.json()["stock"], True)
-        # Plazas es de campo: tiene `dispositivo.ver`, pero esas rutas le dan 403, así que el perfil no se la ofrece.
         self.assertIs(perfil.json()["plazas"], False)
         self.assertEqual(self._como(self.ve).get(reverse("emergencia_api:edificios")).status_code, 403)
+        # Plazas es de campo: aunque además tenga `dispositivo.ver` (ve edificios), esas rutas le dan 403 por
+        # llevar solo stock, así que el perfil no se la ofrece.
+        ve_y_stock = self._usuario_con("ve_y_stock", ("dispositivo.ver", "stock.ver"))
+        self.assertTrue(ve_plazas(ve_y_stock))
+        self.assertIs(self._como(ve_y_stock).get(reverse("emergencia_api:perfil")).json()["plazas"], False)
+        self.assertEqual(self._como(ve_y_stock).get(reverse("emergencia_api:edificios")).status_code, 403)
         self.assertEqual(self._get(self.ve, "stock").status_code, 200)
 
     def test_una_institucion_que_no_lleva_stock_no_abre_el_modulo(self):
@@ -236,7 +242,7 @@ class AccesoAlStockTests(BaseApiStock):
 
         con_campo = self._usuario_con("stock_y_admite", ("stock.ver", "dispositivo.admitir"))
 
-        # Exactamente lo que dice el test (Cambio 628): el rol no trae ``dispositivo.ver`` por abajo.
+        # Exactamente lo que dice el test (Cambio 630): el rol no trae ``dispositivo.ver`` por abajo.
         self.assertFalse(puede(con_campo, "dispositivo.ver"))
         self.assertTrue(modulo_de_campo_habilitado(con_campo))
         respuesta = self._como(con_campo).get(reverse("emergencia_api:edificios"))

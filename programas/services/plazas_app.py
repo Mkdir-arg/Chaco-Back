@@ -2,7 +2,7 @@
 
 Es la lectura de lo que la web muestra en la página operativa del edificio (``EdificioOperativoView``) con el mismo alcance
 y las mismas reglas: nada de reglas nuevas, solo otra forma de entregarlas. Quién ve qué sale de
-``CAPACIDADES_QUE_VEN_PLAZAS`` (Cambio 628: ``dispositivo.ver`` y también las de campo ``dispositivo.admitir`` y
+``CAPACIDADES_QUE_VEN_PLAZAS`` (Cambio 630: ``dispositivo.ver`` y también las de campo ``dispositivo.admitir`` y
 ``emergencia.recibir_kit``, cada una con su alcance), y qué puede hacer con cada cama, de ``acciones_de_plaza`` con las
 capacidades ``dispositivo.admitir|egresar|editar`` y ``ciudadano.ver`` **sobre este edificio**: abrir la lectura no
 habilita escribir. La web sigue pidiendo ``dispositivo.ver``.
@@ -26,6 +26,7 @@ from programas.selectors.estadia_origen_emergencia import marcas_de_emergencia
 from programas.services.detalle_dispositivo import FILTRO_ALOJADAS, FILTRO_EGRESADAS
 from programas.services.dispositivos import (
     CAP_EDITAR,
+    CAP_RECIBIR_KIT,
     CAP_VER,
     alcance_de_edificios,
     dispositivos_en_alcance,
@@ -33,7 +34,6 @@ from programas.services.dispositivos import (
     q_edificios_en_alcance,
 )
 from programas.services.edificio_operativo import _domicilio, estadias_del_edificio
-from programas.services.emergencia_programa import CAP_RECIBIR_KIT
 from programas.services.estadias import CAP_ADMITIR, CAP_EGRESAR, CAP_VER_CIUDADANO
 from programas.services.ingreso import maneja_plazas
 from programas.services.ocupacion import (
@@ -112,7 +112,7 @@ def _resumen(conteo):
 # ---------------------------------------------------------------------------------------
 
 
-#: Quién ve «Plazas y estadías» en la app (Cambio 628, decisión del PM del 07/12/2026): quien tiene **alguna** de estas
+#: Quién ve «Plazas y estadías» en la app (Cambio 630, decisión del PM del 07/12/2026): quien tiene **alguna** de estas
 #: sobre el edificio, con el alcance de esa capacidad. Es la definición única: la usan el perfil, las pantallas de
 #: Plazas, las acciones sobre una cama, las estadías y el ingreso. El backoffice sigue pidiendo ``dispositivo.ver``.
 CAPACIDADES_QUE_VEN_PLAZAS = (CAP_VER, CAP_ADMITIR, CAP_RECIBIR_KIT)
@@ -256,7 +256,7 @@ def _estadias_de_las_camas(estadia_ids):
 def mapa_del_edificio(user, dispositivo, edificio):
     """El mapa de camas de ``edificio`` en ``dispositivo`` para ``user``: la respuesta de ``.../mapa/``.
 
-    Quien llama ya resolvió el alcance (``edificio_de_la_institucion``: ajeno o fuera de alcance es 404). Acá se
+    Quien llama ya resolvió el alcance (``edificio_de_plazas``: ajeno o fuera de alcance es 404). Acá se
     deciden las capacidades **sobre este edificio** y, con ellas, las acciones de cada cama
     (:func:`~programas.services.sectores_plazas.acciones_de_plaza`, filtradas a las de la app). Sin ``ciudadano.ver``
     la cama no dice quién la ocupa: ``persona`` es ``None``, igual que el mapa de la web.
