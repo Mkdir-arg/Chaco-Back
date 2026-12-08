@@ -73,7 +73,9 @@ class BaseLegajoEntregas(BaseEntrega):
         edificio = Edificio.objects.create(codigo="ED-R1", nombre="Casa Escondida")
         edificio.dispositivos.add(reservada)
         self._sembrar(self.colchon, 20, edificio=edificio, dispositivo=reservada)
-        guardia = self._usuario_con("guardia_r", ("stock.ver", "stock.entregar", "ciudadano.ver"), dispositivo=reservada)
+        guardia = self._usuario_con(
+            "guardia_r", ("stock.ver", "stock.entregar", "ciudadano.ver"), dispositivo=reservada
+        )
         return reservada, edificio, guardia
 
 

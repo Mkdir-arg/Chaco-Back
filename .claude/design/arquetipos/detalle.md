@@ -293,7 +293,8 @@ El enlace «Ver informe» lleva el origen para volver: `?dispositivo=<pk>` desde
 `templates/components/_paginacion.html` acepta `param` (nombre del parámetro de página) y `extra_qs`
 (el `tab` al que vuelve el enlace), así que **cada solapa pagina con su propio parámetro** sin mover
 a las otras. La golden lo hace en sus tres solapas; la vista prepara el `Page` y el querystring sin
-ese parámetro ni `tab`:
+ese parámetro ni `tab`. Fuera de la golden lo usa también la solapa «Entregas de insumos» del legajo
+(`legajos/templates/legajos/solapas/_entregas_insumos.html`, Cambio 629, con `entregas_page`):
 
 ```django
 {% include "components/_paginacion.html" with page_obj=beneficiarios entidad="beneficiario" param="beneficiarios_page" extra_qs="tab=beneficiarios" filtros_qs=beneficiarios_querystring %}
