@@ -38,7 +38,8 @@ from programas.services import dashboard_becas as svc
 from programas.services.autorizacion import programa_becas
 from users.models import Capacidad, RolMeta
 
-HOY = date(2026, 9, 5)
+# Relativo al día de la corrida: el endpoint arma «últimos 90 días» con la fecha real (Cambio 624).
+HOY = timezone.localdate()
 VENTANA = svc.Filtros(desde=HOY - timedelta(days=89), hasta=HOY)  # «últimos 90 días»
 
 
@@ -124,8 +125,8 @@ class DashboardBecasBase(TestCase):
             "nombre": nombre,
             "segmento": segmento,
             "subsegmento": subsegmento,
-            "fecha_inicio": date(2026, 3, 1),
-            "fecha_fin": date(2026, 11, 30),
+            "fecha_inicio": HOY - timedelta(days=180),
+            "fecha_fin": HOY + timedelta(days=86),
         }
         valores.update(extra)
         return Convocatoria.objects.create(**valores)
@@ -135,8 +136,8 @@ class DashboardBecasBase(TestCase):
             convocatoria=convocatoria,
             tipo=Relevamiento.Tipo.PUBLICO if publico else Relevamiento.Tipo.TERRITORIAL,
             territorial=territorial,
-            fecha_asignada=date(2026, 6, 1),
-            fecha_hasta=date(2026, 11, 30),
+            fecha_asignada=HOY - timedelta(days=96),
+            fecha_hasta=HOY + timedelta(days=86),
             zona="" if publico else "Zona",
             estado=estado,
         )
@@ -200,7 +201,7 @@ class MetricasTests(DashboardBecasBase):
         self.assertEqual(datos.embudo[0], {"etapa": "Formularios recibidos", "total": 5, "pct": 100.0})
         # La serie no salta semanas: cubre la ventana completa (13 semanas de 90 días).
         self.assertGreaterEqual(len(datos.serie_semanal), 13)
-        self.assertIn("Del 08/06/2026 al 05/09/2026", datos.alcance)
+        self.assertIn(f"Del {VENTANA.desde:%d/%m/%Y} al {HOY:%d/%m/%Y}", datos.alcance)
 
     def test_convocatorias_y_relevamientos_cuentan_por_estructura(self):
         datos = svc.metricas(self.admin, self.programa, svc.Filtros(desde=HOY, hasta=HOY))
