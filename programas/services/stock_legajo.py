@@ -6,15 +6,19 @@ Privacidad (RNF-010-07, RN-010-10 y las decisiones del PM del 07/12/2026):
 * Quien mira nombra la institución, el edificio y la observación de las entregas hechas en un par (institución,
   edificio) dentro de su alcance de ``stock.ver`` (:func:`pares_en_alcance`: Equipo, o ``dispositivo.ver_todos``).
 * Las de fuera de su alcance dicen «Otra institución», sin lugar ni observación.
-* Una entrega en una institución de **ubicación reservada** se muestra (fecha, insumos, cantidades) pero el lugar dice
-  «Ubicación reservada» aunque el usuario tenga alcance, y no lleva observación (es texto libre y podría nombrar el
-  lugar). Fuera de alcance dice «Otra institución»: el rótulo de reservada tampoco se le regala a quien no la ve.
+* Una entrega en una **ubicación reservada** se muestra (fecha, insumos, cantidades) pero el lugar dice «Ubicación
+  reservada» aunque el usuario tenga alcance, y no lleva observación (es texto libre y podría nombrar el lugar). La
+  regla es la del **edificio** (Cambio 526): es reservada si la institución que entregó es de un tipo reservado **o**
+  si el edificio lo ocupa alguna institución reservada (un comedor que comparte edificio con un refugio no puede
+  nombrar ese edificio). Fuera de alcance dice «Otra institución»: el rótulo de reservada tampoco se le regala a quien
+  no la ve.
 
 El selector (``selectors.stock``) lee sin decidir; la decisión vive acá y el template solo imprime.
 """
 
 from django.core.paginator import Page, Paginator
 
+from core import rbac
 from programas.selectors import stock as selectores
 from programas.selectors.kits import fecha_hora
 from programas.services.dispositivos import (
@@ -23,7 +27,7 @@ from programas.services.dispositivos import (
     CAP_STOCK_INGRESAR,
     CAP_STOCK_VER,
     pares_en_alcance,
-    puede_en_programa_dispositivos,
+    programa_dispositivos,
 )
 
 OTRA_INSTITUCION = selectores.OTRA_INSTITUCION
@@ -39,7 +43,8 @@ def ve_entregas_de_insumos(user):
 
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    return any(puede_en_programa_dispositivos(user, capacidad) for capacidad in CAPACIDADES_DE_STOCK)
+    programa = programa_dispositivos(user)
+    return programa is not None and rbac.puede_alguna(user, CAPACIDADES_DE_STOCK, programa=programa)
 
 
 def _linea(linea):
@@ -62,7 +67,7 @@ def entregas_del_legajo(user, ciudadano, numero_de_pagina=None):
     operaciones = list(pagina.object_list)
     if not operaciones:
         return Page([], pagina.number, paginador)
-    lineas = selectores.lineas_de_entregas([operacion["id"] for operacion in operaciones])
+    lineas = selectores.lineas_por_operacion([operacion["id"] for operacion in operaciones])
     en_alcance = set(
         pares_en_alcance(user, CAP_STOCK_VER)
         .filter(
@@ -74,20 +79,20 @@ def entregas_del_legajo(user, ciudadano, numero_de_pagina=None):
     filas = []
     for operacion in operaciones:
         visible = (operacion["dispositivo_id"], operacion["edificio_id"]) in en_alcance
-        reservada = visible and bool(operacion["dispositivo__tipo__ubicacion_reservada"])
-        if reservada:
+        # Reservada: el tipo de quien entregó, o el edificio (Cambio 526: lo ocupa alguna institución reservada).
+        reservada = operacion["dispositivo__tipo__ubicacion_reservada"] or operacion["edificio_reservado"]
+        if not visible:
+            lugar, observacion = OTRA_INSTITUCION, ""
+        elif reservada:
             lugar, observacion = UBICACION_RESERVADA, ""
-        elif visible:
+        else:
             lugar = f"{operacion['dispositivo__nombre']} · {operacion['edificio__nombre']}"
             observacion = operacion["observacion"]
-        else:
-            lugar, observacion = OTRA_INSTITUCION, ""
         filas.append(
             {
                 "fecha": fecha_hora(operacion["creado_en"]),
                 "lugar": lugar,
                 "observacion": observacion,
-                "reservada": reservada,
                 "lineas": [_linea(linea) for linea in lineas[operacion["id"]]],
             }
         )

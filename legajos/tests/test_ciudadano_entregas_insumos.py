@@ -14,7 +14,9 @@ Mutaciones verificadas (romper la regla pone rojo el test que se nombra; ver el 
   ``test_entrega_en_otra_institucion_figura_sin_lugar_ni_observacion``;
 * sacar el ``reservada`` (mostrar el nombre aunque haya alcance) →
   ``test_ubicacion_reservada_dentro_del_alcance_no_se_nombra`` y
-  ``test_la_ubicacion_reservada_no_deja_ni_su_observacion``.
+  ``test_la_ubicacion_reservada_no_deja_ni_su_observacion``;
+* sacar el ``Exists`` del edificio reservado (``edificio_reservado`` en ``selectors.stock.entregas_de_persona``) →
+  ``test_institucion_comun_en_edificio_compartido_con_una_reservada_no_nombra_el_edificio``.
 """
 
 from django.contrib.auth.models import User
@@ -53,9 +55,7 @@ class BaseLegajoEntregas(BaseEntrega):
             "guardia_b", ("stock.ver", "stock.entregar", "ciudadano.ver"), dispositivo=self.disp_b
         )
         self._sembrar(self.colchon, 50, edificio=self.edificio_b, dispositivo=self.disp_b)
-        return self._entregar(
-            guardia_b, dispositivo=self.disp_b, edificio=self.edificio_b, observacion=observacion
-        )
+        return self._entregar(guardia_b, dispositivo=self.disp_b, edificio=self.edificio_b, observacion=observacion)
 
     def _reservada(self):
         """Una institución de tipo con la ubicación reservada, con su edificio, su guardia y un lector de su Equipo."""
@@ -73,9 +73,7 @@ class BaseLegajoEntregas(BaseEntrega):
         edificio = Edificio.objects.create(codigo="ED-R1", nombre="Casa Escondida")
         edificio.dispositivos.add(reservada)
         self._sembrar(self.colchon, 20, edificio=edificio, dispositivo=reservada)
-        guardia = self._usuario_con(
-            "guardia_r", ("stock.ver", "stock.entregar", "ciudadano.ver"), dispositivo=reservada
-        )
+        guardia = self._usuario_con("guardia_r", ("stock.ver", "stock.entregar", "ciudadano.ver"), dispositivo=reservada)
         return reservada, edificio, guardia
 
 
@@ -108,7 +106,8 @@ class AlcanceDeLasEntregasTests(BaseLegajoEntregas):
 
         filas = self._html(self.lector).context["entregas_insumos"].object_list
 
-        self.assertEqual(sorted(fila["lugar"] for fila in filas), sorted([OTRA, f"{self.disp.nombre} · {self.edificio.nombre}"]))
+        propio = f"{self.disp.nombre} · {self.edificio.nombre}"
+        self.assertEqual(sorted(fila["lugar"] for fila in filas), sorted([OTRA, propio]))
 
     def test_alcance_por_edificio_no_nombra_el_otro_edificio_de_la_misma_institucion(self):
         self._sembrar(self.colchon, 5, edificio=self.otro_edificio)
@@ -178,6 +177,20 @@ class UbicacionReservadaTests(BaseLegajoEntregas):
         self.assertEqual([fila["lugar"] for fila in filas], [OTRA])
         self.assertNotContains(respuesta, RESERVADA)
         self.assertNotContains(respuesta, reservada.nombre)
+
+    def test_institucion_comun_en_edificio_compartido_con_una_reservada_no_nombra_el_edificio(self):
+        # Cambio 526: la reserva es del edificio. Una institución común que lo comparte con una reservada no lo nombra.
+        reservada, _edificio, _guardia = self._reservada()
+        self.edificio.dispositivos.add(reservada)
+        self._entregar(observacion="Se entregó en el edificio compartido")
+
+        respuesta = self._html(self.lector)  # su Equipo es la institución común: tiene alcance sobre el par
+
+        filas = respuesta.context["entregas_insumos"].object_list
+        self.assertEqual([fila["lugar"] for fila in filas], [RESERVADA])
+        self.assertEqual([fila["observacion"] for fila in filas], [""])
+        for dato in (self.disp.nombre, self.edificio.nombre, "edificio compartido"):
+            self.assertNotContains(respuesta, dato)
 
 
 class QuienVeLaSolapaTests(BaseLegajoEntregas):
