@@ -52,6 +52,9 @@ from programas.services.emergencia_cierre_mesa import MOTIVO_LARGO, MOTIVO_OBLIG
 
 #: Tope de plazas que acepta el panel «Derivar»: el del campo `plazas_pedidas` (smallint).
 PLAZAS_MAXIMAS = 32767
+AYUDA_UNIDAD_CORREGIBLE = (
+    "Se puede corregir porque lo cargado no es una unidad. Escribí cómo se cuenta: bidón, pack, unidad."
+)
 
 
 def _minutos(minimo):
@@ -205,11 +208,7 @@ class InsumoForm(forms.ModelForm):
             self.fields["nombre"].disabled = True
             self.fields["unidad"].disabled = not self.unidad_corregible
         if self.unidad_corregible:
-            self.fields[
-                "unidad"
-            ].help_text = (
-                "Se puede corregir porque lo cargado no es una unidad. Escribí cómo se cuenta: bidón, pack, unidad."
-            )
+            self.fields["unidad"].help_text = AYUDA_UNIDAD_CORREGIBLE
 
     def campos_de_identidad(self):
         return [self["nombre"], self["unidad"]]
