@@ -1084,10 +1084,8 @@ class DniValidoTests(TestCase):
         from programas.forms import BusquedaCiudadanoDNIForm
         from users.forms import UserCreationForm
 
-        con_puntos = "12.345.678"
-
         def _limpio(clase, extra=None):
-            form = clase(data={"dni": con_puntos, **(extra or {})})
+            form = clase(data={"dni": self.separado, **(extra or {})})
             form.is_valid()
             return form.cleaned_data.get("dni")
 
@@ -1108,9 +1106,48 @@ class DniValidoTests(TestCase):
                 },
             ),
         }
+        # Puntos, espacios y guiones son separadores válidos (#1441).
+        for self.separado in ("12.345.678", "12 345 678", "12-345-678"):
+            for nombre, puerta in puertas.items():
+                with self.subTest(puerta=nombre, dni=self.separado):
+                    self.assertEqual(puerta(), "12345678")
+
+    #: Lo que escribe una persona con una letra: `normalizar_dni` los dejaría en 7 u 8 dígitos válidos.
+    CASOS_CON_LETRAS = ["9000141A", "3O111222", "1234S678", "abc"]
+
+    def test_las_puertas_de_personas_rechazan_el_dni_con_letras(self):
+        """#1441: una letra no se borra en silencio; el DNI tipeado se rechaza.
+
+        Solo las puertas donde **escribe una persona**. El padrón y `extract_dni_from_cuit`
+        siguen laxos a propósito: ahí el dato viene de un archivo.
+        """
+        from core.dni import dni_ingresado_valido
+        from legajos.forms.ciudadanos import CiudadanoManualForm, ConsultaRenaperForm
+        from portal.forms.ciudadano import RegistroStep1Form
+        from portal.forms.inscripcion import InscripcionPaso1Form
+        from programas.forms import BusquedaCiudadanoDNIForm
+
+        def _form(clase, dni):
+            form = clase(data={"dni": dni})
+            form.is_valid()
+            return "dni" not in form.errors
+
+        puertas = {
+            "core.dni.dni_ingresado_valido": dni_ingresado_valido,
+            "InscripcionPaso1Form": lambda dni: _form(InscripcionPaso1Form, dni),
+            "RegistroStep1Form": lambda dni: _form(RegistroStep1Form, dni),
+            "BusquedaCiudadanoDNIForm": lambda dni: _form(BusquedaCiudadanoDNIForm, dni),
+            "ConsultaRenaperForm": lambda dni: _form(ConsultaRenaperForm, dni),
+            "CiudadanoManualForm": lambda dni: _form(CiudadanoManualForm, dni),
+            "FormularioSerializer.apoderado_dni": _apoderado_dni_aceptado,
+            "UserCreationForm (ABM de usuarios)": _dni_de_usuario_aceptado,
+        }
         for nombre, puerta in puertas.items():
-            with self.subTest(puerta=nombre):
-                self.assertEqual(puerta(), "12345678")
+            for dni in self.CASOS_CON_LETRAS:
+                with self.subTest(puerta=nombre, dni=dni):
+                    self.assertFalse(puerta(dni))
+            with self.subTest(puerta=nombre, dni="con separadores"):
+                self.assertTrue(puerta("12 345 678"))
 
     def test_el_padron_descarta_la_fila_con_la_misma_regla(self):
         """La puerta que **no** avisa: la fila entra a `rechazadas` y nadie la ve."""

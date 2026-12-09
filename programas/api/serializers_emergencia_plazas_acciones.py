@@ -6,7 +6,7 @@ Solo la forma del envío: las reglas de fondo (plaza libre, alcance, vigencia) s
 
 from rest_framework import serializers
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import MENSAJE_DNI_INVALIDO, dni_ingresado_valido, normalizar_dni
 
 
 class ReservarPlazaEnvioSerializer(serializers.Serializer):
@@ -29,9 +29,9 @@ class ReservarPlazaEnvioSerializer(serializers.Serializer):
         return valor
 
     def validate_dni(self, valor):
-        dni = normalizar_dni(valor)
-        if not dni_valido(dni):
+        if not dni_ingresado_valido(valor):
             raise serializers.ValidationError(MENSAJE_DNI_INVALIDO)
+        dni = normalizar_dni(valor)
         return dni
 
 

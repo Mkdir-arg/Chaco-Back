@@ -366,9 +366,11 @@ class LlegadasTests(BaseLlegadas):
         self.assertContains(respuesta, "Responsable</td>")
 
     def test_un_dni_mal_escrito_vuelve_con_el_error_en_el_campo(self):
-        respuesta = self.client.get(self._url("llegadas"), {"dni": "abc"})
-        self.assertEqual(respuesta.status_code, 200)
-        self.assertContains(respuesta, "DNI válido")
+        for dni in ("abc", "3011122A"):
+            with self.subTest(dni=dni):
+                respuesta = self.client.get(self._url("llegadas"), {"dni": dni})
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertContains(respuesta, "Ingresá un DNI de 7 u 8 números")
 
     def test_una_persona_alojada_en_otro_dispositivo_se_informa_sin_decir_donde(self):
         self._ocupar(self.escuela, 1)

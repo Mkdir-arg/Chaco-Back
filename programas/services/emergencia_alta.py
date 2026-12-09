@@ -28,7 +28,7 @@ from django.utils import timezone
 
 from core.archivos import anotar_archivo_escrito, archivos_atomicos
 from core.db import q_uuid_en_texto
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import MENSAJE_DNI_INVALIDO, dni_bien_escrito, dni_valido, normalizar_dni
 from core.models import Localidad
 from core.selectors.geografia import localidades_operativas
 from core.validators import validar_foto
@@ -300,7 +300,9 @@ def _validar_formulario1(datos):
         limpio["traslado_otro"] = ""
 
     limpio["dni"] = normalizar_dni(datos.get("dni"))
-    if not limpio["dni"]:
+    # Solo el formato: el largo lo decide `_responsable`. Se mira el valor crudo, porque en el
+    # normalizado la letra ya se borró (#1441).
+    if not limpio["dni"] or not dni_bien_escrito(datos.get("dni")):
         errores["dni"] = MENSAJE_DNI_INVALIDO
 
     for campo in (*GrupoFamiliar.CANTIDADES, "dependientes", "mayores_dependientes", "lactantes"):

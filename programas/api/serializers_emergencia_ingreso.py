@@ -7,7 +7,7 @@ legajo) son de ``programas.services.ingreso`` y ``programas.services.estadias``.
 from django.utils import timezone
 from rest_framework import serializers
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import MENSAJE_DNI_INVALIDO, dni_ingresado_valido, normalizar_dni
 from legajos.models import Ciudadano
 
 
@@ -26,9 +26,9 @@ class PersonaNuevaEnvioSerializer(serializers.Serializer):
     fecha_nacimiento = serializers.DateField(required=False, allow_null=True, default=None)
 
     def validate_dni(self, valor):
-        dni = normalizar_dni(valor)
-        if not dni_valido(dni):
+        if not dni_ingresado_valido(valor):
             raise serializers.ValidationError(MENSAJE_DNI_INVALIDO)
+        dni = normalizar_dni(valor)
         return dni
 
     def validate_sexo(self, valor):

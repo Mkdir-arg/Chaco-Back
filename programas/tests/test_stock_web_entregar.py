@@ -218,6 +218,10 @@ class ElGetNoEscribeTests(BaseWebEntregar):
         respuesta = self.client.get(self._url(), {"dni": "abc"})
         self.assertNotContains(respuesta, "Registrar entrega")
         self.assertTrue(respuesta.context["persona_form"].errors["dni"])
+        # #1441: con una letra de por medio no se busca a otra persona.
+        respuesta = self.client.get(self._url(), {"dni": "9000141A"})
+        self.assertNotContains(respuesta, "Registrar entrega")
+        self.assertTrue(respuesta.context["persona_form"].errors["dni"])
         with patch(self.CONSULTA_RENAPER, return_value=self.RENAPER_FALLECIDA):
             respuesta = self.client.get(self._url(), {"dni": "27555666", "sexo": "F"})
         self.assertIn("fallecida", respuesta.context["persona_form"].errors["dni"][0])

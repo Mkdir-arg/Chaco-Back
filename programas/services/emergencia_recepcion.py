@@ -12,7 +12,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
 from django.utils import timezone
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import MENSAJE_DNI_INVALIDO, dni_ingresado_valido, normalizar_dni
 from programas.models import (
     CasoEmergencia,
     Derivacion,
@@ -168,9 +168,9 @@ def buscar_por_dni(*, dispositivo, dni, usuario):
     puede_avisar = puede_avisar_a_la_mesa(usuario, dispositivo)
     if not puede_avisar:
         raise PermissionDenied(SIN_ALCANCE)
-    dni = normalizar_dni(dni)
-    if not dni_valido(dni):
+    if not dni_ingresado_valido(dni):
         raise ValidationError({"dni": MENSAJE_DNI_INVALIDO})
+    dni = normalizar_dni(dni)
 
     libres = len(camas_libres(dispositivo, usuario=usuario))
     ciudadano = buscar_ciudadano_por_dni(dni)

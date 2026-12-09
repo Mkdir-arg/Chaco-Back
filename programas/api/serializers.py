@@ -6,7 +6,7 @@ from django.utils.dateparse import parse_date
 from rest_framework import serializers
 from rest_framework.settings import api_settings
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido
+from core.dni import MENSAJE_DNI_INVALIDO, dni_bien_escrito, dni_ingresado_valido
 from core.utils_fechas import fecha_local
 from core.validators import (
     ADJUNTO_EXTENSIONES,
@@ -273,10 +273,9 @@ class FormularioSerializer(serializers.ModelSerializer):
         # cruzar con el padrón, ni consultar en SIIS, ni unir a un legajo—.
         # El resto de lo que venga mal se acepta y se observa (`services.campo`).
         if isinstance(datos, dict) and datos.get("dni") is not None:
-            dni = normalizar_dni(datos.get("dni"))
-            if not dni_valido(dni):
+            if not dni_ingresado_valido(datos.get("dni")):
                 raise rechazo_legible({"datos_identificacion": {"dni": MENSAJE_DNI_INVALIDO}}, MENSAJE_DNI_INVALIDO)
-            datos["dni"] = dni
+            datos["dni"] = normalizar_dni(datos.get("dni"))
         # G1-06: la fecha llega como la tipeó el territorial. `parse_date`
         # devuelve None para `15/03/2010` y traga el ValueError de `2000-02-30`,
         # así que el texto crudo seguía viaje hasta el ORM y el alta del legajo
@@ -341,10 +340,9 @@ class FormularioSerializer(serializers.ModelSerializer):
                 {columna: "Este dato es obligatorio según la condición del grupo Apoderado." for columna in faltantes}
             )
         if "apoderado_dni" in apoderado_visible and attrs.get("apoderado_dni"):
-            dni_apoderado = normalizar_dni(attrs["apoderado_dni"])
-            if not dni_valido(dni_apoderado):
+            if not dni_ingresado_valido(attrs["apoderado_dni"]):
                 raise serializers.ValidationError({"apoderado_dni": MENSAJE_DNI_INVALIDO})
-            attrs["apoderado_dni"] = dni_apoderado
+            attrs["apoderado_dni"] = normalizar_dni(attrs["apoderado_dni"])
         if (
             "apoderado_genero" in apoderado_visible
             and attrs.get("apoderado_genero")
@@ -386,7 +384,7 @@ class ConsultaPersonaSerializer(serializers.Serializer):
 
     SEXOS = (("F", "Femenino"), ("M", "Masculino"))
 
-    dni = serializers.CharField(help_text="DNI; se queda solo con los dígitos.")
+    dni = serializers.CharField(help_text="DNI: solo números; admite puntos, guiones o espacios. Con letras, 400.")
     sexo = serializers.ChoiceField(choices=SEXOS)
     relevamiento = serializers.IntegerField(
         required=False,
@@ -395,7 +393,12 @@ class ConsultaPersonaSerializer(serializers.Serializer):
 
     def to_internal_value(self, data):
         crudo = data.dict() if hasattr(data, "dict") else dict(data)
-        crudo["dni"] = normalizar_dni(crudo.get("dni"))
+        # Solo el formato (#1441): con letras es el 400 de siempre. Con el valor crudo: la letra
+        # ya no está en el normalizado. El largo sigue decidiéndose río abajo, como antes.
+        if crudo.get("dni") not in (None, "") and not dni_bien_escrito(crudo.get("dni")):
+            crudo["dni"] = ""
+        else:
+            crudo["dni"] = normalizar_dni(crudo.get("dni"))
         crudo["sexo"] = str(crudo.get("sexo") or "").strip().upper()
         # La app vieja no manda el relevamiento, y manda `""` o `null` cuando
         # todavía no eligió uno: eso siempre significó "todos los vigentes".

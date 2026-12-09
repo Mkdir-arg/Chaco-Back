@@ -2,7 +2,7 @@
 
 from django import forms
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import MENSAJE_DNI_INVALIDO, dni_ingresado_valido, normalizar_dni, validar_dni_ingresado
 
 # La traducción campo → field vive en `programas.forms_dinamicos` desde que la usa también
 # el formulario de un tipo de dispositivo (P17). Se re-exporta: la importan los tests.
@@ -28,9 +28,7 @@ class InscripcionPaso1Form(forms.Form):
     dni = forms.CharField(
         label="Número de documento",
         max_length=12,
-        widget=forms.TextInput(
-            attrs={"class": INPUT_CLASS, "inputmode": "numeric", "placeholder": "Sin puntos, ej. 30123456"}
-        ),
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "inputmode": "numeric", "placeholder": "Ej. 30.123.456"}),
     )
     sexo = forms.ChoiceField(
         label="Sexo (como figura en tu DNI)",
@@ -49,9 +47,7 @@ class InscripcionPaso1Form(forms.Form):
 
     def clean_dni(self):
         # RED-48: la regla de largo es la de `padron.dni_valido`, no una copia.
-        dni = normalizar_dni(self.cleaned_data["dni"])
-        if not dni_valido(dni):
-            raise forms.ValidationError(MENSAJE_DNI_INVALIDO)
+        dni = validar_dni_ingresado(self.cleaned_data["dni"])
         return dni
 
     def clean_sexo(self):
@@ -258,11 +254,12 @@ class InscripcionPaso2Form(forms.Form):
                 continue
             valor = cleaned.get(clave)
             if (item.get("vinculo") or "") == "dni" and valor:
-                valor = normalizar_dni(valor)
-                cleaned[clave] = valor
-                if not dni_valido(valor):
+                if not dni_ingresado_valido(valor):
+                    cleaned[clave] = normalizar_dni(valor)
                     self.add_error(clave, MENSAJE_DNI_INVALIDO)
                     continue
+                valor = normalizar_dni(valor)
+                cleaned[clave] = valor
             if self.obligatorios.get(clave) and valor in (None, "", []) and clave not in self.errors:
                 self.add_error(clave, "Este dato es obligatorio.")
         self._validar_localidades(cleaned, ocultos)

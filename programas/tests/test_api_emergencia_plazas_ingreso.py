@@ -441,7 +441,7 @@ class IngresoPersonaTopeTests(BaseIngresoApi):
 
     @mock.patch.object(ConsultaPersonasThrottle, "get_rate", return_value="1/hour")
     def test_lo_que_se_rechaza_no_gasta_la_cubeta(self, _rate):
-        for dni in ("", "abc", "123"):
+        for dni in ("", "abc", "123", "3011122A"):
             self.assertEqual(self._persona(dni).status_code, 400)
         self.assertEqual(
             self._persona("30111222", dispositivo=self._dispositivo("Otro club", camas=1)).status_code, 404

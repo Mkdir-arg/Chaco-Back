@@ -91,7 +91,9 @@ class CasoEmergenciaEnvioSerializer(serializers.Serializer):
     # Paso 1 · traslado y responsable
     traslado = texto(help_text=f"Obligatorio. Fuerza que traslada: {_TRASLADOS}.")
     traslado_otro = texto(help_text="Obligatorio si `traslado` es `OTRA`.")
-    dni = texto(help_text="Obligatorio. DNI del responsable; se queda solo con los dígitos.")
+    dni = texto(
+        help_text="Obligatorio. DNI del responsable; solo números; admite puntos, guiones o espacios. Con letras, 400."
+    )
     nombre = texto(
         help_text=(
             "Obligatorio si la persona no está en el legajo (alta mínima). Si está, se omite, coincide con el "

@@ -27,6 +27,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core import rbac
+from core.dni import MENSAJE_DNI_INVALIDO
 from legajos.forms import CiudadanoConfirmarForm, CiudadanoUpdateForm
 from legajos.models import Ciudadano
 from legajos.services import CiudadanosService
@@ -85,6 +86,26 @@ class DniNormalizadoTests(_BaseIdentidadTest):
 
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(Ciudadano.objects.get().dni, "12345678")
+
+    def test_un_dni_con_letras_no_crea_el_legajo_de_otra_persona(self):
+        """#1441: «3011122A» no se guarda como «3011122»."""
+        for dni in ("3011122A", "3O111222", "abc"):
+            with self.subTest(dni=dni):
+                resp = self.client.post(
+                    reverse("legajos:ciudadano_manual"), {"dni": dni, "nombre": "Ana", "apellido": "Perez"}
+                )
+
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(resp.context["form"].errors["dni"], [MENSAJE_DNI_INVALIDO])
+        self.assertEqual(Ciudadano.objects.count(), 0)
+
+    def test_la_consulta_a_renaper_rechaza_el_dni_con_letras(self):
+        with patch("legajos.views.ciudadanos.CiudadanosService.consultar_renaper") as consultar:
+            resp = self.client.post(reverse("legajos:ciudadano_nuevo"), {"dni": "8765432A", "sexo": "F"})
+
+        self.assertEqual(resp.status_code, 200)
+        consultar.assert_not_called()
+        self.assertIn("dni", resp.context["form"].errors)
 
     def test_el_alta_con_renaper_ve_al_gemelo_cargado_con_separadores(self):
         """El `exists()` pelado no encontraba al `87.654.321` ya cargado."""
@@ -342,6 +363,26 @@ class DniLegacyEnLaEdicionTests(_BaseIdentidadTest):
         self.assertIn("dni", resp.context["form"].errors)
         self.ciudadano.refresh_from_db()
         self.assertEqual(self.ciudadano.dni, "123456")
+
+    def test_un_dni_con_letras_no_se_tolera_aunque_el_guardado_sea_raro(self):
+        """#1441: la tolerancia es solo para lo que no cambia; cambiarlo por uno con letras se rechaza."""
+        self.user.groups.add(_rol("Config legacy 3 (test)", ("config.administrar",)))
+
+        resp = self._editar(dni="1234S6")
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("dni", resp.context["form"].errors)
+        self.ciudadano.refresh_from_db()
+        self.assertEqual(self.ciudadano.dni, "123456")
+
+    def test_el_mismo_dni_raro_con_separadores_se_tolera(self):
+        self.user.groups.add(_rol("Config legacy 4 (test)", ("config.administrar",)))
+
+        resp = self._editar(dni="123.456", telefono="3624111111")
+
+        self.assertEqual(resp.status_code, 302)
+        self.ciudadano.refresh_from_db()
+        self.assertEqual((self.ciudadano.dni, self.ciudadano.telefono), ("123456", "3624111111"))
 
     def test_un_alta_con_un_dni_invalido_sigue_rechazada(self):
         """La laxitud es solo para lo que **ya** estaba guardado."""

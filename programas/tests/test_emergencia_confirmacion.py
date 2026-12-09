@@ -14,6 +14,7 @@ from unittest import mock
 
 from django.core.exceptions import PermissionDenied, ValidationError
 
+from core.dni import MENSAJE_DNI_INVALIDO
 from core.tests.candados import orden_de_candados
 from legajos.models import Ciudadano
 from legajos.models.contactos import TipoVinculo, VinculoFamiliar
@@ -152,6 +153,16 @@ class ConfirmarIntegranteTests(BaseAlojar):
             self._confirmar(caso, 2, "")
         self.assertEqual(error.exception.message_dict["dni"], [servicio.SIN_NUMERO_DE_DOCUMENTO])
         self.assertFalse(Estadia.objects.exists())
+
+    def test_un_dni_con_letras_no_confirma_a_otra_persona(self):
+        """#1441: la ficha trae «3011122A»; `normalizar_ficha` la borraría y confirmaría a «3011122»."""
+        caso, _derivacion = self._aceptado()
+        for dni in ("3011122A", "3O111222"):
+            with self.subTest(dni=dni), self.assertRaises(ValidationError) as error:
+                self._confirmar(caso, 2, dni)
+            self.assertEqual(error.exception.message_dict["dni"], [MENSAJE_DNI_INVALIDO])
+        self.assertFalse(Estadia.objects.exists())
+        self.assertFalse(Ciudadano.objects.filter(dni="3011122").exists())
 
     def test_perdio_el_documento_pero_sabe_el_numero_queda_marcado_solo_en_el_alta(self):
         """Hallazgo H5: ``dni_fisico = NO_TIENE`` en quien se da de alta acá; al legajo previo no se le toca."""

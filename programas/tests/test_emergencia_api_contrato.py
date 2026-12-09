@@ -497,6 +497,23 @@ class ConsultaDePersonaTests(_ConsultaDePersonaBase):
                 self.assertEqual(respuesta.status_code, 400)
                 self.assertEqual(respuesta.json(), {"success": False, "error": "DNI y sexo (F o M) son requeridos."})
 
+    def test_un_dni_con_letras_es_el_400_de_siempre(self):
+        """#1441: mismo status y mismo cuerpo que un DNI vacío; solo cambia que ahora no se borran las letras."""
+        esperado = self._como(self.agente).post(URL_CONSULTAR, {"dni": "", "sexo": "F"}, format="json")
+        for dni in ("3011122A", "3O111222"):
+            with self.subTest(dni=dni):
+                respuesta = self._consultar(self.agente, dni=dni)
+
+                self.assertEqual(respuesta.status_code, 400)
+                self.assertEqual(respuesta.json(), esperado.json())
+        self.gran_base.assert_not_called()
+
+    def test_un_dni_con_separadores_se_sigue_aceptando(self):
+        self._legajo()
+        for dni in ("30.111.222", "30 111 222", "30-111-222"):
+            with self.subTest(dni=dni):
+                self.assertEqual(self._consultar(self.agente, dni=dni).status_code, 200)
+
     def test_un_sexo_presente_e_invalido_es_400(self):
         for sexo in ("X", "Z", "mujer"):
             with self.subTest(sexo=sexo):

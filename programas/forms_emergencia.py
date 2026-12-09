@@ -18,7 +18,7 @@ from django import forms
 from django.contrib.auth.models import User
 
 from core.coordenadas import VALIDADORES_LATITUD, VALIDADORES_LONGITUD, exigir_par
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import validar_dni_ingresado
 from core.forms_sugerencias import attrs_sugerencias
 from core.selectors.geografia import localidades_operativas
 from core.validators import validar_foto
@@ -467,9 +467,7 @@ class NuevoCasoMesaForm(ErroresDelServicioMixin, forms.Form):
         return otro
 
     def clean_dni(self):
-        dni = normalizar_dni(self.cleaned_data.get("dni"))
-        if not dni_valido(dni):
-            raise forms.ValidationError(MENSAJE_DNI_INVALIDO)
+        dni = validar_dni_ingresado(self.cleaned_data.get("dni"))
         return dni
 
     def clean(self):

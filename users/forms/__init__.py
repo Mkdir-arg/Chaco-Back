@@ -5,7 +5,7 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.utils.text import slugify
 
 from core import rbac
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import MENSAJE_DNI_INVALIDO, normalizar_dni, validar_dni_ingresado
 from users.services.correo import MENSAJE_CAMPO_SIN_CORREO
 
 
@@ -163,10 +163,15 @@ def _validar_dni_perfil_usuario(form):
     """
     from users.models import Profile
 
-    dni = normalizar_dni(form.cleaned_data.get("dni")) or None
+    crudo = form.cleaned_data.get("dni")
+    dni = normalizar_dni(crudo) or None
     anterior = _dni_guardado_del_perfil(form.instance)
-    if dni and not dni_valido(dni) and dni != anterior:
-        form.add_error("dni", MENSAJE_DNI_INVALIDO)
+    # Opcional: sin nada escrito no se juzga. «abc» ya no se guarda como «sin DNI» en silencio (#1441).
+    if str(crudo or "").strip():
+        try:
+            validar_dni_ingresado(crudo, anterior=anterior)
+        except ValidationError:
+            form.add_error("dni", MENSAJE_DNI_INVALIDO)
     duplicado = Profile.objects.filter(dni=dni) if dni else Profile.objects.none()
     if form.instance and form.instance.pk:
         duplicado = duplicado.exclude(user=form.instance)

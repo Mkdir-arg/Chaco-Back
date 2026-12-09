@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 
 from core.coordenadas import VALIDADORES_LATITUD, VALIDADORES_LONGITUD, exigir_par
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import validar_dni_ingresado
 from core.forms_sugerencias import attrs_sugerencias
 from core.widgets import SwitchInput
 from programas.forms import INPUT_CLASS, _opciones_de_localidad
@@ -258,9 +258,7 @@ class ReservarPlazaForm(forms.Form):
         self.fields["dni"].widget.attrs.update(attrs_sugerencias(url_sugerencias))
 
     def clean_dni(self):
-        dni = normalizar_dni(self.cleaned_data.get("dni"))
-        if not dni_valido(dni):
-            raise forms.ValidationError(MENSAJE_DNI_INVALIDO)
+        dni = validar_dni_ingresado(self.cleaned_data.get("dni"))
         self.ciudadano = buscar_ciudadano_por_dni(dni)
         if self.ciudadano is None:
             raise forms.ValidationError(MENSAJE_DNI_SIN_PERSONA)

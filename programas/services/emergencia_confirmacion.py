@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from core.dni import dni_valido, normalizar_dni
+from core.dni import MENSAJE_DNI_INVALIDO, dni_bien_escrito, dni_valido, normalizar_dni
 from core.edad import fecha_o_none
 from legajos.models import Ciudadano
 from legajos.models.contactos import TipoVinculo, VinculoFamiliar
@@ -525,6 +525,10 @@ def confirmar_integrante(*, caso, orden, usuario, ficha, plaza, uuid_cliente=Non
             f"La persona {orden} ya fue confirmada. Recargá la lista.", estado_actual=caso.estado, caso=caso
         )
 
+    # El formato se mira sobre el DNI crudo: `normalizar_ficha` borra las letras (#1441).
+    crudo = (ficha.get(SECCION_DATOS) or {}).get("dni") if isinstance(ficha, dict) else None
+    if crudo not in (None, "") and not dni_bien_escrito(crudo):
+        raise ValidationError({"dni": MENSAJE_DNI_INVALIDO})
     ficha = normalizar_ficha(ficha)
     _normalizar_telefono(ficha)
     dni = ficha[SECCION_DATOS].get("dni")

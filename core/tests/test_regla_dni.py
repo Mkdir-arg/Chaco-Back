@@ -19,7 +19,8 @@ Qué marca, en el código productivo de las apps, de `config/` y de `scripts/`:
    del ORM. Es la otra forma de escribir la misma regla, y no tener que mirarla sería
    dejar la puerta de al lado abierta.
 
-La salida es usar `core.dni.dni_valido`; si de verdad hace falta otra cosa, se deja
+La salida es usar `core.dni.dni_valido` (y `dni_ingresado_valido` en las entradas de personas);
+si de verdad hace falta otra cosa, se deja
 `# regla-dni: ok` en la línea con el motivo al lado.
 """
 
@@ -200,7 +201,7 @@ class UnaSolaReglaDeDniTests(SimpleTestCase):
             [],
             "regla de DNI escrita a mano:\n  "
             + "\n  ".join(hallazgos)
-            + "\nUsar `core.dni.dni_valido` (RED-48). Si el caso es realmente distinto, "
+            + "\nUsar `core.dni.dni_valido` (RED-48) y, en lo que escribe una persona, `core.dni.dni_ingresado_valido` (#1441). Si el caso es realmente distinto, "
             f"dejar `# {PRAGMA}` en la línea con el motivo.",
         )
 

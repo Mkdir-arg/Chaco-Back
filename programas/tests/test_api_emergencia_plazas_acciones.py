@@ -172,6 +172,12 @@ class AccionesDeCamaTests(BaseApiEmergencia):
         self.assertEqual(respuesta.status_code, 400)
         self.assertIn("dni", respuesta.json())
 
+    def test_dni_con_letras_es_400(self):
+        """#1441: «3011122A» no reserva a quien tiene «3011122»."""
+        respuesta = self._reservar(dni="3011122A")
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("dni", respuesta.json())
+
     def test_el_dni_con_puntos_encuentra_a_la_persona(self):
         self.assertEqual(self._reservar(dni="30.111.222").status_code, 200)
 

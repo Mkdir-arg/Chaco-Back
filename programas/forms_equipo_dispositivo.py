@@ -5,7 +5,7 @@ Salen de `forms_dispositivos.py` para que ese archivo no pase de las 1.000 líne
 
 from django import forms
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import validar_dni_ingresado
 from core.forms_sugerencias import attrs_sugerencias
 from core.widgets import ChipsSelectMultiple, SwitchInput
 from programas.forms import INPUT_CLASS
@@ -190,7 +190,7 @@ class CrearPersonaEquipoForm(_CamposAlcanceEquipo):
 
     dni = forms.CharField(
         label="DNI",
-        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "inputmode": "numeric", "placeholder": "Sin puntos"}),
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "inputmode": "numeric", "placeholder": "Ej. 30.123.456"}),
     )
     first_name = forms.CharField(label="Nombre", max_length=150, widget=forms.TextInput(attrs={"class": INPUT_CLASS}))
     last_name = forms.CharField(label="Apellido", max_length=150, widget=forms.TextInput(attrs={"class": INPUT_CLASS}))
@@ -241,9 +241,7 @@ class CrearPersonaEquipoForm(_CamposAlcanceEquipo):
         self._armar_alcance(opciones, edificio_fijo)
 
     def clean_dni(self):
-        dni = normalizar_dni(self.cleaned_data["dni"])
-        if not dni_valido(dni):
-            raise forms.ValidationError(MENSAJE_DNI_INVALIDO)
+        dni = validar_dni_ingresado(self.cleaned_data["dni"])
         return dni
 
 
