@@ -6,6 +6,7 @@
 4. Aparece en la solapa Estadías del edificio, en Personas alojadas de la institución y en la ficha de la estadía.
 5. El filtro «Origen: Emergencia» deja solo las de Emergencia.
 6. El costo de las listas no crece con la cantidad de estadías de Emergencia.
+7. Un integrante cuyo grupo no tiene caso (dato huérfano) no marca la estadía ni rompe la ficha.
 """
 
 import json
@@ -22,7 +23,8 @@ from django.utils import timezone
 from core import rbac
 from legajos.models import Ciudadano
 from programas.management.commands.seed_emergencia import asegurar_programa_emergencia
-from programas.models import CasoEmergencia, GrupoFamiliar, IntegranteGrupo, Plaza
+from programas.models import CasoEmergencia, Estadia, GrupoFamiliar, IntegranteGrupo, Plaza
+from programas.selectors.estadia_origen_emergencia import marcas_de_emergencia, q_estadias_de_emergencia
 from programas.tests.test_dispositivos_bitacora_pantalla import MARTES, _local
 from programas.tests.test_dispositivos_edificio_estadias import BaseEstadias
 from programas.tests.test_emergencia_base import _permiso
@@ -186,6 +188,40 @@ class MarcaEnLaFichaDeLaEstadiaTests(BaseMarca):
 
         self.assertNotContains(respuesta, "Caso 2026-")
         self.assertIsNone(respuesta.context["marca_emergencia"])
+
+
+class GrupoSinCasoTests(BaseMarca):
+    """Un integrante con estadía cuyo grupo no tiene caso (dato huérfano) no es «de Emergencia»: sin marca, sin 500."""
+
+    def setUp(self):
+        super().setUp()
+        responsable = Ciudadano.objects.create(dni="29999991", nombre="Huerfano", apellido="Sincaso")
+        grupo = GrupoFamiliar.objects.create(
+            responsable=responsable, traslado=GrupoFamiliar.Traslado.BOMBEROS, total_declarado=1
+        )
+        IntegranteGrupo.objects.create(grupo=grupo, orden=1, ciudadano=self.juan, estadia=self.estadia_juan)
+
+    def test_el_selector_no_marca_la_estadia_de_un_grupo_sin_caso(self):
+        ids = [self.estadia_ana.pk, self.estadia_juan.pk]
+
+        marcas = marcas_de_emergencia(ids, con_familia=True)
+
+        self.assertEqual(set(marcas), {self.estadia_ana.pk})
+
+    def test_el_filtro_de_origen_no_incluye_la_estadia_de_un_grupo_sin_caso(self):
+        pks = set(Estadia.objects.filter(q_estadias_de_emergencia()).values_list("pk", flat=True))
+
+        self.assertEqual(pks, {self.estadia_ana.pk})
+
+    def test_la_ficha_de_la_institucion_responde_200_sin_marca_en_esa_fila(self):
+        usuario = self._con_emergencia("operador-sin-caso", "emergencia.operar")  # el que enlaza al caso: el 500
+        self.client.force_login(usuario)
+        respuesta = self.client.get(reverse("dispositivos:detalle", args=[self.cis.pk]), {"tab": "estadias"})
+        filas = {e.ciudadano_id: e for e in respuesta.context["estadias"]}
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(filas[self.ana.pk].marca_emergencia["numero"], "2026-C-000014")
+        self.assertIsNone(filas[self.juan.pk].marca_emergencia)
 
 
 @tag("performance")
