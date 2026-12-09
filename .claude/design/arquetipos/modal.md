@@ -117,6 +117,13 @@ Al corregir (`input`/`change`) o reenviar, el handler limpia error y ARIA sin qu
   Los modales «Nuevo edificio» y «Editar edificio» de P4 (`legajo/detail.html`) suman, debajo de los datos del edificio y
   envuelto en `data-formulario-tipo-edificio`, el formulario «Crear edificio» del tipo con las mismas secciones planas
   (`_formulario_tipo_secciones.html`, prefijo `edificio-seccion`); con él el `<form>` lleva `enctype="multipart/form-data"`.
+  El aviso «Los datos son del inmueble…» va **antes** del formulario del tipo (junto a los campos del edificio): lo del formulario
+  es de esta institución. El modal «Vincular un edificio» suma, debajo de su aviso y en `<div class="contents" data-formulario-tipo-vincular
+  data-url>` (vacío al abrir), la sección del tipo que el navegador pide a `dispositivos:edificio_formulario` (GET, `?edificio=<id>`) al
+  elegir el edificio, igual que P3 con el cambio de tipo (script en línea de `legajo/detail.html`, sin archivo nuevo); su `<form>` lleva
+  siempre `enctype="multipart/form-data"`. Los scripts que necesita todo formulario del tipo en un modal (buscador, condiciones,
+  `NodoFormularioTipo`, firma) están en `legajo/_formulario_tipo_js.html`, que la página incluye UNA vez con egreso, edificio o vincular;
+  `_estadia_modales_js.html` lo incluye solo si la página no lo hizo (`scripts_del_tipo_cargados`).
   Observar y Rechazar (P4) no tienen Form de Django: su `textarea` a mano es el canon de «Confirmación con motivo».
 - Título dinámico Nuevo/Editar: `titulo_x_text` (expresión Alpine) en `_modal_header.html`.
 - Modal sin Alpine: `window.becasModal.bind(overlay, {onClose})` observa la clase `hidden` del

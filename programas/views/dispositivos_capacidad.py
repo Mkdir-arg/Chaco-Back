@@ -18,10 +18,11 @@ relee con la fila bloqueada.
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 
+from programas.forms_dinamicos import formulario_del_tipo_cambio
 from programas.forms_dispositivos import (
     AgregarPlazasForm,
     EdificioForm,
@@ -30,12 +31,17 @@ from programas.forms_dispositivos import (
     VincularEdificioForm,
     formulario_edificio_para,
 )
-from programas.mixins_dispositivos import DispositivoProgramaPermissionMixin
+from programas.mixins_dispositivos import DispositivoProgramaPermissionMixin, _entero
 from programas.models import Edificio, Plaza, Sector
 from programas.selectors.capacidad_dispositivo import edificios_vinculables
-from programas.services.dispositivos import dispositivos_en_alcance, q_edificios_en_alcance
+from programas.services.dispositivos import (
+    dispositivos_en_alcance,
+    puede_editar_legajo,
+    q_edificios_en_alcance,
+)
 from programas.services.edificios import (
     CAP_EDITAR,
+    admite_editar_edificio,
     crear_edificio,
     desvincular_edificio,
     editar_edificio,
@@ -295,12 +301,26 @@ class _AccionDeEdificioView(_AccionDeCapacidadView):
         return url_solapa_infraestructura(dispositivo.pk)
 
 
+#: Lo que dice la línea chica sobre el formulario «Crear edificio» dentro de «Vincular edificio».
+NOTA_FORMULARIO_VINCULAR = (
+    "Lo pide el tipo de la institución. Las respuestas son de esta institución; "
+    "los campos con * hacen falta para vincular el edificio."
+)
+
+#: El 400 de un alta, edición o vinculación cuyo formulario «Crear edificio» cambió con el modal abierto.
+MENSAJE_FORMULARIO_EDIFICIO_CAMBIO = (
+    "El formulario del edificio cambió mientras estaba abierto: recargá la página y completalo."
+)
+
+
 class _ConFormularioDeEdificioView(_AccionDeEdificioView):
-    """Alta y edición del edificio con el formulario «Crear edificio» del tipo de la institución (Cambio 625).
+    """Alta, edición y vinculación del edificio con el formulario «Crear edificio» del tipo de la institución
+    (Cambio 625).
 
     Los errores de los datos del edificio y los del formulario salen **juntos**, cada uno en su
     campo, y antes de escribir; el servicio vuelve a exigirlo (``formulario_edificio_*``). Sin
-    formulario vigente en el tipo no cambia nada.
+    formulario vigente en el tipo no cambia nada. Si el formulario vigente no es el que el modal
+    dibujó (se publicó o cambió con el modal abierto) se rechaza con el pedido de recargar.
     """
 
     #: El edificio cuyas respuestas se precargan: ninguno en el alta.
@@ -309,15 +329,22 @@ class _ConFormularioDeEdificioView(_AccionDeEdificioView):
     formulario = None
 
     def construir_form(self, request, dispositivo):
-        self.formulario = formulario_edificio_para(dispositivo, self.edificio, request.POST, request.FILES)
+        self.formulario = self.formulario_del_tipo(request, dispositivo)
         return self.formulario_de_datos(request)
 
+    def formulario_del_tipo(self, request, dispositivo):
+        return formulario_edificio_para(dispositivo, self.edificio, request.POST, request.FILES)
+
+    def comparar_formulario(self):
+        """Si hay que cotejar el formulario vigente con el que el modal dibujó."""
+        return True
+
     def errores_adicionales(self):
+        if self.comparar_formulario() and formulario_del_tipo_cambio(self.request.POST, self.formulario):
+            return {"__all__": [MENSAJE_FORMULARIO_EDIFICIO_CAMBIO]}
         if self.formulario is None:
             return {}
-        if self.formulario.is_valid() and self.formulario.faltantes():
-            self.formulario.marcar_faltantes()
-        return dict(self.formulario.errors)
+        return self.formulario.errores_completos()
 
     def formulario_de_datos(self, request):
         raise NotImplementedError
@@ -355,20 +382,69 @@ class EdificioEditarView(_ConFormularioDeEdificioView):
         return f"Edificio {resultado.nombre} actualizado."
 
 
-class EdificioVincularView(_AccionDeEdificioView):
-    """Predio compartido: declarar que esta institución ocupa un edificio que ya existe."""
+class EdificioVincularView(_ConFormularioDeEdificioView):
+    """Predio compartido: declarar que esta institución ocupa un edificio que ya existe.
 
-    def construir_form(self, request, dispositivo):
-        edificios = edificios_vinculables(request.user, dispositivo)
+    Si el tipo pide «Crear edificio», quien se suma lo responde acá (Cambio 625): la sección se pide
+    al servidor al elegir el edificio (``EdificioFormularioView``) y precarga lo que la institución ya
+    había respondido si vuelve a vincularse."""
+
+    vinculables = None
+
+    def formulario_del_tipo(self, request, dispositivo):
+        self.vinculables = edificios_vinculables(request.user, dispositivo)
         if request.POST.get("edificio"):
-            get_object_or_404(edificios, pk=_id_de_seleccion(request.POST["edificio"]))
-        return VincularEdificioForm(request.POST, edificios=edificios)
+            self.edificio = get_object_or_404(self.vinculables, pk=_id_de_seleccion(request.POST["edificio"]))
+            return super().formulario_del_tipo(request, dispositivo)
+        return None
+
+    def comparar_formulario(self):
+        # Sin edificio elegido el modal no pidió ninguna sección: el error es el del campo «Edificio».
+        return self.edificio is not None
+
+    def formulario_de_datos(self, request):
+        return VincularEdificioForm(request.POST, edificios=self.vinculables)
 
     def ejecutar(self, request, dispositivo, datos):
-        return vincular_edificio(edificio=datos["edificio"], dispositivo=dispositivo, usuario=request.user)
+        return vincular_edificio(
+            edificio=datos["edificio"], dispositivo=dispositivo, usuario=request.user, formulario=self.formulario
+        )
 
     def mensaje(self, resultado):
         return f"Edificio {resultado.nombre} vinculado a esta institución."
+
+
+class EdificioFormularioView(DispositivoProgramaPermissionMixin, View):
+    """La sección «Crear edificio» del tipo de la institución para el edificio elegido en «Vincular edificio»
+    (Cambio 625): ``?edificio=<id>``, con lo que la institución ya respondió sobre él si se desvinculó y vuelve.
+
+    Pide lo mismo que vincular (``dispositivo.editar`` sobre la institución, con alcance sobre su legajo, y un
+    edificio de ``edificios_vinculables``): la institución ajena, cerrada o inexistente y el edificio ajeno, ya
+    ocupado, inactivo o inexistente dan el mismo 404. Sin formulario vigente devuelve la sección vacía.
+    """
+
+    capacidad_requerida = CAP_EDITAR
+    http_method_names = ["get"]
+
+    def get(self, request, pk):
+        dispositivo = get_object_or_404(dispositivos_en_alcance(request.user, CAP_EDITAR).select_related("tipo"), pk=pk)
+        if not puede_editar_legajo(request.user, dispositivo, CAP_EDITAR) or not admite_editar_edificio(
+            dispositivo.estado
+        ):
+            raise Http404
+        pedido = _entero(request.GET.get("edificio", ""))
+        if pedido is None:
+            raise Http404
+        edificio = get_object_or_404(edificios_vinculables(request.user, dispositivo), pk=pedido)
+        return render(
+            request,
+            "programas/dispositivos/legajo/_formulario_tipo_secciones.html",
+            {
+                "formulario_tipo": formulario_edificio_para(dispositivo, edificio),
+                "secciones_prefijo": "edificio-seccion",
+                "formulario_nota": NOTA_FORMULARIO_VINCULAR,
+            },
+        )
 
 
 class EdificioDesvincularView(_AccionDeEdificioView):

@@ -48,6 +48,7 @@ from programas.services.inspecciones import (
     inspecciones_visibles,
     subconsulta_ultima_realizada,
 )
+from programas.services.respuestas_dispositivo import formularios_de_edificio
 
 #: Situaciones del filtro que solo ve el admin del programa. ``""`` es la de siempre: vigentes.
 SITUACION_VIGENTES = ""
@@ -294,8 +295,9 @@ def ficha_de_edificio(user, edificio, pagina=1):
     Costo fijo, sin importar instituciones, sectores, relevamientos ni fotos: la última con su alcance
     (1), instituciones y cuáles abre (2), si admite un relevamiento nuevo (1), sectores con plazas (1),
     COUNT y página del registro (2), fotos de la página (1), en cuáles de las instituciones candidatas
-    edita el usuario (1, solo si alguna se puede abrir y no está cerrada) y, solo si la página trae uno
-    en curso, quién puede ver su asignación (1).
+    edita el usuario (1, solo si alguna se puede abrir y no está cerrada), lo que respondieron en «Crear
+    edificio» esas instituciones (1, y sus archivos 1 más si hay respuestas; ninguna si no hay instituciones) y,
+    solo si la página trae uno en curso, quién puede ver su asignación (1).
     """
 
     hoy = timezone.localdate()
@@ -355,6 +357,8 @@ def ficha_de_edificio(user, edificio, pagina=1):
         "observaciones": (ultima.observaciones or "").strip() if ve_detalle else "",
         "sectores": sectores,
         "n_sectores": sum(len(grupo["sectores"]) for grupo in sectores),
+        # Cambio 625: «Crear edificio» de cada institución que el usuario alcanza (nunca lo de otra del predio).
+        "formularios": formularios_de_edificio(edificio, instituciones),
         "eventos": eventos,
         "relevamientos": relevamientos,
         "url_listado": reverse("dispositivos:edificios"),

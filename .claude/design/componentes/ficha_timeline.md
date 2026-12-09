@@ -42,6 +42,9 @@ P7 suma, bajo la ficha, las secciones «Formulario de ingreso» y «Formulario d
 con prefijo y contador por separado (`|add:` de texto con número da vacío). El modal «Registrar egreso» de P7
 y de la solapa Estadías de P4 suma, debajo de los campos fijos, la tarjeta del formulario de EGRESO del tipo
 (`legajo/_formulario_tipo.html`, ver la ficha del arquetipo Formulario).
+La ficha propia del edificio (`dispositivos/edificios/detail.html`, Cambio 625) suma la sección «Formularios del edificio» (solo
+si hay respuestas al alcance): un bloque por institución bajo su nombre (`h3`) con el mismo include `_formulario_respondido.html`;
+como hay varios por página, el `id` de cada uno sale armado del selector (`respondido.ancla`, con `ancla_n` vacío).
 
 Ese mismo selector prepara el `persona` del encabezado, y lo nombra **«Apellido, Nombre»**
 (`Ciudadano.apellido_nombre`): es el orden con el que la tabla desde la que se entró —la solapa

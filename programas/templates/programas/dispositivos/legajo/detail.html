@@ -1,7 +1,7 @@
 {% extends "includes/base.html" %}
 {% load static nodo_ui dispositivos %}
 {% block title %}Dispositivos · {{ dispositivo.nombre }}{% endblock %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-sugerencias.css' %}">{% if form_edificio and not edificio_reservado %}<link rel="stylesheet" href="{% static 'custom/css/nodo-ubicacion.css' %}">{% endif %}{% if formulario_egreso or formulario_edificio %}<link rel="stylesheet" href="{% static 'custom/css/nodo-buscador.css' %}">{% endif %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-sugerencias.css' %}">{% if form_edificio and not edificio_reservado %}<link rel="stylesheet" href="{% static 'custom/css/nodo-ubicacion.css' %}">{% endif %}{% if formulario_egreso or formulario_edificio or form_vincular %}<link rel="stylesheet" href="{% static 'custom/css/nodo-buscador.css' %}">{% endif %}{% endblock %}
 
 {% block main-content %}
 {% url 'dispositivos:detalle' dispositivo.pk as url_detalle %}
@@ -451,13 +451,13 @@
             {% include "components/_ubicacion_domicilio.html" with domicilio=form_edificio.calle latitud=form_edificio.latitud longitud=form_edificio.longitud localidad_id=form_edificio.localidad.id_for_label provincia_id=form_edificio.provincia.id_for_label domicilio_extra_id=form_edificio.numero.id_for_label domicilio_externo=True a_pedido=True %}
             {% endif %}
           </div>
+          {% include "components/_alerta.html" with tono="info" texto="Los datos son del inmueble, no del legajo: si el predio lo comparten varias instituciones, el cambio lo ven todas." %}
           {# Cambio 625: el formulario «Crear edificio» del tipo; la respuesta es de ESTA institución, aunque el predio sea compartido. #}
           {% if formulario_edificio %}
           <div data-formulario-tipo-edificio>
             {% include "programas/dispositivos/legajo/_formulario_tipo_secciones.html" with formulario_tipo=formulario_edificio secciones_prefijo="edificio-seccion" formulario_nota="Lo pide el tipo de la institución. Las respuestas son de esta institución; los campos con * hacen falta para guardar el edificio." %}
           </div>
           {% endif %}
-          {% include "components/_alerta.html" with tono="info" texto="Los datos son del inmueble, no del legajo: si el predio lo comparten varias instituciones, el cambio lo ven todas." %}
         </div>
         {% include "programas/becas/_modal_footer.html" with cancelar="modalEdificio=false" accion_texto="Guardar edificio" %}
       </form>
@@ -472,7 +472,7 @@
     <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-[560px] max-h-[90vh] flex flex-col overflow-hidden" @click.stop
          role="dialog" aria-modal="true" aria-labelledby="modal-vincular-titulo">
       {% include "programas/becas/_modal_header.html" with titulo="Vincular un edificio" titulo_id="modal-vincular-titulo" subtitulo="Predio compartido: el mismo inmueble aloja a más de una institución." icono="fa-link" cerrar="modalVincular=false" %}
-      <form method="post" action="{{ url_vincular }}" data-ajax class="flex flex-col flex-1 min-h-0">
+      <form method="post" action="{{ url_vincular }}" data-ajax enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0">
         {% csrf_token %}
         <div class="px-6 py-6 space-y-5 overflow-y-auto min-h-0">
           <div>
@@ -480,6 +480,8 @@
             {% include "components/_field.html" with field=form_vincular.edificio wrapper_class="" %}
           </div>
           {% include "components/_alerta.html" with tono="info" texto="A partir de acá el relevamiento edilicio es uno solo y lo ven las dos instituciones. Cada una mantiene su propio legajo, sus sectores y sus plazas." %}
+          {# Cambio 625: la sección «Crear edificio» del tipo se pide al servidor al elegir el edificio (precarga lo que esta institución ya respondió). Sin formulario vigente queda vacía. #}
+          <div class="contents" data-formulario-tipo-vincular data-url="{{ url_formulario_vincular }}"></div>
         </div>
         {% include "programas/becas/_modal_footer.html" with cancelar="modalVincular=false" accion_texto="Vincular edificio" %}
       </form>
@@ -496,14 +498,45 @@
 <script src="{% static 'custom/js/nodo-sugerencias.js' %}"></script>
 {% if form_edificio and not edificio_reservado %}{% include "components/_google_maps.html" %}
 <script src="{% static 'custom/js/nodo-ubicacion.js' %}"></script>{% endif %}
-{% include "programas/dispositivos/legajo/_estadia_modales_js.html" %}
+{% if formulario_egreso or formulario_edificio or form_vincular %}{% include "programas/dispositivos/legajo/_formulario_tipo_js.html" %}{% endif %}
+{% include "programas/dispositivos/legajo/_estadia_modales_js.html" with scripts_del_tipo_cargados=True %}
 {% if formulario_edificio %}
-<script src="{% static 'custom/js/nodo-buscador.js' %}"></script>
-<script src="{% static 'custom/js/nodo-condiciones.js' %}"></script>
-<script src="{% static 'custom/js/nodo-formulario-tipo.js' %}"></script>
-<script src="{% static 'custom/js/nodo-firma.js' %}"></script>
 <script>
   // Formulario «Crear edificio» del tipo, dentro del modal: mismas condiciones que evalúa el servidor al guardar.
   window.NodoFormularioTipo.montar(document.querySelector('[data-formulario-tipo-edificio]'), { archivoGuardado: true });
+</script>
+{% endif %}
+{% if form_vincular %}
+<script>
+  // «Vincular edificio»: al elegir el edificio se pide al servidor la sección «Crear edificio» del tipo de la institución
+  // (precarga lo que ya respondió si volvió a vincularse), como P3 con el cambio de tipo. Sin formulario vigente llega vacía.
+  (function () {
+    const seccion = document.querySelector('[data-formulario-tipo-vincular]');
+    const edificio = document.getElementById('{{ form_vincular.edificio.id_for_label }}');
+    if (!seccion || !edificio) return;
+    const formulario = window.NodoFormularioTipo.montar(seccion, { archivoGuardado: true });
+    let controller;
+    async function cargar() {
+      if (controller) controller.abort();
+      if (!edificio.value) { seccion.replaceChildren(); formulario.aplicar(); return; }
+      controller = new AbortController();
+      const respuesta = await fetch(seccion.dataset.url + '?' + new URLSearchParams({ edificio: edificio.value }), { signal: controller.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      if (!respuesta.ok) throw new Error('No se pudo cargar el formulario del edificio.');
+      seccion.innerHTML = await respuesta.text();
+      if (window.nodoBuscador) window.nodoBuscador.montar(seccion);
+      formulario.aplicar();
+    }
+    edificio.addEventListener('change', function () {
+      cargar().catch(function (error) {
+        if (error.name === 'AbortError') return;
+        console.error('No se pudo cargar el formulario del edificio.', error);
+        seccion.replaceChildren();
+        formulario.aplicar();
+        if (typeof window.toast === 'function') {
+          window.toast('error', 'No se pudo cargar el formulario del edificio. Elegí el edificio de nuevo.');
+        }
+      });
+    });
+  }());
 </script>
 {% endif %}{% endblock %}

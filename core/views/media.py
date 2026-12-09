@@ -317,30 +317,28 @@ def _archivo_de_formulario_dispositivo(user, ruta):
     from programas.services.dispositivos import puede_operar_dispositivo, puede_operar_edificio
     from programas.services.inspecciones import inspecciones_visibles
 
+    def en_alcance_de_la_institucion(adjunto):
+        dispositivo = adjunto.respuestas.dispositivo
+        return puede_operar_dispositivo(user, dispositivo, "dispositivo.ver") or puede_operar_dispositivo(
+            user, dispositivo, "dispositivo.editar"
+        )
+
+    def en_alcance_del_edificio(adjunto):
+        dispositivo, edificio_id = adjunto.respuestas.dispositivo, adjunto.respuestas.edificio_id
+        return puede_operar_edificio(user, dispositivo, edificio_id, "dispositivo.ver") or puede_operar_edificio(
+            user, dispositivo, edificio_id, "dispositivo.editar"
+        )
+
     # Cambio 625: el archivo de «Crear edificio» es de la institución que lo respondió, no del
     # edificio: en un predio compartido la otra institución no lo ve (mismo 404). Además se acota
     # por el edificio (alcance «Edificios» del Equipo); el de «Crear dispositivo», por la institución.
-    adjunto = None
-    for modelo in (AdjuntoRespuestaAlta, AdjuntoRespuestaAltaEdificio):
+    for modelo, en_alcance in (
+        (AdjuntoRespuestaAlta, en_alcance_de_la_institucion),
+        (AdjuntoRespuestaAltaEdificio, en_alcance_del_edificio),
+    ):
         adjunto = modelo.objects.select_related("respuestas__dispositivo").filter(archivo=ruta).first()
         if adjunto is not None:
-            break
-    if adjunto is not None:
-        dispositivo = adjunto.respuestas.dispositivo
-        if isinstance(adjunto, AdjuntoRespuestaAltaEdificio):
-            edificio_id = adjunto.respuestas.edificio_id
-            return (
-                True
-                if puede_operar_edificio(user, dispositivo, edificio_id, "dispositivo.ver")
-                or puede_operar_edificio(user, dispositivo, edificio_id, "dispositivo.editar")
-                else None
-            )
-        return (
-            True
-            if puede_operar_dispositivo(user, dispositivo, "dispositivo.ver")
-            or puede_operar_dispositivo(user, dispositivo, "dispositivo.editar")
-            else None
-        )
+            return True if en_alcance(adjunto) else None
     # El archivo de un campo del formulario «Relevamiento»: lo ve quien ve el relevamiento
     # (`inspecciones_visibles`, la misma regla que las fotos).
     del_relevamiento = AdjuntoRespuestaRelevamiento.objects.filter(archivo=ruta).only("pk", "inspeccion_id").first()

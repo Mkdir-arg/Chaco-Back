@@ -129,43 +129,33 @@ def faltantes_de(foto, respuestas, hoy=None):
 # ── Lectura y guardado del alta ──────────────────────────────────────────────
 
 
-def _respuestas_guardadas(modelo, dueno, diseno):
-    """``{clave: valor}`` de la fila de ``modelo`` del ``dueno`` (``{campo_fk: instancia}``) en ``diseno``."""
+def _guardadas_y_urls(modelo, dueno, diseno):
+    """``({clave: valor}, {clave: URL})`` de la fila de ``modelo`` del ``dueno`` (``{campo_fk: instancia}``) en
+    ``diseno``: lo respondido y el archivo más nuevo de cada campo, para «Ya cargado». La fila se lee una vez, y
+    los adjuntos solo si hay algo respondido (sin respuestas no hay archivo que enlazar)."""
     if diseno is None or any(instancia is None or instancia.pk is None for instancia in dueno.values()):
-        return {}
+        return {}, {}
     fila = modelo.objects.filter(diseno=diseno, **dueno).only("respuestas").first()
-    return dict(fila.respuestas or {}) if fila is not None else {}
+    if fila is None or not fila.respuestas:
+        return {}, {}
+    urls = {clave: adjunto.archivo.url for clave, adjunto in _adjuntos_por_clave(fila).items()}
+    return dict(fila.respuestas), urls
 
 
 def respuestas_guardadas(dispositivo, diseno):
     """``{clave: valor}`` que el dispositivo ya respondió en ``diseno`` (vacío si nada)."""
-    return _respuestas_guardadas(RespuestasAltaDispositivo, {"dispositivo": dispositivo}, diseno)
+    return _guardadas_y_urls(RespuestasAltaDispositivo, {"dispositivo": dispositivo}, diseno)[0]
 
 
-def respuestas_edificio_guardadas(edificio, dispositivo, diseno):
-    """``{clave: valor}`` que ``dispositivo`` ya respondió sobre ``edificio`` en ``diseno`` (vacío si nada)."""
-    return _respuestas_guardadas(RespuestasAltaEdificio, {"edificio": edificio, "dispositivo": dispositivo}, diseno)
+def guardadas_y_urls(dispositivo, diseno):
+    """Lo que el dispositivo respondió en «Crear dispositivo» y sus archivos: ``({clave: valor}, {clave: URL})``."""
+    return _guardadas_y_urls(RespuestasAltaDispositivo, {"dispositivo": dispositivo}, diseno)
 
 
-def _urls_de_archivos(modelo_adjunto, dueno, diseno):
-    """``{clave: URL}`` del archivo más nuevo de cada campo ya guardado, para «Ya cargado»."""
-    if diseno is None or any(instancia is None or instancia.pk is None for instancia in dueno.values()):
-        return {}
-    filtro = {f"respuestas__{campo}": instancia for campo, instancia in dueno.items()}
-    urls = {}
-    for adjunto in modelo_adjunto.objects.filter(respuestas__diseno=diseno, **filtro).order_by("-creado", "-id"):
-        urls.setdefault(adjunto.clave, adjunto.archivo.url)
-    return urls
-
-
-def urls_archivos_guardados(dispositivo, diseno):
-    """Los archivos que ``dispositivo`` ya cargó en «Crear dispositivo»: ``{clave: URL}``."""
-    return _urls_de_archivos(AdjuntoRespuestaAlta, {"dispositivo": dispositivo}, diseno)
-
-
-def urls_archivos_edificio_guardados(edificio, dispositivo, diseno):
-    """Los que ``dispositivo`` ya cargó sobre ``edificio`` en «Crear edificio»: ``{clave: URL}``."""
-    return _urls_de_archivos(AdjuntoRespuestaAltaEdificio, {"edificio": edificio, "dispositivo": dispositivo}, diseno)
+def guardadas_y_urls_edificio(edificio, dispositivo, diseno):
+    """Lo que ``dispositivo`` respondió sobre ``edificio`` en «Crear edificio» y sus archivos:
+    ``({clave: valor}, {clave: URL})``."""
+    return _guardadas_y_urls(RespuestasAltaEdificio, {"edificio": edificio, "dispositivo": dispositivo}, diseno)
 
 
 def _guardar_respuestas(modelo, modelo_adjunto, dueno, diseno, foto, respuestas, archivos, usuario):
@@ -365,6 +355,28 @@ def respuestas_de_versiones_anteriores(foto, respuestas, anteriores):
     return campos
 
 
+def _respondido(fila, *, del_tipo_actual, id_anteriores):
+    """Una fila de respuestas de un diseño, leída **con su foto**, en la forma de ``_formulario_respondido.html``:
+    ``{titulo, tipo, version, del_tipo_actual, secciones, anteriores, id_anteriores}``. La fila trae
+    ``diseno__tipo_dispositivo`` y sus adjuntos por prefetch."""
+    tipo = fila.diseno.tipo_dispositivo
+    respuestas = fila.respuestas or {}
+    return {
+        "titulo": fila.diseno.get_momento_display(),
+        "tipo": tipo.nombre if tipo is not None else "",
+        "version": fila.version,
+        "del_tipo_actual": del_tipo_actual,
+        "secciones": _secciones(
+            fila.definicion or {},
+            respuestas,
+            _adjuntos_por_clave(fila),
+            fecha_local(fila.modificado) or timezone.localdate(),
+        ),
+        "anteriores": respuestas_de_versiones_anteriores(fila.definicion or {}, respuestas, fila.anteriores),
+        "id_anteriores": id_anteriores,
+    }
+
+
 def formularios_respondidos(dispositivo):
     """Lo respondido en «Crear dispositivo», para la solapa Datos de P4.
 
@@ -383,28 +395,56 @@ def formularios_respondidos(dispositivo):
     )
     salida = []
     for fila in filas:
-        adjuntos = _adjuntos_por_clave(fila)
-        secciones = _secciones(
-            fila.definicion or {},
-            fila.respuestas or {},
-            adjuntos,
-            fecha_local(fila.modificado) or timezone.localdate(),
-        )
-        tipo = fila.diseno.tipo_dispositivo
         salida.append(
-            {
-                "titulo": fila.diseno.get_momento_display(),
-                "tipo": tipo.nombre if tipo is not None else "",
-                "version": fila.version,
-                "del_tipo_actual": fila.diseno.tipo_dispositivo_id == dispositivo.tipo_id,
-                "secciones": secciones,
-                "anteriores": respuestas_de_versiones_anteriores(
-                    fila.definicion or {}, fila.respuestas or {}, fila.anteriores
-                ),
-                "id_anteriores": f"anteriores-{fila.pk}",
-            }
+            _respondido(
+                fila,
+                del_tipo_actual=fila.diseno.tipo_dispositivo_id == dispositivo.tipo_id,
+                id_anteriores=f"anteriores-{fila.pk}",
+            )
         )
     salida.sort(key=lambda entrada: not entrada["del_tipo_actual"])
+    return salida
+
+
+def formularios_de_edificio(edificio, instituciones):
+    """Lo que cada institución respondió en «Crear edificio» sobre ``edificio``, para la ficha del edificio
+    (Cambio 625, decisión 8).
+
+    ``instituciones`` son las que quien mira alcanza (``selectors.edificios._instituciones_por_edificio``): solo
+    de esas se lee, así que lo que respondió otra institución del predio no llega ni a la consulta. Devuelve
+    ``[{institucion, formularios}]``, una entrada por institución **con** respuestas, en el orden de
+    ``instituciones``; cada formulario con la forma de :func:`formularios_respondidos`. Dos consultas fijas (las
+    filas con su formulario y los adjuntos por prefetch), sin importar cuántas instituciones ni campos; ninguna
+    si no hay instituciones.
+    """
+    if not instituciones:
+        return []
+    por_institucion = {}
+    filas = (
+        RespuestasAltaEdificio.objects.filter(edificio=edificio, dispositivo_id__in=[i["pk"] for i in instituciones])
+        .select_related("diseno__tipo_dispositivo")
+        .prefetch_related(
+            Prefetch("adjuntos", queryset=AdjuntoRespuestaAltaEdificio.objects.order_by("-creado", "-id"))
+        )
+        .order_by("-modificado", "-id")
+    )
+    for fila in filas:
+        por_institucion.setdefault(fila.dispositivo_id, []).append(fila)
+    salida = []
+    for institucion in instituciones:
+        formularios = [
+            _respondido(
+                fila,
+                del_tipo_actual=fila.diseno.tipo_dispositivo_id == institucion.get("tipo_id"),
+                id_anteriores=f"anteriores-edificio-{fila.pk}",
+            )
+            | {"ancla": f"formulario-edificio-{fila.pk}"}
+            for fila in por_institucion.get(institucion["pk"], [])
+        ]
+        # La del tipo actual primero, como en la solapa Datos de la institución.
+        formularios.sort(key=lambda entrada: not entrada["del_tipo_actual"])
+        if formularios:
+            salida.append({"institucion": institucion, "formularios": formularios})
     return salida
 
 
