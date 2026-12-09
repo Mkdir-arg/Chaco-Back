@@ -17040,6 +17040,22 @@
     }
   },
   {
+    "model": "core.municipio",
+    "pk": 2134,
+    "fields": {
+      "nombre": "General San Martín",
+      "provincia": 6
+    }
+  },
+  {
+    "model": "core.municipio",
+    "pk": 2135,
+    "fields": {
+      "nombre": "Las Palmas",
+      "provincia": 6
+    }
+  },
+  {
     "model": "core.localidad",
     "pk": 2091,
     "fields": {
@@ -18756,7 +18772,7 @@
     "pk": 2305,
     "fields": {
       "nombre": "El Fiscalito",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -28948,7 +28964,7 @@
     "pk": 3579,
     "fields": {
       "nombre": "Puerto El Zapallar",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -31196,7 +31212,7 @@
     "pk": 3860,
     "fields": {
       "nombre": "Paraje San Antonio",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -31396,7 +31412,7 @@
     "pk": 3885,
     "fields": {
       "nombre": "Colonia Winter",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -31620,7 +31636,7 @@
     "pk": 3913,
     "fields": {
       "nombre": "Laguna Lobo",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -32812,7 +32828,7 @@
     "pk": 4062,
     "fields": {
       "nombre": "Costa Guaycurú",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -33508,7 +33524,7 @@
     "pk": 4149,
     "fields": {
       "nombre": "Colonia La Aurora",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -36300,7 +36316,7 @@
     "pk": 4498,
     "fields": {
       "nombre": "Zapallar Norte",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -36996,7 +37012,7 @@
     "pk": 4585,
     "fields": {
       "nombre": "Legua 131",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -37868,7 +37884,7 @@
     "pk": 4694,
     "fields": {
       "nombre": "Tres Banderas",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -41716,7 +41732,7 @@
     "pk": 5175,
     "fields": {
       "nombre": "Buena Vista",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -41764,7 +41780,7 @@
     "pk": 5181,
     "fields": {
       "nombre": "Campo Pitteri",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -44972,7 +44988,7 @@
     "pk": 5582,
     "fields": {
       "nombre": "Colonia Oeste",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -45260,7 +45276,7 @@
     "pk": 5618,
     "fields": {
       "nombre": "El Palmar",
-      "municipio": 531
+      "municipio": 2135
     }
   },
   {
@@ -47188,7 +47204,7 @@
     "pk": 5859,
     "fields": {
       "nombre": "Campo Araoz",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -49756,7 +49772,7 @@
     "pk": 6180,
     "fields": {
       "nombre": "Las Palmas",
-      "municipio": 531
+      "municipio": 2135
     }
   },
   {
@@ -51284,7 +51300,7 @@
     "pk": 6371,
     "fields": {
       "nombre": "Lote 92",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -52460,7 +52476,7 @@
     "pk": 6518,
     "fields": {
       "nombre": "Cancha Larga",
-      "municipio": 531
+      "municipio": 2135
     }
   },
   {
@@ -55132,7 +55148,7 @@
     "pk": 6852,
     "fields": {
       "nombre": "Limita",
-      "municipio": 531
+      "municipio": 2135
     }
   },
   {
@@ -57804,7 +57820,7 @@
     "pk": 7186,
     "fields": {
       "nombre": "General José de San Martín",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -60660,7 +60676,7 @@
     "pk": 7543,
     "fields": {
       "nombre": "Puerto Las Palmas",
-      "municipio": 531
+      "municipio": 2135
     }
   },
   {
@@ -66492,7 +66508,7 @@
     "pk": 8272,
     "fields": {
       "nombre": "El Correntoso",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -67868,7 +67884,7 @@
     "pk": 8444,
     "fields": {
       "nombre": "Campo Blanco",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -68100,7 +68116,7 @@
     "pk": 8473,
     "fields": {
       "nombre": "Mongay",
-      "municipio": 531
+      "municipio": 2135
     }
   },
   {
@@ -71292,7 +71308,7 @@
     "pk": 8872,
     "fields": {
       "nombre": "El Lunar",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -75516,7 +75532,7 @@
     "pk": 9400,
     "fields": {
       "nombre": "Campo Roffo",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -76996,7 +77012,7 @@
     "pk": 9585,
     "fields": {
       "nombre": "Puesto Expedición",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -78332,7 +78348,7 @@
     "pk": 9752,
     "fields": {
       "nombre": "La Palmira",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {
@@ -81380,7 +81396,7 @@
     "pk": 10133,
     "fields": {
       "nombre": "Siete Árboles",
-      "municipio": 94
+      "municipio": 2134
     }
   },
   {

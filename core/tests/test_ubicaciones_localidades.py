@@ -228,7 +228,9 @@ class CsvVersionadoContraElCatalogoTests(TestCase):
         salida = io.StringIO()
         call_command("cargar_ubicaciones_localidades", stdout=salida)
 
-        self.assertIn("Localidades del catálogo: 778", salida.getvalue())
+        # Cambio 634: 778 + las 29 de General San Martín y Las Palmas que volvieron al Chaco.
+        self.assertIn("Localidades del catálogo: 807", salida.getvalue())
+        self.assertIn("Conciliadas: 790", salida.getvalue())
         self.assertGreater(UbicacionLocalidad.objects.count(), 700)
         fuera_de_la_caja = UbicacionLocalidad.objects.exclude(
             latitud__range=(-28.5, -23.5), longitud__range=(-63.9, -57.8)
