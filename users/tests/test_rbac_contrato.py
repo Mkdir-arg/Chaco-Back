@@ -110,9 +110,9 @@ CAPACIDADES_SIN_USO = {
     # Stock de insumos por edificio (análisis 010, PR 1): el catálogo va primero para que el PM pueda
     # armar los roles; los servicios (PR 2a) y las pantallas (PR 6a) que las evalúan llegan después, y
     # cada una sale de acá en el PR que la empieza a evaluar. `stock.ver` y `stock.entregar` no figuran:
-    # el extractor las cuenta por las llamadas de `programas/tests/test_stock_modelos.py`, pero en runtime
-    # nadie las evalúa todavía; el PR 2a (`stock.entregar`) y el 6a (`stock.ver`) tienen que verificar que
-    # un servicio o una vista las exija de verdad. `stock.ingresar` y `stock.ajustar` también salieron de acá (#1446):
+    # el extractor las cuenta por las llamadas de `programas/tests/test_stock_modelos.py`, y en runtime ya
+    # las evalúan los servicios y las vistas de Stock (`CAPACIDADES_DE_STOCK` y `pares_en_alcance(user, CAP_STOCK_VER)`
+    # en `services/stock_legajo.py`). `stock.ingresar` y `stock.ajustar` también salieron de acá (#1446):
     # la solapa «Entregas de insumos» del legajo las evalúa (`CAPACIDADES_DE_STOCK`, `services/stock_legajo.py`).
 }
 
