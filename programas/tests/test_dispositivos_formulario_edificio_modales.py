@@ -14,11 +14,8 @@ from programas.models import (
     AdjuntoRespuestaAltaEdificio,
     Edificio,
     MiembroEquipoDispositivo,
-    MomentoFormulario,
     RespuestasAltaEdificio,
-    TipoDispositivo,
 )
-from programas.services.formularios_tipo import crear_formulario
 from programas.tests.test_dispositivos_formulario_edificio import PDF, _BaseEdificio, _pdfs_en_media
 
 AJAX = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
@@ -148,13 +145,8 @@ class EditarEdificioTests(_BaseModales):
 
     def test_el_modal_precarga_lo_de_esta_institucion_y_no_lo_de_otra_del_predio(self):
         """Mutación: si `respuestas_edificio_guardadas` no filtrara por institución, B vería el 100 de A."""
-        hogar = TipoDispositivo.objects.create(codigo="HOGAR", nombre="Hogar")
-        diseno_hogar = crear_formulario(hogar, MomentoFormulario.CREAR_EDIFICIO, self.admin)
-        aulas = self._campo(diseno_hogar, self._grupo(diseno_hogar, "Talleres"), "Aulas", "INT")
-        self.geriatrico.tipo = hogar
-        self.geriatrico.save(update_fields=["tipo"])
         predio = Edificio.objects.create(codigo="ED-COMPARTIDO", nombre="Compartido")
-        predio.dispositivos.add(self.a, self.geriatrico)
+        predio.dispositivos.add(self.a, self.geriatrico)  # mismo tipo: mismo formulario
         RespuestasAltaEdificio.objects.create(
             edificio=predio,
             dispositivo=self.a,
@@ -165,7 +157,7 @@ class EditarEdificioTests(_BaseModales):
         html_a = self._detalle(predio.pk, self.a).content.decode()
         self.assertIn('value="100"', html_a)
         html_b = self._detalle(predio.pk, self.geriatrico).content.decode()
-        self.assertIn(f"formulario-{aulas.clave}", html_b)
+        self.assertIn(f"formulario-{self.superficie.clave}", html_b)
         self.assertNotIn('value="100"', html_b)
 
     def test_tipo_sin_formulario_la_edicion_es_la_de_siempre(self):
@@ -214,3 +206,17 @@ class MediaPorEdificioTests(_BaseModales):
         self.assertIsNone(_archivo_de_formulario_dispositivo(self._fresco(ajeno), adjunto.archivo.name))
         fila.edificios.set([edificio])
         self.assertTrue(_archivo_de_formulario_dispositivo(self._fresco(ajeno), adjunto.archivo.name))
+
+    def test_quien_solo_edita_con_alcance_de_otro_edificio_recibe_404(self):
+        """Mutación: con `puede_operar_dispositivo` en la llamada de `dispositivo.editar`, este usuario lo abre."""
+        edificio, adjunto = self._edificio_con_plano()
+        otro = Edificio.objects.create(codigo="ED-OTRO", nombre="Otro")
+        otro.dispositivos.add(self.a)
+        editor = self._usuario("editor_edificios", ("dispositivo.editar",), [self.a])
+        fila = MiembroEquipoDispositivo.objects.get(usuario=editor)
+        fila.alcance = MiembroEquipoDispositivo.Alcance.EDIFICIOS
+        fila.save(update_fields=["alcance"])
+        fila.edificios.set([otro])
+        self.assertIsNone(_archivo_de_formulario_dispositivo(self._fresco(editor), adjunto.archivo.name))
+        fila.edificios.set([edificio])
+        self.assertTrue(_archivo_de_formulario_dispositivo(self._fresco(editor), adjunto.archivo.name))
