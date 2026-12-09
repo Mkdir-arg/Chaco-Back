@@ -526,9 +526,13 @@ def confirmar_integrante(*, caso, orden, usuario, ficha, plaza, uuid_cliente=Non
         )
 
     # El formato se mira sobre el DNI crudo: `normalizar_ficha` borra las letras (#1441).
-    crudo = (ficha.get(SECCION_DATOS) or {}).get("dni") if isinstance(ficha, dict) else None
+    datos_crudos = ficha.get(SECCION_DATOS) if isinstance(ficha, dict) else None
+    crudo = datos_crudos.get("dni") if isinstance(datos_crudos, dict) else None
     if crudo not in (None, "") and not dni_bien_escrito(crudo):
-        raise ValidationError({"dni": MENSAJE_DNI_INVALIDO})
+        # Lo precargado del responsable (`datos_del_responsable`) no se re-juzga si vuelve intacto.
+        guardado = grupo.responsable.dni if grupo.responsable_id else None
+        if not (guardado and str(crudo).strip() == str(guardado).strip()):
+            raise ValidationError({"dni": MENSAJE_DNI_INVALIDO})
     ficha = normalizar_ficha(ficha)
     _normalizar_telefono(ficha)
     dni = ficha[SECCION_DATOS].get("dni")

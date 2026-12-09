@@ -2,7 +2,7 @@
 
 from django import forms
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_ingresado_valido, normalizar_dni, validar_dni_ingresado
+from core.dni import validar_dni_ingresado
 
 # La traducción campo → field vive en `programas.forms_dinamicos` desde que la usa también
 # el formulario de un tipo de dispositivo (P17). Se re-exporta: la importan los tests.
@@ -254,12 +254,11 @@ class InscripcionPaso2Form(forms.Form):
                 continue
             valor = cleaned.get(clave)
             if (item.get("vinculo") or "") == "dni" and valor:
-                if not dni_ingresado_valido(valor):
-                    cleaned[clave] = normalizar_dni(valor)
-                    self.add_error(clave, MENSAJE_DNI_INVALIDO)
+                try:
+                    valor = cleaned[clave] = validar_dni_ingresado(valor)
+                except ValidationError as error:
+                    self.add_error(clave, error)
                     continue
-                valor = normalizar_dni(valor)
-                cleaned[clave] = valor
             if self.obligatorios.get(clave) and valor in (None, "", []) and clave not in self.errors:
                 self.add_error(clave, "Este dato es obligatorio.")
         self._validar_localidades(cleaned, ocultos)

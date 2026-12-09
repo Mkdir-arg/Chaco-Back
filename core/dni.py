@@ -33,8 +33,8 @@ DIGITOS_ASCII = "0123456789"
 #: para que el mismo rechazo no se explique de ocho maneras distintas.
 MENSAJE_DNI_INVALIDO = "Ingresá un DNI de 7 u 8 números (podés escribirlo con o sin puntos)."
 
-#: Lo que puede separar los dígitos de un DNI escrito a mano.
-SEPARADORES_DNI = frozenset(".- ")
+#: Lo que puede separar los dígitos de un DNI escrito a mano (además de los espacios, que cubre `isspace`).
+SEPARADORES_DNI = frozenset(".-")
 
 
 def normalizar_dni(valor):
@@ -93,12 +93,18 @@ def dni_ingresado_valido(valor):
 def validar_dni_ingresado(valor, *, anterior=None, mensaje=MENSAJE_DNI_INVALIDO):
     """Los dígitos del DNI tipeado, o `ValidationError`.
 
-    Al editar, un DNI guardado que no cambia se tolera aunque sea raro (``anterior``):
-    no se re-juzga lo que ya estaba.
+    Al editar, lo guardado que no cambia se tolera aunque sea raro (``anterior``): no se
+    re-juzga lo que ya estaba. «No cambia» es una de dos cosas: el texto crudo es el mismo
+    que el guardado (incluso «S/D» o un DNI con letras, que un campo `disabled` reenvía tal
+    cual), o está bien escrito y tiene los mismos dígitos (``30.111.222`` sobre
+    ``30111222``). Un valor con letras distinto de lo guardado se juzga con la regla nueva.
     """
-    anterior_digitos = normalizar_dni(anterior)
-    if anterior_digitos and anterior_digitos == normalizar_dni(valor):
-        return anterior_digitos
+    if anterior is not None and str(anterior).strip():
+        if str(valor).strip() == str(anterior).strip():
+            return normalizar_dni(anterior) or str(anterior).strip()
+        digitos = normalizar_dni(anterior)
+        if digitos and dni_bien_escrito(valor) and normalizar_dni(valor) == digitos:
+            return digitos
     if not dni_ingresado_valido(valor):
         raise ValidationError(mensaje)
     return normalizar_dni(valor)

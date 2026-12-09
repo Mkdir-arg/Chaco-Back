@@ -368,12 +368,43 @@ class DniLegacyEnLaEdicionTests(_BaseIdentidadTest):
         """#1441: la tolerancia es solo para lo que no cambia; cambiarlo por uno con letras se rechaza."""
         self.user.groups.add(_rol("Config legacy 3 (test)", ("config.administrar",)))
 
-        resp = self._editar(dni="1234S6")
+        resp = self._editar(dni="3011122A")
 
         self.assertEqual(resp.status_code, 200)
         self.assertIn("dni", resp.context["form"].errors)
         self.ciudadano.refresh_from_db()
         self.assertEqual(self.ciudadano.dni, "123456")
+
+    def test_un_dni_sin_digitos_guardado_se_edita_sin_permiso_de_dni(self):
+        """Ronda 2 de #1441: «S/D» llega en el campo `disabled` y no cuenta como cambio."""
+        Ciudadano.objects.filter(pk=self.ciudadano.pk).update(dni="S/D")
+
+        resp = self._editar(telefono="3624222222")
+
+        self.assertEqual(resp.status_code, 302)
+        self.ciudadano.refresh_from_db()
+        self.assertEqual((self.ciudadano.dni, self.ciudadano.telefono), ("S/D", "3624222222"))
+
+    def test_un_dni_valido_guardado_no_se_cambia_por_uno_con_una_letra_de_mas(self):
+        self.user.groups.add(_rol("Config legacy 5 (test)", ("config.administrar",)))
+        Ciudadano.objects.filter(pk=self.ciudadano.pk).update(dni="30111222")
+
+        resp = self._editar(dni="30111222A")
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("dni", resp.context["form"].errors)
+        self.ciudadano.refresh_from_db()
+        self.assertEqual(self.ciudadano.dni, "30111222")
+
+    def test_un_dni_valido_guardado_se_tolera_escrito_con_puntos(self):
+        self.user.groups.add(_rol("Config legacy 6 (test)", ("config.administrar",)))
+        Ciudadano.objects.filter(pk=self.ciudadano.pk).update(dni="30111222")
+
+        resp = self._editar(dni="30.111.222", telefono="3624333333")
+
+        self.assertEqual(resp.status_code, 302)
+        self.ciudadano.refresh_from_db()
+        self.assertEqual((self.ciudadano.dni, self.ciudadano.telefono), ("30111222", "3624333333"))
 
     def test_el_mismo_dni_raro_con_separadores_se_tolera(self):
         self.user.groups.add(_rol("Config legacy 4 (test)", ("config.administrar",)))

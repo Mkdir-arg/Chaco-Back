@@ -164,6 +164,26 @@ class ConfirmarIntegranteTests(BaseAlojar):
         self.assertFalse(Estadia.objects.exists())
         self.assertFalse(Ciudadano.objects.filter(dni="3011122").exists())
 
+    def test_el_dni_legacy_con_letras_del_responsable_precargado_no_se_re_juzga(self):
+        """Ronda 2 de #1441: la persona 1 llega precargada con el DNI guardado del responsable."""
+        caso, _derivacion = self._aceptado()
+        Ciudadano.objects.filter(pk=caso.grupo.responsable_id).update(dni="9000141A")
+
+        integrante = self._confirmar(
+            caso, 1, "9000141A", datos_personales={"nombre": "Rosa", "apellido": "Benítez"}
+        )
+
+        self.assertTrue(integrante.confirmada)
+
+    def test_otro_dni_con_letras_se_rechaza_aunque_el_responsable_tenga_uno_legacy(self):
+        caso, _derivacion = self._aceptado()
+        Ciudadano.objects.filter(pk=caso.grupo.responsable_id).update(dni="9000141A")
+
+        with self.assertRaises(ValidationError) as error:
+            self._confirmar(caso, 1, "9000142B")
+
+        self.assertEqual(error.exception.message_dict["dni"], [MENSAJE_DNI_INVALIDO])
+
     def test_perdio_el_documento_pero_sabe_el_numero_queda_marcado_solo_en_el_alta(self):
         """Hallazgo H5: ``dni_fisico = NO_TIENE`` en quien se da de alta acá; al legajo previo no se le toca."""
 

@@ -78,9 +78,23 @@ class ValidarDniIngresadoTests(SimpleTestCase):
         self.assertEqual(validar_dni_ingresado("123.456", anterior="123456"), "123456")
 
     def test_anterior_vacio_no_tolera_nada(self):
-        for anterior in (None, "", "abc"):
+        for anterior in (None, "", "   "):
             with self.subTest(anterior=anterior), self.assertRaises(ValidationError):
                 validar_dni_ingresado("abc", anterior=anterior)
+
+    def test_anterior_sin_digitos_igual_se_tolera_tal_cual(self):
+        self.assertEqual(validar_dni_ingresado("S/D", anterior="S/D"), "S/D")
+        self.assertEqual(validar_dni_ingresado(" S/D ", anterior="S/D"), "S/D")
+
+    def test_anterior_con_letras_igual_se_tolera_con_sus_digitos(self):
+        self.assertEqual(validar_dni_ingresado("30111222A", anterior="30111222A"), "30111222")
+
+    def test_anterior_bien_escrito_con_mismos_digitos_se_tolera(self):
+        self.assertEqual(validar_dni_ingresado("30.111.222", anterior="30111222"), "30111222")
+
+    def test_anterior_con_una_letra_nueva_se_rechaza(self):
+        with self.assertRaises(ValidationError):
+            validar_dni_ingresado("30111222A", anterior="30111222")
 
     def test_anterior_distinto_con_letras_se_rechaza(self):
         with self.assertRaises(ValidationError):
