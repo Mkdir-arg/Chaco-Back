@@ -4740,6 +4740,8 @@ class MomentoFormulario(models.TextChoices):
     de su tipo (P17). Un tipo tiene a lo sumo uno por momento."""
 
     CREAR_DISPOSITIVO = "crear_dispositivo", "Crear dispositivo"
+    # Lo responde cada institución sobre el edificio que crea, vincula o edita (Cambio 625).
+    CREAR_EDIFICIO = "crear_edificio", "Crear edificio"
     INGRESO = "ingreso", "Ingreso de persona"
     ASIGNACION_PLAZA = "asignacion_plaza", "Asignación de plaza"
     NOVEDADES_TURNO = "novedades_turno", "Novedades del turno"
@@ -5056,6 +5058,60 @@ class AdjuntoRespuestaAlta(TimeStamped):
     class Meta:
         verbose_name = "Archivo del alta de un dispositivo"
         verbose_name_plural = "Archivos del alta de dispositivos"
+        ordering = ["-creado", "-id"]
+
+    def __str__(self):
+        return f"{self.clave} de {self.respuestas_id}"
+
+
+class RespuestasAltaEdificio(RespuestasDeFormulario):
+    """Lo que una institución respondió en el formulario «Crear edificio» de su tipo sobre un
+    edificio: una fila por (edificio, institución, formulario). En un predio compartido cada
+    institución tiene la suya (Cambio 625); desvincularse no la borra."""
+
+    edificio = models.ForeignKey(
+        Edificio,
+        on_delete=models.CASCADE,
+        related_name="respuestas_alta",
+        verbose_name="Edificio",
+    )
+    dispositivo = models.ForeignKey(
+        Dispositivo,
+        on_delete=models.CASCADE,
+        related_name="respuestas_edificios",
+        verbose_name="Institución",
+    )
+
+    class Meta:
+        verbose_name = "Respuestas del alta de un edificio"
+        verbose_name_plural = "Respuestas del alta de edificios"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["edificio", "dispositivo", "diseno"], name="uniq_respuestas_edificio_disp_diseno"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Edificio {self.edificio_id} · institución {self.dispositivo_id} · v{self.version}"
+
+
+class AdjuntoRespuestaAltaEdificio(TimeStamped):
+    """Un archivo respondido en un campo ARCHIVO del formulario «Crear edificio». Con varias
+    filas para la misma clave vale la más nueva. Mismo prefijo de `/media/` que el de «Crear
+    dispositivo»: la regla de acceso la decide `core.views.media`."""
+
+    respuestas = models.ForeignKey(
+        RespuestasAltaEdificio,
+        on_delete=models.CASCADE,
+        related_name="adjuntos",
+        verbose_name="Respuestas",
+    )
+    clave = models.CharField(max_length=60, verbose_name="Clave del campo")
+    archivo = models.FileField(upload_to=ruta_formulario_dispositivo, verbose_name="Archivo")
+
+    class Meta:
+        verbose_name = "Archivo del alta de un edificio"
+        verbose_name_plural = "Archivos del alta de edificios"
         ordering = ["-creado", "-id"]
 
     def __str__(self):

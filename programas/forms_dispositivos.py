@@ -15,7 +15,7 @@ from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
 from core.forms_sugerencias import attrs_sugerencias
 from core.widgets import SwitchInput
 from programas.forms import INPUT_CLASS, _opciones_de_localidad
-from programas.models import Edificio, MotivoEgreso, Plaza, Sector
+from programas.models import Edificio, MomentoFormulario, MotivoEgreso, Plaza, Sector
 from programas.services.edificios import CAMPOS as CAMPOS_EDIFICIO
 from programas.services.edificios import COORDENADAS as COORDENADAS_EDIFICIO
 from programas.services.ingreso import buscar_ciudadano_por_dni
@@ -783,3 +783,17 @@ class VincularEdificioForm(forms.Form):
     def __init__(self, *args, edificios, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["edificio"].queryset = edificios
+
+
+def formulario_edificio_para(dispositivo, edificio=None, data=None, files=None):
+    """El formulario «Crear edificio» del tipo de ``dispositivo``, o ``None`` si el tipo no lo
+    pide (Cambio 625). Con ``edificio`` precarga lo que **esa** institución ya respondió sobre
+    él: en la edición y al volver a vincularse. Prefijo ``formulario``, como el de P3."""
+    from programas.forms_dinamicos import formulario_del_diseno
+    from programas.services.respuestas_dispositivo import formulario_vigente, respuestas_edificio_guardadas
+
+    diseno = formulario_vigente(dispositivo.tipo_id, MomentoFormulario.CREAR_EDIFICIO)
+    if diseno is None:
+        return None
+    # El archivo ya guardado vale como cargado («Ya cargado»): acá no se descarta.
+    return formulario_del_diseno(diseno, data, files, respuestas_edificio_guardadas(edificio, dispositivo, diseno))
