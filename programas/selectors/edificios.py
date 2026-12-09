@@ -40,6 +40,7 @@ from programas.services.dispositivos import (
     dispositivos_visibles,
     nombre_o,
     puede_configurar_dispositivos,
+    q_edificios_en_alcance,
 )
 from programas.services.edificios import TEXTO_ACTIVAR, TEXTO_INACTIVAR, admite_editar_edificio
 from programas.services.inspecciones import (
@@ -168,6 +169,20 @@ def para_el_listado(queryset):
             .values("fecha_vencimiento")[:1]
         ),
     ).order_by("nombre", "pk")
+
+
+def q_formularios_de_edificio_en_alcance(user):
+    """El ``Q`` sobre ``RespuestasAltaEdificio`` de lo que ``user`` puede leer, por institución **y** por edificio.
+
+    La regla de ``/media/`` (``puede_operar_edificio``): ``dispositivo.ver`` o ``dispositivo.editar`` sobre la
+    institución, acotado al alcance «Edificios» del Equipo. Subconsultas, sin consultas propias.
+    """
+    en_alcance = Q()
+    for capacidad in ("dispositivo.ver", "dispositivo.editar"):
+        en_alcance |= Q(dispositivo_id__in=dispositivos_en_alcance(user, capacidad).values("pk")) & (
+            q_edificios_en_alcance(user, capacidad, "dispositivo_id", "edificio_id")
+        )
+    return en_alcance
 
 
 def _instituciones_por_edificio(user, ids):
@@ -358,7 +373,7 @@ def ficha_de_edificio(user, edificio, pagina=1):
         "sectores": sectores,
         "n_sectores": sum(len(grupo["sectores"]) for grupo in sectores),
         # Cambio 625: «Crear edificio» de cada institución que el usuario alcanza (nunca lo de otra del predio).
-        "formularios": formularios_de_edificio(user, edificio, instituciones),
+        "formularios": formularios_de_edificio(edificio, instituciones, q_formularios_de_edificio_en_alcance(user)),
         "eventos": eventos,
         "relevamientos": relevamientos,
         "url_listado": reverse("dispositivos:edificios"),

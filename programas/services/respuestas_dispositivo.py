@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from django.db.models import Exists, OuterRef, Prefetch, Q
+from django.db.models import Exists, OuterRef, Prefetch
 from django.utils import timezone
 
 from core.archivos import anotar_archivo_escrito
@@ -406,7 +406,7 @@ def formularios_respondidos(dispositivo):
     return salida
 
 
-def formularios_de_edificio(user, edificio, instituciones):
+def formularios_de_edificio(edificio, instituciones, en_alcance):
     """Lo que cada institución respondió en «Crear edificio» sobre ``edificio``, para la ficha del edificio
     (Cambio 625, decisión 8).
 
@@ -417,21 +417,16 @@ def formularios_de_edificio(user, edificio, instituciones):
     filas con su formulario y los adjuntos por prefetch), sin importar cuántas instituciones ni campos; ninguna
     si no hay instituciones.
 
-    Además de la institución, se acota por el edificio con la misma regla que ``/media/`` (``puede_operar_edificio``
-    sobre ``dispositivo.ver`` o ``dispositivo.editar``): quien tiene alcance «Edificios» sobre otro edificio no
-    lee lo que la institución respondió sobre este, aunque llegue a la ficha por otra institución del predio.
-    Todo en subconsultas del mismo filtro: no suma consultas.
+    ``en_alcance`` es un ``Q`` sobre ``RespuestasAltaEdificio`` que arma quien llama
+    (``selectors.edificios.q_formularios_de_edificio_en_alcance``): además de la institución acota por el edificio,
+    con la misma regla que ``/media/`` (``puede_operar_edificio`` sobre ``dispositivo.ver`` o ``dispositivo.editar``).
+    Quien tiene alcance «Edificios» sobre otro edificio no lee lo que la institución respondió sobre este, aunque
+    llegue a la ficha por otra institución del predio. Va en el mismo filtro, en subconsultas: no suma consultas.
+    Este módulo no importa ``services.dispositivos`` (que ya lo importa a él): el ``Q`` llega armado.
     """
-    from programas.services.dispositivos import dispositivos_en_alcance, q_edificios_en_alcance
-
     if not instituciones:
         return []
     por_institucion = {}
-    en_alcance = Q()
-    for capacidad in ("dispositivo.ver", "dispositivo.editar"):
-        en_alcance |= Q(dispositivo_id__in=dispositivos_en_alcance(user, capacidad).values("pk")) & (
-            q_edificios_en_alcance(user, capacidad, "dispositivo_id", "edificio_id")
-        )
     filas = (
         RespuestasAltaEdificio.objects.filter(edificio=edificio, dispositivo_id__in=[i["pk"] for i in instituciones])
         .filter(en_alcance)
