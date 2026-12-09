@@ -800,10 +800,7 @@ def formulario_edificio_para(dispositivo, edificio=None, data=None, files=None):
     if diseno is None:
         return None
     # El archivo ya guardado vale como cargado («Ya cargado»): acá no se descarta.
-    return formulario_del_diseno(
-        diseno,
-        data,
-        files,
-        respuestas_edificio_guardadas(edificio, dispositivo, diseno),
-        urls_archivos=urls_archivos_edificio_guardados(edificio, dispositivo, diseno),
-    )
+    guardadas = respuestas_edificio_guardadas(edificio, dispositivo, diseno)
+    # Sin nada guardado no hay archivo que enlazar: la consulta de los adjuntos se ahorra.
+    urls = urls_archivos_edificio_guardados(edificio, dispositivo, diseno) if guardadas else {}
+    return formulario_del_diseno(diseno, data, files, guardadas, urls_archivos=urls)

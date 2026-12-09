@@ -1028,13 +1028,10 @@ def formulario_tipo_para(tipo_id, dispositivo=None, data=None, files=None):
     if diseno is None:
         return None
     # En la edición el archivo ya guardado vale como cargado («Ya cargado»): acá no se descartan.
-    return formulario_del_diseno(
-        diseno,
-        data,
-        files,
-        respuestas_guardadas(dispositivo, diseno),
-        urls_archivos=urls_archivos_guardados(dispositivo, diseno),
-    )
+    guardadas = respuestas_guardadas(dispositivo, diseno)
+    # Sin nada guardado no hay archivo que enlazar: la consulta de los adjuntos se ahorra.
+    urls = urls_archivos_guardados(dispositivo, diseno) if guardadas else {}
+    return formulario_del_diseno(diseno, data, files, guardadas, urls_archivos=urls)
 
 
 # Lo que el alta ya no pide a mano: sale del primer responsable elegido (Cambio 450).
