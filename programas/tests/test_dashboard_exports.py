@@ -17,7 +17,7 @@ Tres fichas de la auditoría de octubre de 2026:
 """
 
 import csv
-from datetime import timedelta
+from datetime import datetime, timedelta
 from io import BytesIO, StringIO
 from unittest import mock
 
@@ -28,7 +28,8 @@ from django.urls import reverse
 from django.utils import timezone
 from openpyxl import load_workbook
 
-from programas.forms_reportes import DashboardBecasFiltroForm, _hace_anios
+from core.tests.reloj import ART, reloj_en
+from programas.forms_reportes import DashboardBecasFiltroForm
 from programas.models import Formulario, PreguntaGlobal, TipoCampo
 from programas.services import dashboard_becas as svc
 from programas.tests.test_dashboard_becas import HOY, VENTANA, DashboardBecasBase
@@ -268,17 +269,21 @@ class PeriodoYRecalculoTests(DashboardBecasBase):
         self.assertIn("no puede ser posterior a hoy", " ".join(form.non_field_errors()))
 
     def test_el_periodo_personalizado_tiene_techo_de_cinco_anios(self):
-        # Los límites salen de la misma función que usa el formulario: no dependen del día del
-        # mes ni del 29/02 (antes, `replace(day=1)` coincidía con el límite el día 1).
-        hoy = timezone.localdate()
-        limite = _hace_anios(hoy, DashboardBecasFiltroForm.MAX_ANIOS_PERIODO)
-        al_limite = self._form(desde=limite.isoformat(), hasta=hoy.isoformat())
-        self.assertTrue(al_limite.is_valid(), al_limite.errors)
+        # Referencia propia (no `_hace_anios`) y reloj congelado: no depende del día de la corrida
+        # y un límite de 4 o 6 años da rojo. Cubre un día cualquiera y el 29/02 bisiesto.
+        casos = (
+            (datetime(2026, 12, 1, 12, 0, tzinfo=ART), "2026-12-01", "2021-12-01", "2021-11-30"),
+            (datetime(2028, 2, 29, 12, 0, tzinfo=ART), "2028-02-29", "2023-02-28", "2023-02-27"),
+        )
+        for ahora, hasta, en_el_limite, un_dia_de_mas in casos:
+            with self.subTest(hoy=hasta), reloj_en(ahora):
+                al_limite = self._form(desde=en_el_limite, hasta=hasta)
+                self.assertTrue(al_limite.is_valid(), al_limite.errors)
 
-        form = self._form(desde=(limite - timedelta(days=1)).isoformat(), hasta=hoy.isoformat())
+                form = self._form(desde=un_dia_de_mas, hasta=hasta)
 
-        self.assertFalse(form.is_valid())
-        self.assertIn("5 años", " ".join(form.non_field_errors()))
+                self.assertFalse(form.is_valid())
+                self.assertIn("5 años", " ".join(form.non_field_errors()))
 
     def test_una_ventana_imposible_da_400_y_no_un_500(self):
         """``desde=2000-01-01&hasta=3999-12-31`` armaba ~104.000 semanas y las cacheaba,
