@@ -24,8 +24,8 @@ from django.core.exceptions import ValidationError
 from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
 from legajos.models import Ciudadano
 from programas.selectors.kits import fecha_hora
-from programas.services.configuracion_emergencia import texto_cantidad
 from programas.services import ingreso
+from programas.services.configuracion_emergencia import texto_cantidad
 
 PERSONA_FALLECIDA = "La persona figura fallecida en el Registro de Personas: no se le puede entregar."
 SEXO_INVALIDO = "Elegí un sexo de la lista."

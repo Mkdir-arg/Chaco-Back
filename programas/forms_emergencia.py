@@ -205,7 +205,9 @@ class InsumoForm(forms.ModelForm):
             self.fields["nombre"].disabled = True
             self.fields["unidad"].disabled = not self.unidad_corregible
         if self.unidad_corregible:
-            self.fields["unidad"].help_text = (
+            self.fields[
+                "unidad"
+            ].help_text = (
                 "Se puede corregir porque lo cargado no es una unidad. Escribí cómo se cuenta: bidón, pack, unidad."
             )
 
