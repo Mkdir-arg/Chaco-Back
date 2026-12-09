@@ -19,6 +19,7 @@ from programas.models import (
     Dispositivo,
     Edificio,
     InspeccionEdificio,
+    MiembroEquipoDispositivo,
     RespuestasAltaEdificio,
     Sector,
 )
@@ -67,8 +68,10 @@ class _BaseVincular(_BaseEdificio):
     def _errores(self, respuesta):
         return json.loads(respuesta.content)["errors"]
 
-    def _editor_del_geriatrico(self):
-        editor = self._usuario("editor_geriatrico", ("dispositivo.editar", "dispositivo.ver"), [self.geriatrico])
+    def _editor_del_geriatrico(self, *tambien):
+        editor = self._usuario(
+            "editor_geriatrico", ("dispositivo.editar", "dispositivo.ver"), [self.geriatrico, *tambien]
+        )
         cliente = self.client_class()
         cliente.force_login(editor)
         return cliente
@@ -117,7 +120,8 @@ class SeccionDelModalTests(_BaseVincular):
 
     def test_institucion_ajena_da_404(self):
         """Mutación: con `get_object_or_404(Dispositivo, pk=pk)` (sin el alcance) devuelve 200."""
-        cliente = self._editor_del_geriatrico()
+        # El edificio del CIS está en su alcance; la institución (el parador) no.
+        cliente = self._editor_del_geriatrico(self.cis)
         self.assertEqual(self._seccion(self.ajeno, self.a, cliente).status_code, 404)
 
     def test_edificio_fuera_de_alcance_da_404(self):
@@ -140,12 +144,24 @@ class SeccionDelModalTests(_BaseVincular):
         Dispositivo.objects.filter(pk=self.a.pk).update(estado=Dispositivo.Estado.CERRADO)
         self.assertEqual(self._seccion(self.ajeno).status_code, 404)
 
-    def test_quien_no_puede_editar_el_legajo_no_la_recibe(self):
-        """Mutación: sin `puede_editar_legajo` en la vista, quien solo mira recibe la sección."""
+    def test_quien_solo_tiene_alcance_de_edificios_no_la_recibe(self):
+        """Mutación: sin `puede_editar_legajo` en la vista, el miembro con alcance «Edificios» recibe la sección
+        (RN5: sumar un edificio a la institución es del legajo)."""
+        # Con alcance pleno en el CIS ve el edificio del CIS; en el parador solo el suyo (alcance «Edificios»).
+        miembro = self._usuario("miembro_edificios", ("dispositivo.editar", "dispositivo.ver"), [self.a, self.cis])
+        fila = MiembroEquipoDispositivo.objects.get(usuario=miembro, dispositivo=self.a)
+        fila.alcance = MiembroEquipoDispositivo.Alcance.EDIFICIOS
+        fila.save(update_fields=["alcance"])
+        fila.edificios.set([self.predio])
+        cliente = self.client_class()
+        cliente.force_login(miembro)
+        self.assertEqual(self._seccion(self.ajeno, cliente=cliente).status_code, 404)
+
+    def test_quien_no_puede_editar_en_el_programa_no_la_recibe(self):
         mira = self._usuario("mira_parador", ("dispositivo.ver",), [self.a])
         cliente = self.client_class()
         cliente.force_login(mira)
-        self.assertIn(self._seccion(self.ajeno, cliente=cliente).status_code, (403, 404))
+        self.assertEqual(self._seccion(self.ajeno, cliente=cliente).status_code, 403)
 
     def test_solo_get(self):
         respuesta = self.client.post(self._url_formulario(), {"edificio": self.ajeno.pk})
