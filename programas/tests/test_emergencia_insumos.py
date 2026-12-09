@@ -485,3 +485,57 @@ class MigracionDelNombreTests(BaseInsumos):
         modulo = importlib.import_module("programas.migrations.0141_linea_entrega_nombre_datos")
         operacion = modulo.Migration.operations[0]
         self.assertIsNotNone(operacion.reverse_code)
+
+
+class UnidadConLetrasTests(BaseInsumos):
+    """#1438: la unidad es cómo se cuenta el insumo, no una cantidad: una unidad no vacía lleva al menos una letra."""
+
+    def _form(self, **datos):
+        from programas.forms_emergencia import InsumoForm
+
+        return InsumoForm({"nombre": "Pañales", "unidad": "paquete", "regla_modo": "", **datos})
+
+    def test_el_form_rechaza_una_unidad_sin_letras(self):
+        for unidad in ("10", "12,5", "-", " 6 "):
+            with self.subTest(unidad=unidad):
+                form = self._form(unidad=unidad)
+                self.assertFalse(form.is_valid())
+                self.assertEqual(form.errors["unidad"], [servicio.MENSAJE_UNIDAD_SIN_LETRAS])
+
+    def test_el_alta_por_la_vista_rechaza_la_unidad_numerica_y_no_guarda(self):
+        respuesta = self.client.post(self.url, {"nombre": "QA-Agua", "unidad": "10", "regla_modo": ""})
+        self.assertContains(respuesta, servicio.MENSAJE_UNIDAD_SIN_LETRAS, status_code=400)
+        self.assertFalse(TipoKit.objects.filter(nombre="QA-Agua").exists())
+
+    def test_el_servicio_de_alta_rechaza_la_unidad_sin_letras(self):
+        for unidad in ("10", "12,5", "-"):
+            with self.subTest(unidad=unidad), self.assertRaises(ValidationError) as ctx:
+                servicio.crear_tipo_kit(self.supervisor, nombre="QA-Agua", unidad=unidad)
+            self.assertEqual(ctx.exception.message_dict["unidad"], [servicio.MENSAJE_UNIDAD_SIN_LETRAS])
+        self.assertFalse(TipoKit.objects.filter(nombre="QA-Agua").exists())
+
+    def test_el_servicio_de_edicion_rechaza_cambiar_a_una_unidad_sin_letras(self):
+        with self.assertRaises(ValidationError) as ctx:
+            servicio.editar_tipo_kit(self.supervisor, self.agua, unidad="10")
+        self.assertEqual(ctx.exception.message_dict["unidad"], [servicio.MENSAJE_UNIDAD_SIN_LETRAS])
+        self.agua.refresh_from_db()
+        self.assertEqual(self.agua.unidad, "bidón")
+
+    def test_unidades_con_letras_se_aceptan(self):
+        for unidad in ("bidón", "kg", "unidad", "m²", "pack 2", "6 l"):
+            with self.subTest(unidad=unidad):
+                self.assertTrue(self._form(unidad=unidad).is_valid())
+                tipo = servicio.crear_tipo_kit(self.supervisor, nombre=f"QA {unidad}", unidad=unidad)
+                self.assertEqual(tipo.unidad, unidad)
+
+    def test_un_insumo_viejo_con_unidad_numerica_se_edita_si_la_unidad_no_cambia(self):
+        viejo = TipoKit.objects.create(nombre="Agua (bidon 6l)", unidad="10", orden=9)
+        # Por el servicio: cambia solo el orden.
+        servicio.editar_tipo_kit(self.supervisor, viejo, unidad="10", orden=20)
+        viejo.refresh_from_db()
+        self.assertEqual((viejo.unidad, viejo.orden), ("10", 20))
+        # Por la vista: cambia solo la regla; el form recibe la unidad vieja tal cual.
+        datos = self._form_de(viejo, regla_modo="DOTACION", regla_cantidad="1", regla_por="PERSONA")
+        self.assertEqual(self.client.post(self.url, datos).status_code, 302)
+        viejo.refresh_from_db()
+        self.assertEqual((viejo.unidad, viejo.regla_modo), ("10", "DOTACION"))
