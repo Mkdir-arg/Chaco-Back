@@ -292,6 +292,46 @@ class RelevamientoEnCampoTests(_Base):
                 eliminar(rel, self.eliminador)
                 self.assertFalse(Relevamiento.objects.filter(pk=rel.pk).exists())
 
+    def _relevamiento(self, tipo, inicio):
+        rel = Relevamiento.objects.create(
+            convocatoria=self.convocatoria,
+            territorial=None if tipo == Relevamiento.Tipo.PUBLICO else self.admin,
+            fecha_asignada=inicio,
+            fecha_hasta=inicio + timedelta(days=6),
+            zona="P",
+            tipo=tipo,
+        )
+        Relevamiento.objects.filter(pk=rel.pk).update(estado=Relevamiento.Estado.EN_CURSO)
+        return rel
+
+    def test_publico_que_todavia_no_abrio_no_cuenta_como_en_campo(self):
+        # Nace EN_CURSO aunque su inicio sea futuro, pero el link aún no acepta inscripciones (#1433).
+        rel = self._relevamiento(Relevamiento.Tipo.PUBLICO, timezone.now() + timedelta(days=3))
+        marcados = eliminar(self.convocatoria, self.eliminador)
+        self.assertEqual(marcados["relevamientos"], 2)
+        self.assertFalse(Relevamiento.objects.filter(pk=rel.pk).exists())
+
+    def test_publico_ya_abierto_en_curso_bloquea(self):
+        for inicio in (timezone.now() - timedelta(days=1), timezone.now() - timedelta(seconds=1)):
+            rel = self._relevamiento(Relevamiento.Tipo.PUBLICO, inicio)
+            with self.subTest(inicio=inicio), self.assertRaises(EliminacionBloqueada) as ctx:
+                eliminar(self.convocatoria, self.eliminador)
+            self.assertEqual((ctx.exception.casos, ctx.exception.en_campo), (0, 1))
+            rel.delete()
+
+    def test_no_publico_con_inicio_futuro_en_curso_sigue_bloqueando(self):
+        self._relevamiento(Relevamiento.Tipo.TERRITORIAL, timezone.now() + timedelta(days=3))
+        with self.assertRaises(EliminacionBloqueada) as ctx:
+            eliminar(self.convocatoria, self.eliminador)
+        self.assertEqual(ctx.exception.en_campo, 1)
+
+    def test_publico_sin_abrir_con_un_caso_cargado_bloquea_por_casos(self):
+        rel = self._relevamiento(Relevamiento.Tipo.PUBLICO, timezone.now() + timedelta(days=3))
+        Formulario.objects.create(relevamiento=rel, celular="3624000000")
+        with self.assertRaises(EliminacionBloqueada) as ctx:
+            eliminar(self.convocatoria, self.eliminador)
+        self.assertEqual((ctx.exception.casos, ctx.exception.en_campo), (1, 0))
+
     def test_la_vista_avisa_el_motivo(self):
         Relevamiento.objects.filter(pk=self.relevamiento.pk).update(estado=Relevamiento.Estado.EN_CURSO)
         self.client.force_login(self.eliminador)

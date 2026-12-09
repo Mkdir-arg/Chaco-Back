@@ -40,8 +40,10 @@ from programas.selectors.emergencia_mesa import OPERADOR_MIOS, nombre_de, operad
 from programas.services.configuracion_emergencia import (
     CAMPOS_SLA,
     MENSAJE_NOMBRE_DUPLICADO,
+    MENSAJE_UNIDAD_SIN_LETRAS,
     nombre_de_kit_en_uso,
     normalizar_nombre,
+    unidad_tiene_letras,
 )
 from programas.services.emergencia import MOTIVOS_DE_CIERRE_MANUAL, NECESIDADES
 from programas.services.emergencia_alta import CasoAbiertoDeLaFamilia, DniRegistrado
@@ -224,6 +226,13 @@ class InsumoForm(forms.ModelForm):
         if nombre and nombre_de_kit_en_uso(nombre, excluir_pk=self.instance.pk):
             raise forms.ValidationError(MENSAJE_NOMBRE_DUPLICADO)
         return nombre
+
+    def clean_unidad(self):
+        """Solo hacia adelante: una unidad que no cambió (insumo viejo, o bloqueada por uso) no se vuelve a juzgar."""
+        unidad = (self.cleaned_data.get("unidad") or "").strip()
+        if "unidad" in self.changed_data and not unidad_tiene_letras(unidad):
+            raise forms.ValidationError(MENSAJE_UNIDAD_SIN_LETRAS)
+        return unidad
 
     def validate_unique(self):
         """El duplicado ya lo dijo ``clean_nombre``, sin distinguir mayúsculas: no se repite el error."""
