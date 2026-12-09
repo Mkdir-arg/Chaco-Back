@@ -33,6 +33,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from core.tests.candados import candados_tomados
 from core.tests.reloj import reloj_en
@@ -501,7 +502,9 @@ class ConvocatoriaEdicionTests(TestCase):
     def setUp(self):
         self.seg_a = _segmento("Seg A BEC-06")
         self.seg_b = _segmento("Seg B BEC-06")
-        self.convocatoria = _convocatoria(self.seg_a, "Conv BEC-06")
+        # Vigente el día de la corrida: «activo» con la fecha de fin vencida no pasa el form.
+        self.fin = timezone.localdate() + timedelta(days=180)
+        self.convocatoria = _convocatoria(self.seg_a, "Conv BEC-06", fecha_fin=self.fin)
         self.territorial = User.objects.create_user("terri-bec06", password="x")
 
     def _data(self, **cambios):
@@ -510,7 +513,7 @@ class ConvocatoriaEdicionTests(TestCase):
             "segmento": self.seg_a.pk,
             "subsegmento": "",
             "fecha_inicio": "2026-01-01",
-            "fecha_fin": "2026-12-31",
+            "fecha_fin": self.fin.isoformat(),
             "descripcion": "",
             "activo": "on",
         }

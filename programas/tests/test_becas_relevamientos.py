@@ -557,6 +557,12 @@ class CrearReasignarReprogramarTests(_BaseRelevTest):
 
 
 class FinalizarReabrirTests(_BaseRelevTest):
+    def setUp(self):
+        super().setUp()
+        # «Volver a campo» exige la convocatoria vigente: la de la base vence el 31/12/2026.
+        Convocatoria.objects.filter(pk=self.conv_a.pk).update(fecha_fin=timezone.localdate() + timedelta(days=60))
+        self.conv_a.refresh_from_db()
+
     def test_finalizar_relevamiento_en_curso(self):
         self.rel_a.estado = Relevamiento.Estado.EN_CURSO
         self.rel_a.save(update_fields=["estado"])

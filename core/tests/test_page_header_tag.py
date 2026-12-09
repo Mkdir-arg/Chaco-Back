@@ -1,6 +1,6 @@
 """Encabezado de página reutilizable (``{% page_header %}``) y migas de Becas."""
 
-from datetime import date
+from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
@@ -11,6 +11,7 @@ from django.template import Context, Template, TemplateSyntaxError
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from core import rbac
 from programas.management.commands.seed_becas import ROL_ADMIN
@@ -136,8 +137,8 @@ class _BecasBase(TestCase):
             nombre="Convocatoria 2026",
             segmento=cls.segmento,
             subsegmento=cls.subsegmento,
-            fecha_inicio=date(2026, 1, 1),
-            fecha_fin=date(2026, 12, 31),
+            fecha_inicio=timezone.localdate() - timedelta(days=180),
+            fecha_fin=timezone.localdate() + timedelta(days=180),
         )
 
     def contexto(self, user):
@@ -174,10 +175,16 @@ class BecasMigasTests(_BecasBase):
 
     def test_sin_subsegmento_y_con_relevamiento(self):
         conv = Convocatoria.objects.create(
-            nombre="Sin sub", segmento=self.segmento, fecha_inicio=date(2026, 1, 1), fecha_fin=date(2026, 12, 31)
+            nombre="Sin sub",
+            segmento=self.segmento,
+            fecha_inicio=timezone.localdate() - timedelta(days=180),
+            fecha_fin=timezone.localdate() + timedelta(days=180),
         )
         rel = Relevamiento.objects.create(
-            convocatoria=conv, territorial=self.admin, fecha_asignada=date(2026, 6, 1), zona="Z"
+            convocatoria=conv,
+            territorial=self.admin,
+            fecha_asignada=timezone.localdate() - timedelta(days=30),
+            zona="Z",
         )
         migas = becas_migas(self.contexto(self.admin), rel)
         self.assertEqual(
