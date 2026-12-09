@@ -10,7 +10,7 @@ from django.contrib.messages import get_messages
 from django.urls import reverse
 
 from legajos.models import Ciudadano
-from programas.models import MiembroEquipoDispositivo, OperacionStock
+from programas.models import MiembroEquipoDispositivo, OperacionStock, TipoKit
 from programas.tests.base_stock import BaseEntrega
 from programas.views.stock import EntregarAPersonaView
 
@@ -238,6 +238,19 @@ class ElGetNoEscribeTests(BaseWebEntregar):
         self.assertContains(respuesta, self.disp.nombre)
         self.assertNotContains(respuesta, self.disp_b.nombre)
         self.assertNotContains(respuesta, self.edificio_b.nombre)
+
+    def test_lo_que_recibio_antes_se_lee_como_insumo_dos_puntos_cantidad_y_unidad(self):
+        """Decisión del PM (Cambio 631): «Colchón: 2 · 10», no «Colchón · 2 · 10»."""
+
+        self._sembrar(self.colchon, 3)
+        diez = TipoKit.objects.create(nombre="Agua", unidad="10")
+        self._sembrar(diez, 4)
+        self._entregar(lineas={self.colchon.pk: 2, diez.pk: 3})
+        respuesta = self.client.get(self._url(), {"dni": "30111222"})
+        self.assertContains(respuesta, "Colchón stock: 2 · unidad")
+        self.assertContains(respuesta, "Agua: 3 · 10")
+        self.assertNotContains(respuesta, "Colchón stock · 2")
+        self.assertNotContains(respuesta, "Agua · 3")
 
 
 class ElPostEntregaTests(BaseWebEntregar):
