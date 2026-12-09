@@ -61105,6 +61105,7 @@ Desplegar el código anterior. Las coordenadas cargadas quedan en la tabla y las
 - **21/11/2026:** alta del cambio.
 - **21/11/2026:** auditoría del #1290: el edificio reservado no va a Google, orden de los campos del modal y error de coordenadas visible.
 - **27/11/2026:** el aviso por domicilio aproximado se resolvió en el Cambio 619, en la pieza compartida (también sale en este modal).
+- **09/12/2026:** `/mapa/` deja de armar a mano la regla del edificio reservado y usa `exists_edificio_reservado("pk")` (MINOR diferido de la auditoría). Sin cambio de comportamiento: `Dispositivo.tipo` no es nulo y `Dispositivo` no tiene borrado lógico, así que el `exclude(...)` anterior y el helper dan lo mismo.
 
 ---
 
