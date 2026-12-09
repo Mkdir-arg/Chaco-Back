@@ -21,7 +21,7 @@ from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_ingresado_valido, normalizar_dni
+from core.dni import validar_dni_ingresado
 from legajos.models import Ciudadano
 from programas.selectors.kits import fecha_hora
 from programas.services import ingreso
@@ -101,9 +101,10 @@ def resolver_persona(dni, sexo="", nombre="", apellido=""):
     :class:`PersonaSinDatos` si no alcanza para identificarla. Con legajo no consulta al Registro ni mira el resto.
     """
 
-    if not dni_ingresado_valido(dni):
-        raise ValidationError({"dni": MENSAJE_DNI_INVALIDO})
-    numero = normalizar_dni(dni)
+    try:
+        numero = validar_dni_ingresado(dni)
+    except ValidationError as error:
+        raise ValidationError({"dni": error.messages}) from None
     sexo = _texto(sexo).upper()
     if sexo and sexo not in SEXOS:
         raise ValidationError({"sexo": SEXO_INVALIDO})
