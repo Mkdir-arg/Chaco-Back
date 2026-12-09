@@ -25,7 +25,7 @@ cargan junto a `nodo-formulario-tipo.js`).
   recuadro: firmar de nuevo la reemplaza.
 - Un formulario que vuelve con errores redibuja el trazo desde el campo oculto.
 - Firmar a medias (trazo sin nombre o DNI, o al revés) es error del campo; el DNI usa la regla única de
-  `core.dni` para lo que escribe una persona (`dni_ingresado_valido`, Cambio 634: con letras se rechaza,
+  `core.dni` para lo que escribe una persona (`dni_ingresado_valido`, Cambio 635: con letras se rechaza,
   con puntos, espacios o guiones se acepta). Sin cambio visual.
 
 ## Para ver una firma
