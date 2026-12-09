@@ -7,7 +7,8 @@ from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 
 from core.utils_fechas import q_rango_local
-from programas.models import Dispositivo, MovimientoStock, OperacionStock, SaldoStock, TipoKit
+from programas.models import MovimientoStock, OperacionStock, SaldoStock, TipoKit
+from programas.services.ubicacion_reservada import exists_edificio_reservado
 
 
 def saldos_de(dispositivo, edificio):
@@ -144,12 +145,9 @@ def entregas_de_persona(ciudadano):
     siendo la de la pantalla de entrega, con su propia salida.
     """
 
-    ocupado_por_reservada = Dispositivo.objects.filter(
-        edificios=OuterRef("edificio_id"), tipo__ubicacion_reservada=True
-    )
     return (
         _entregas_a(ciudadano)
-        .annotate(edificio_reservado=Exists(ocupado_por_reservada))
+        .annotate(edificio_reservado=exists_edificio_reservado("edificio_id"))
         .values(
             "id",
             "creado_en",

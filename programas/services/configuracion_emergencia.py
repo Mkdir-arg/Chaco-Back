@@ -204,15 +204,35 @@ def nombre_de_kit_en_uso(nombre, excluir_pk=None):
 
 
 def unidad_tiene_letras(unidad):
-    """Una unidad no vacía cuenta con al menos una letra (Unicode: «bidón», «kg», «m²»; no «10», «12,5», «-»)."""
+    """Una unidad con al menos una letra (Unicode: «bidón», «kg», «m²»; no «10», «12,5», «-»).
+
+    La unidad **vacía devuelve ``True`` a propósito**: que falte la frena el campo obligatorio del modelo, con su propio
+    mensaje; esta regla solo juzga lo que está escrito.
+    """
     unidad = (unidad or "").strip()
     return not unidad or any(caracter.isalpha() for caracter in unidad)
 
 
 def validar_unidad_de_insumo(unidad):
-    """Única regla de la unidad de un insumo: la usan el formulario y el servicio (alta y edición)."""
+    """Regla de la unidad en el **servicio** (alta y edición). El formulario (``InsumoForm.clean_unidad``) aplica la
+    misma :func:`unidad_tiene_letras` por su cuenta, para marcar el error en el campo antes de llegar acá."""
     if not unidad_tiene_letras(unidad):
         raise ValidationError({"unidad": MENSAJE_UNIDAD_SIN_LETRAS})
+
+
+def texto_cantidad(cantidad, unidad):
+    """Cómo se lee una cantidad con su unidad: «12 · bidón». Sin unidad, solo el número: «12».
+
+    El «·» separa el número de la unidad: una unidad numérica vieja («10») no se pega a la cantidad («12 · 10», no
+    «12 10»). Es el mismo formato que arma la app (``textoCantidad`` de Chaco-mobile): hay un solo texto para las dos.
+    """
+    unidad = (unidad or "").strip()
+    return f"{cantidad} · {unidad}" if unidad else f"{cantidad}"
+
+
+def texto_insumo_cantidad(nombre, cantidad, unidad):
+    """«Colchón: 18 · unidad»: el insumo, dos puntos y su :func:`texto_cantidad` (la app: ``textoInsumoCantidad``)."""
+    return f"{nombre}: {texto_cantidad(cantidad, unidad)}"
 
 
 def _validar_tipo_kit(tipo):
@@ -272,15 +292,28 @@ def insumo_usado_en_entregas(tipo):
     return tipo.pk is not None and tipo.lineas_de_entrega.exists()
 
 
+def unidad_corregible(tipo):
+    """¿La unidad de ``tipo`` se puede corregir aunque el insumo ya se haya usado? Solo si la actual no tiene letras.
+
+    Excepción acotada a la regla del Cambio 578 (Cambio 631): pasar de «10» a «bidón» no cambia el sentido de lo que se
+    entregó, lo arregla; las líneas viejas conservan la unidad que tenían. Una unidad con letras sigue bloqueada.
+    """
+    return not unidad_tiene_letras(tipo.unidad)
+
+
 def _exigir_identidad_intacta(tipo, campos):
-    """Regla 1 (Cambio 578): un insumo usado no cambia de nombre ni de unidad.
+    """Regla 1 (Cambio 578): un insumo usado no cambia de nombre ni de unidad (salvo :func:`unidad_corregible`).
 
     Compara contra lo que hay en la fila ya bloqueada, no contra lo que la pantalla mostraba:
     un insumo que se usó entre el GET y el POST también se rechaza.
     """
     cambian = [campo for campo in CAMPOS_DE_IDENTIDAD if campo in campos and campos[campo] != getattr(tipo, campo)]
     if cambian and insumo_usado_en_entregas(tipo):
-        raise ValidationError({campo: MENSAJE_INSUMO_USADO for campo in cambian})
+        if unidad_corregible(tipo):
+            # Única excepción (Cambio 631): una unidad actual sin letras («10») se corrige; el nombre sigue bloqueado.
+            cambian = [campo for campo in cambian if campo != "unidad"]
+        if cambian:
+            raise ValidationError({campo: MENSAJE_INSUMO_USADO for campo in cambian})
 
 
 @transaction.atomic

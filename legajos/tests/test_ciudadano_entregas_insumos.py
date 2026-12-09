@@ -87,7 +87,7 @@ class AlcanceDeLasEntregasTests(BaseLegajoEntregas):
 
         self.assertContains(respuesta, 'id="tab-btn-entregas_insumos"')
         self.assertContains(respuesta, f"{self.disp.nombre} · {self.edificio.nombre}")
-        self.assertContains(respuesta, "2 Frazada stock (unidad)")
+        self.assertContains(respuesta, "Frazada stock: 2 · unidad")
         self.assertContains(respuesta, "Entrega en mano")
 
     def test_entrega_en_otra_institucion_figura_sin_lugar_ni_observacion(self):
@@ -153,7 +153,7 @@ class UbicacionReservadaTests(BaseLegajoEntregas):
         filas = respuesta.context["entregas_insumos"].object_list
         self.assertEqual([fila["lugar"] for fila in filas], [RESERVADA])
         # La entrega se muestra: fecha e insumos con su cantidad.
-        self.assertContains(respuesta, "3 Colchón stock (unidad)")
+        self.assertContains(respuesta, "Colchón stock: 3 · unidad")
         self.assertContains(respuesta, RESERVADA)
         for dato in (reservada.nombre, reservada.localidad, edificio.nombre, reservada.codigo):
             self.assertNotContains(respuesta, dato)
@@ -253,7 +253,7 @@ class ContenidoDeLaSolapaTests(BaseLegajoEntregas):
         filas = self._html(self.lector).context["entregas_insumos"].object_list
 
         self.assertEqual([fila["observacion"] for fila in filas], ["segunda", "primera"])
-        self.assertEqual(filas[0]["lineas"], ["2 Colchón stock (unidad)", "4 Frazada stock (unidad)"])
+        self.assertEqual(filas[0]["lineas"], ["Colchón stock: 2 · unidad", "Frazada stock: 4 · unidad"])
 
     def test_no_se_mezclan_las_entregas_de_otra_persona(self):
         self._entregar(dni="30999888", nombre="Otra", apellido="Persona")

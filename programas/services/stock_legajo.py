@@ -21,6 +21,7 @@ from django.core.paginator import Page, Paginator
 from core import rbac
 from programas.selectors import stock as selectores
 from programas.selectors.kits import fecha_hora
+from programas.services.configuracion_emergencia import texto_insumo_cantidad
 from programas.services.dispositivos import (
     CAP_STOCK_AJUSTAR,
     CAP_STOCK_ENTREGAR,
@@ -48,15 +49,16 @@ def ve_entregas_de_insumos(user):
 
 
 def _linea(linea):
-    unidad = f" ({linea['unidad']})" if linea["unidad"] else ""
-    return f"{linea['cantidad']} {linea['nombre']}{unidad}"
+    return texto_insumo_cantidad(linea["nombre"], linea["cantidad"], linea["unidad"])
 
 
 def entregas_del_legajo(user, ciudadano, numero_de_pagina=None):
     """Una página de las entregas de insumos de ``ciudadano``, de la más nueva a la más vieja.
 
     Devuelve un ``Page`` de Django (para el pie de paginación) cuyos elementos son
-    ``{"fecha", "lugar", "observacion", "reservada", "lineas": ["2 Frazada (unidad)"]}``. Cantidad de consultas fija:
+    ``{"fecha", "lugar", "observacion", "lineas": ["Frazada: 2 · unidad"]}``. ``lugar`` ya viene resuelto: la
+    institución y el edificio, «Otra institución» o «Ubicación reservada» (reservada es la del tipo **o** la del
+    edificio, Cambio 526). Cantidad de consultas fija:
     el conteo, la página, los insumos de las operaciones de la página y los pares en alcance (estas dos últimas solo si
     la página trae algo), sin importar cuántas entregas ni cuántos insumos haya. Quien llama exige antes
     :func:`ve_entregas_de_insumos`.
