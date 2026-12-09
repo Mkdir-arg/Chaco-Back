@@ -28,7 +28,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Case, Count, Exists, IntegerField, OuterRef, Q, Subquery, Value, When
 from django.utils import timezone
 
-from core.dni import DIGITOS_ASCII, dni_valido, normalizar_dni
+from core.dni import dni_ingresado_valido, normalizar_dni
 from programas.models import CasoEmergencia, Derivacion, Dispositivo, Estadia, IntegranteGrupo, Plaza, TrazaCaso
 from programas.services.emergencia_programa import puede_operar_la_mesa
 from programas.services.ocupacion import ocupacion_de_plazas
@@ -351,19 +351,9 @@ def _q_de_texto(texto):
     q = Q()
     for palabra in palabras:
         q &= _q_de_palabra(palabra)
-    if len(palabras) > 1 and _es_dni_partido(texto):
+    if len(palabras) > 1 and dni_ingresado_valido(texto):
         q |= _q_de_dni(normalizar_dni(texto))
     return q
-
-
-#: Lo que puede separar los dígitos de un DNI escrito a mano.
-_SEPARADORES_DE_DNI = frozenset(" .-")
-
-
-def _es_dni_partido(texto):
-    """¿``texto`` es un DNI con separadores? Solo dígitos, espacios, puntos y guiones, y un largo válido."""
-
-    return all(ch in DIGITOS_ASCII or ch in _SEPARADORES_DE_DNI for ch in texto.strip()) and dni_valido(texto)
 
 
 def bandeja(filtros=None, *, sla=None, ahora=None, semaforos=None):

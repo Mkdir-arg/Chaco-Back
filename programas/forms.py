@@ -13,7 +13,7 @@ from django.utils.dateparse import parse_date
 from django.utils.functional import cached_property
 
 from core.coordenadas import VALIDADORES_LATITUD, VALIDADORES_LONGITUD, exigir_par
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import normalizar_dni, validar_dni_ingresado
 from core.edad import es_menor
 from core.models import Localidad, Municipio, Subsecretaria
 from core.selectors.geografia import localidades_operativas, municipios_operativos
@@ -1393,9 +1393,7 @@ class BusquedaCiudadanoDNIForm(forms.Form):
 
     def clean_dni(self):
         # RED-48: una sola regla de DNI en el repo (`core.dni.dni_valido`).
-        dni = normalizar_dni(self.cleaned_data["dni"])
-        if not dni_valido(dni):
-            raise forms.ValidationError(MENSAJE_DNI_INVALIDO)
+        dni = validar_dni_ingresado(self.cleaned_data["dni"])
         return dni
 
 

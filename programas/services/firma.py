@@ -18,7 +18,7 @@ from pathlib import Path
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from core.dni import dni_valido, normalizar_dni
+from core.dni import dni_ingresado_valido, normalizar_dni
 from core.validators import validar_firma
 
 #: La imagen del trazo: PNG y chica. Un canvas de 600x200 en blanco y negro pesa unos KB.
@@ -57,7 +57,7 @@ def errores_del_firmante(valor):
     nombre = " ".join(str(valor.get("nombre") or "").split())
     if not nombre or len(nombre) > _LARGO_NOMBRE:
         errores.append(MENSAJE_SIN_NOMBRE)
-    if not dni_valido(valor.get("dni")):
+    if not dni_ingresado_valido(valor.get("dni")):
         errores.append(MENSAJE_DNI)
     return errores
 

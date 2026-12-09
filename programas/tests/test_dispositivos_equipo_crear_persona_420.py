@@ -270,6 +270,14 @@ class AltaTests(BaseCrear):
         self.assertEqual(respuesta.status_code, 400)
         self.assertIn("dni", respuesta.json()["errors"])
 
+    def test_un_dni_con_letras_se_rechaza_en_su_campo(self):
+        """#1441: la letra no se borra para crear a otra persona."""
+        respuesta = self._crear(dni="3011122A")
+
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("dni", respuesta.json()["errors"])
+        self._sin_alta()
+
     def test_el_nombre_de_usuario_no_choca_con_otra_cuenta(self):
         User.objects.create_user(username=DNI_NUEVO, password="x")
 

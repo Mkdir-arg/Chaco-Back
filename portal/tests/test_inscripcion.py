@@ -182,6 +182,19 @@ class ServiciosInscripcionTests(_BaseInscripcionTest):
 
 
 class Paso1FlujoTests(_BaseInscripcionTest):
+    def test_un_dni_con_letras_se_rechaza_y_no_consulta(self):
+        """#1441: «3012345A» no se vuelve «3012345»; el paso 1 vuelve con el error en el campo."""
+        for dni in ("3012345A", "3O123456", "abc"):
+            with self.subTest(dni=dni), patch("programas.services.identidad.consultar_persona") as mock_consulta:
+                try:
+                    resp = self._post_paso1(dni=dni)
+                except AttributeError as exc:
+                    _tolerar_render_local(exc)
+                    return
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn("dni", resp.context["form"].errors)
+                mock_consulta.assert_not_called()
+
     def test_token_invalido_404(self):
         try:
             resp = self.client.get(reverse("portal:inscripcion_paso1", kwargs={"token": uuid4()}))

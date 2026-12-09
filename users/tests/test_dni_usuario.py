@@ -21,6 +21,7 @@ from django.db import connection
 from django.test import TestCase, TransactionTestCase, tag
 
 from core import rbac
+from core.dni import MENSAJE_DNI_INVALIDO
 from programas.tests.base_becas import ProgramaBecasSembrado
 from users.forms import CustomUserChangeForm, UserCreationForm
 from users.models import Capacidad, Profile, RolMeta
@@ -80,6 +81,25 @@ class DniDelUsuarioTests(ProgramaBecasSembrado, TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn("dni", form.errors)
+
+    def test_un_dni_con_letras_se_rechaza_en_el_alta(self):
+        """#1441: «abc» ya no se guarda como «sin DNI» en silencio, ni «1234S678» como otro número."""
+        for dni in ("abc", "3011122A", "3O111222"):
+            with self.subTest(dni=dni):
+                form = UserCreationForm(data=_datos_de_alta(dni=dni))
+
+                self.assertFalse(form.is_valid())
+                self.assertIn("dni", form.errors)
+
+    def test_un_dni_con_letras_no_dice_duplicado_de_un_numero_que_nadie_escribio(self):
+        """Ronda 2 de #1441: «3011122A» con el usuario 3011122 existente: solo el error de DNI inválido."""
+        ajeno = User.objects.create_user("ajeno_letras", password="x")
+        Profile.objects.update_or_create(user=ajeno, defaults={"dni": "3011122"})
+
+        form = UserCreationForm(data=_datos_de_alta(dni="3011122A"))
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors["dni"], [MENSAJE_DNI_INVALIDO])
 
     def test_sin_dni_se_guarda_nulo(self):
         """El Cambio 5: puede haber varios usuarios sin DNI."""
@@ -142,6 +162,12 @@ class DniLegacyDelUsuarioTests(ProgramaBecasSembrado, TestCase):
 
     def test_cambiarlo_por_otro_invalido_sigue_sin_poder(self):
         form = self._editar(dni="999")
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("dni", form.errors)
+
+    def test_cambiarlo_por_uno_con_letras_no_se_tolera(self):
+        form = self._editar(dni="3011122A")
 
         self.assertFalse(form.is_valid())
         self.assertIn("dni", form.errors)

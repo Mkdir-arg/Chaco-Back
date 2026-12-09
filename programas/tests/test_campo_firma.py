@@ -96,6 +96,15 @@ class FirmanteTests(SimpleTestCase):
         with self.assertRaises(ValidationError):
             normalizar_firmante({"nombre": "Ana", "dni": "abc"})
 
+    def test_rechaza_el_dni_con_letras_y_acepta_separadores(self):
+        """#1441: la letra no se borra en silencio."""
+        for dni in ("3011122A", "3O111222"):
+            with self.subTest(dni=dni):
+                self.assertEqual(errores_del_firmante({"nombre": "Ana", "dni": dni}), [MENSAJE_DNI])
+        for dni in ("30.111.222", "30 111 222", "30-111-222"):
+            with self.subTest(dni=dni):
+                self.assertEqual(errores_del_firmante({"nombre": "Ana", "dni": dni}), [])
+
     def test_la_fecha_del_cliente_no_vale(self):
         primera = normalizar_firmante({**FIRMANTE, "firmado": "2000-01-01T00:00:00+00:00"})
 
