@@ -11,6 +11,10 @@
  * que no bloquea el guardado; se va al mover el marcador, tocar el mapa, escribir las coordenadas a mano o ubicar de nuevo.
  * Con `data-a-pedido` (domicilio de una persona, SEC-33) no se le pide nada a Google al abrir la
  * pantalla: el mapa carga recién con «Ubicar en el mapa» o «Ver en el mapa».
+ * Con `data-automatico` (solo el edificio: no es el domicilio de una persona) Google ubica la dirección sin botón,
+ * una vez por dirección distinta: al salir del bloque calle · número · localidad · provincia, al verse la pieza sin
+ * coordenadas (editar un edificio viejo) y al guardar, que espera la respuesta. En ese modo un resultado aproximado
+ * no se escribe en los campos: se centra el mapa ahí y el punto exacto lo marca la persona.
  * Requiere window.NodoMapa (components/_google_maps.html), cargado antes que este archivo; la regla de precisión
  * del resultado es NodoMapa.esPreciso.
  */
@@ -25,10 +29,14 @@
     manual: ['badge-info', 'fa-hand-pointer', 'Marcado a mano'],
     elegir: ['badge-warning', 'fa-list-ul', 'Elegí una opción'],
     cambio: ['badge-warning', 'fa-rotate', 'El domicilio cambió: volvé a ubicarlo'],
-    nada: ['badge-warning', 'fa-circle-question', 'No encontrado']
+    nada: ['badge-warning', 'fa-circle-question', 'No encontrado'],
+    aproximado: ['badge-warning', 'fa-circle-question', 'Aproximada: sin guardar']
   };
   var ZOOM_PUNTO = 17;
   var MAX_CANDIDATOS = 5;
+  var ZOOM_APROXIMADO = 15;
+  // Guardar espera a Google como mucho esto: sin respuesta, el edificio se guarda sin coordenadas.
+  var ESPERA_AL_GUARDAR_MS = 8000;
 
   function numero(valor) {
     var n = parseFloat(String(valor || '').replace(',', '.'));
@@ -51,6 +59,7 @@
     var campoLocalidad = raiz.dataset.localidad ? document.getElementById(raiz.dataset.localidad) : null;
     var campoProvincia = raiz.dataset.provinciaId ? document.getElementById(raiz.dataset.provinciaId) : null;
     var aPedido = raiz.hasAttribute('data-a-pedido');
+    var automatico = raiz.hasAttribute('data-automatico');
     var ver = q('ubicacion-ver');
     var boton = q('ubicacion-buscar');
     var badge = q('ubicacion-estado');
@@ -65,6 +74,11 @@
     var textoBoton = boton.innerHTML;
     var mapa = null, marcador = null, geocoder = null, Marcador = null, Pin = null;
     var consultaUbicada = '';
+    // Modo automático: las direcciones ya consultadas (cada consulta se cobra), la búsqueda en curso y si la persona ya
+    // puso el punto a mano (entonces Google no lo pisa).
+    var intentadas = {};
+    var enCurso = null;
+    var tocadoAMano = false;
 
     function estado(clave) {
       var e = ESTADOS[clave];
@@ -123,6 +137,7 @@
           var p = comoLiteral(marcador.position);
           escribir(p.lat, p.lng);
           mostrarAviso(null);
+          tocadoAMano = true;
           estado(consultaUbicada ? 'ajustado' : 'manual');
         });
       } else {
@@ -160,6 +175,7 @@
         b.addEventListener('click', function () {
           candidatos.hidden = true;
           var p = comoLiteral(r.geometry.location);
+          if (automatico && !window.NodoMapa.esPreciso(r)) { soloCentrar(p); return; }
           consultaUbicada = consulta();
           fijar(p.lat, p.lng, 'google', true);
           mostrarAviso(window.NodoMapa.esPreciso(r) ? null : 'aproximado');
@@ -169,9 +185,20 @@
       });
       candidatos.hidden = false;
       estado('elegir');
-      lista.querySelector('button').focus();
+      if (!sinFoco) { lista.querySelector('button').focus(); }
     }
-    function ubicar() {
+    // Modo automático con un resultado aproximado: no se escribe nada (decisión del PM); el mapa se centra en la zona
+    // para que la persona toque el lugar exacto.
+    function soloCentrar(p) {
+      mapa.panTo({ lat: p.lat, lng: p.lng });
+      mapa.setZoom(ZOOM_APROXIMADO);
+      estado('aproximado');
+      mostrarAviso('aproximado-sin-guardar');
+    }
+    var sinFoco = false;
+    function ubicar(solo) {
+      // `solo`: la pidió el modo automático, no la persona. No se le mueve el foco.
+      sinFoco = Boolean(solo);
       if (!campoDomicilio.value.trim()) {
         // Pudo vaciarse mientras cargaba Google, con el botón ya en «Buscando…»: se libera.
         ocupado(false);
@@ -184,7 +211,7 @@
       candidatos.hidden = true;
       ocupado(true);
       var pedido = consulta();
-      geocoder.geocode({ address: pedido, region: 'ar', componentRestrictions: { country: 'AR' }, fulfillOnZeroResults: true })
+      return geocoder.geocode({ address: pedido, region: 'ar', componentRestrictions: { country: 'AR' }, fulfillOnZeroResults: true })
         .then(function (respuesta) {
           var vistos = {};
           var resultados = (respuesta.results || []).filter(function (r) {
@@ -202,6 +229,7 @@
             return;
           }
           var p = comoLiteral(resultados[0].geometry.location);
+          if (automatico && !window.NodoMapa.esPreciso(resultados[0])) { soloCentrar(p); return; }
           consultaUbicada = pedido;
           fijar(p.lat, p.lng, 'google', true);
           if (!window.NodoMapa.esPreciso(resultados[0])) { mostrarAviso('aproximado'); }
@@ -271,6 +299,7 @@
               if (!p) { return; }
               candidatos.hidden = true;
               mostrarAviso(null);
+              tocadoAMano = true;
               fijar(p.lat, p.lng, consultaUbicada || conPunto ? 'ajustado' : 'manual', false);
             });
             return m;
@@ -291,7 +320,65 @@
       // «Buscando…» desde que se pide: en un mapa a pedido, la carga de Google tarda, y un
       // segundo Enter o clic durante ese rato colgaría otro `ubicar` (otra consulta cobrada).
       ocupado(true);
-      cargarMapa().then(ubicar, function () { ocupado(false); });
+      cargarMapa().then(function () { return ubicar(false); }, function () { ocupado(false); });
+    }
+
+    // ---- Modo automático (edificio) ----
+    var camposDomicilio = [campoDomicilio, campoExtra, campoLocalidad, campoProvincia].filter(Boolean);
+    function completa() {
+      return Boolean(campoDomicilio.value.trim() && textoDe(campoLocalidad));
+    }
+    // La dirección con la que se cargaron las coordenadas guardadas: esa no se vuelve a consultar.
+    var consultaGuardada = conPunto ? consulta() : '';
+    function hayQueUbicar() {
+      if (!automatico || tocadoAMano || enCurso || boton.hidden || boton.disabled || !completa()) { return false; }
+      var pedido = consulta();
+      return pedido !== consultaUbicada && pedido !== consultaGuardada && !intentadas[pedido];
+    }
+    function ubicarSolo() {
+      if (!hayQueUbicar()) { return enCurso; }
+      intentadas[consulta()] = true;
+      ocupado(true);
+      enCurso = cargarMapa()
+        .then(function () { return ubicar(true); }, function () { ocupado(false); })
+        .then(function () { enCurso = null; }, function () { enCurso = null; });
+      return enCurso;
+    }
+    if (automatico) {
+      camposDomicilio.forEach(function (campo) {
+        // Al salir del bloque de la dirección, no de cada campo: pasar de la calle al número no consulta.
+        campo.addEventListener('focusout', function () {
+          setTimeout(function () {
+            if (camposDomicilio.indexOf(document.activeElement) === -1) { ubicarSolo(); }
+          }, 0);
+        });
+      });
+      // Editar un edificio viejo sin coordenadas: se ubica cuando la pieza se ve (el modal abierto le da tamaño al mapa).
+      if (window.IntersectionObserver) {
+        new IntersectionObserver(function (entradas) {
+          if (entradas.some(function (e) { return e.isIntersecting; })) { ubicarSolo(); }
+        }).observe(raiz);
+      }
+      var form = raiz.closest ? raiz.closest('form') : null;
+      var dejarPasar = false;
+      if (form) {
+        // Escucha en el form, antes que el envío AJAX (que escucha en document): si falta ubicar, espera a Google.
+        form.addEventListener('submit', function (e) {
+          if (dejarPasar) { dejarPasar = false; return; }
+          var espera = ubicarSolo();
+          if (!espera) { return; }
+          e.preventDefault();
+          e.stopPropagation();
+          var quien = e.submitter && e.submitter.form === form ? e.submitter : undefined;
+          var idTope = null;
+          var tope = new Promise(function (r) { idTope = setTimeout(r, ESPERA_AL_GUARDAR_MS); });
+          Promise.race([espera, tope]).then(function () {
+            clearTimeout(idTope);
+            dejarPasar = true;
+            form.requestSubmit(quien);
+          });
+        });
+      }
     }
 
     if (aPedido) {
@@ -320,7 +407,8 @@
       q('ubicacion-lat').textContent = lat.toFixed(6);
       q('ubicacion-lng').textContent = lng.toFixed(6);
       // Escribir las coordenadas desmiente solo el aviso «aproximado»: «error» y «no-encontrado» siguen vigentes.
-      if (avisoActual === 'aproximado') { mostrarAviso(null); }
+      if (avisoActual === 'aproximado' || avisoActual === 'aproximado-sin-guardar') { mostrarAviso(null); }
+      tocadoAMano = true;
       estado('manual');
       if (!mapa) { ver.hidden = !aPedido || Boolean(carga); return; }
       ponerMarcador(lat, lng);

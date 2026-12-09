@@ -7,7 +7,7 @@
 (`programas/templates/programas/dispositivos/legajo/form.html`). **A pedido:** alta manual, confirmación con
 RENAPER y edición del ciudadano (`legajos/templates/legajos/ciudadano_manual_form.html`,
 `ciudadano_confirmar_form.html`, `ciudadano_edit_form.html`) y la dirección del Formulario 1 de Emergencia, en
-«Nuevo caso» de la mesa y en la puerta del dispositivo (`programas/templates/programas/emergencia/_formulario1_bloques.html`) y el modal de edificio de la solapa Infraestructura del legajo de Dispositivos (`dispositivos/legajo/detail.html`: los campos del domicilio en su orden natural y la pieza al final con `domicilio_externo` y `domicilio_extra_id` = número; a pedido porque el modal está cerrado al cargar y un mapa creado ahí nace sin tamaño). Un edificio de ubicación reservada (`edificio_es_reservado`) **no** lleva la pieza: solo latitud y longitud a mano, sin cargar Google.
+«Nuevo caso» de la mesa y en la puerta del dispositivo (`programas/templates/programas/emergencia/_formulario1_bloques.html`) y el modal de edificio de la solapa Infraestructura del legajo de Dispositivos (`dispositivos/legajo/detail.html`: los campos del domicilio en su orden natural y la pieza al final con `domicilio_externo` y `domicilio_extra_id` = número; a pedido porque el modal está cerrado al cargar y un mapa creado ahí nace sin tamaño, y **automático** desde el Cambio 633). Un edificio de ubicación reservada (`edificio_es_reservado`) **no** lleva la pieza: solo latitud y longitud a mano, sin cargar Google.
 **Depende de:** el cargador de Google Maps (`.claude/design/componentes/mapa_google.md`).
 
 ## Invocación
@@ -35,6 +35,7 @@ RENAPER y edición del ciudadano (`legajos/templates/legajos/ciudadano_manual_fo
 | `provincia_id` | Opcional. Id del control de provincia; si tiene una elegida, reemplaza a `provincia` |
 | `provincia` | Opcional, «Chaco» por defecto |
 | `a_pedido` | Opcional. Con `True` la pantalla no le pide nada a Google al abrirse: el mapa carga con «Ubicar en el mapa» o, si ya hay coordenadas, con «Ver en el mapa». **Obligatorio en el domicilio de una persona** (SEC-33) |
+| `automatico` | Opcional, **solo para edificios** (Cambio 633). Con `True` Google ubica la dirección sin botón y un resultado aproximado no se guarda (ver *Modo automático*). Va junto con `a_pedido`. Nunca en el domicilio de una persona |
 | `wrapper_class` | Opcional, `sm:col-span-2` por defecto |
 
 ## Comportamiento
@@ -54,7 +55,7 @@ RENAPER y edición del ciudadano (`legajos/templates/legajos/ciudadano_manual_fo
 - El marcador (`AdvancedMarkerElement` con `PinElement` del color de marca) se arrastra; un clic en el mapa lo
   mueve. Latitud y longitud se escriben en los campos reales con 6 decimales y disparan `input`/`change`.
 - Badge de estado: Sin ubicar · Con ubicación · Ubicado con Google · Ajustado a mano · Marcado a mano · Elegí una
-  opción · El domicilio cambió: volvé a ubicarlo · No encontrado. Si cambia el domicilio, las coordenadas **no** se
+  opción · El domicilio cambió: volvé a ubicarlo · No encontrado · Aproximada: sin guardar (solo modo automático). Si cambia el domicilio, las coordenadas **no** se
   borran: el badge avisa.
 - **Cargar coordenadas a mano** abre los dos campos; escribir en ellos mueve el marcador. Si el guardado AJAX escribe un error en latitud o longitud, el bloque se abre solo (un observador de `nodo-ubicacion.js`): un error escondido en un modal no se ve.
 - Sin JS, sin `GOOGLE_MAPS_API_KEY`, con la key rechazada (`nodo-mapa:error`) o si falla la búsqueda: quedan
@@ -65,9 +66,20 @@ RENAPER y edición del ciudadano (`legajos/templates/legajos/ciudadano_manual_fo
   «Ver en el mapa» (solo con coordenadas guardadas); el recuadro del mapa no existe. Así abrir un legajo no le
   manda a Google la ubicación de la persona.
 
+- **Modo automático (`automatico`, Cambio 633, decisión del PM):** Google ubica la dirección sin que nadie apriete
+  el botón, **una vez por dirección distinta** (cada consulta se cobra): al salir del bloque calle · número ·
+  localidad · provincia (no al pasar de un campo a otro del bloque), al verse la pieza sin coordenadas (editar un
+  edificio cargado sin punto) y al guardar, que espera la respuesta como mucho 8 s y después guarda igual. Necesita
+  calle y localidad. No consulta la dirección con la que se guardaron las coordenadas vigentes, ni después de que la
+  persona puso el punto a mano (arrastrar, tocar el mapa o escribir las coordenadas). **Un resultado aproximado no se
+  escribe** —tampoco un candidato aproximado elegido de la lista—: el mapa se centra en la zona, el badge dice
+  «Aproximada: sin guardar» y aparece la alerta `warning` `data-ubicacion-alerta="aproximado-sin-guardar"`. Varios
+  resultados: la lista, sin mover el foco. El botón «Ubicar en el mapa» sigue para reintentar.
+
 ## Prohibido
 
-- Geocodificar en `input`/`blur` (gasta cuota).
+- Geocodificar en `input` (gasta cuota), y en `blur` fuera del modo `automatico`.
+- `automatico` en el domicilio de una persona (SEC-33) o en un edificio de ubicación reservada (ese no lleva la pieza).
 - Borrar coordenadas cuando cambia el domicilio.
 - Usarla en el portal ciudadano: la inscripción pública no geocodifica (Cambio 493).
 - Usarla sin `a_pedido=True` en el domicilio de una persona.
