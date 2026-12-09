@@ -35,9 +35,12 @@ class BaseStock(BaseEquipo):
         return self._fresco(usuario)
 
     def _usuario_con(self, nombre, capacidades, dispositivo=None):
-        """Un miembro del equipo cuyo rol tiene **solo** ``capacidades`` (más ``dispositivo.ver``)."""
+        """Un miembro del equipo cuyo rol tiene **solo** ``capacidades``: ni una más (Cambio 630).
 
-        rol = self._rol(f"Rol {nombre}", ("dispositivo.ver", *capacidades))
+        Antes sumaba ``dispositivo.ver`` sin decirlo y un test podía pasar por una capacidad que no nombraba.
+        """
+
+        rol = self._rol(f"Rol {nombre}", tuple(capacidades))
         return self._miembro_con(rol, nombre, dispositivo)
 
     def _cantidad(self, item, edificio=None, dispositivo=None):
@@ -105,7 +108,7 @@ class BaseEntrega(BaseStock):
 
     def setUp(self):
         super().setUp()
-        self.guardia = self._usuario_con("guardia", ("stock.ver", "stock.entregar", "ciudadano.ver"))
+        self.guardia = self._usuario_con("guardia", ("dispositivo.ver", "stock.ver", "stock.entregar", "ciudadano.ver"))
         self.persona = Ciudadano.objects.create(dni="30111222", nombre="Ana", apellido="Paz")
         self.edificio_b = Edificio.objects.create(codigo="ED-B1", nombre="Edificio de la otra")
         self.edificio_b.dispositivos.add(self.disp_b)

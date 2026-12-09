@@ -37,8 +37,6 @@ from programas.api.views_emergencia import _SIN_TOKEN, _400, _respuesta_de_valid
 from programas.api.views_emergencia_estadias import _mapa_actualizado
 from programas.models import Dispositivo, MomentoFormulario, Plaza
 from programas.services.dispositivos import (
-    CAP_VER,
-    dispositivos_en_alcance,
     puede_en_programa_dispositivos,
     puede_operar_dispositivo,
 )
@@ -53,6 +51,7 @@ from programas.services.ingreso import (
     plaza_reservada_de,
     plazas_para_ingresar,
 )
+from programas.services.plazas_app import dispositivos_de_plazas
 from programas.services.respuestas_dispositivo import formulario_vigente, foto_vigente
 from programas.services.validacion_relevamiento import RespuestasInvalidas, requiere_archivo
 
@@ -69,7 +68,7 @@ MENSAJE_NO_ACTIVO = "Solo se puede alojar en un dispositivo activo."
 MENSAJE_PLAZA_NO_DISPONIBLE = "Esa cama ya no está disponible. Elegí otra."
 
 _AJENA = OpenApiResponse(
-    description="La institución no existe o está fuera del alcance del usuario (`dispositivo.ver`)."
+    description="La institución no existe o está fuera del alcance del usuario (`dispositivo.ver`, `dispositivo.admitir` o `emergencia.recibir_kit`)."
 )
 _SIN_CAPACIDAD = OpenApiResponse(
     description="`code: SIN_PERMISO`: ve la institución pero le falta `dispositivo.admitir` o `ciudadano.ver` (o `ciudadano.crear` para dar de alta)."
@@ -85,7 +84,7 @@ class _VistaDeIngreso(_VistaDeCampo):
 
     def _dispositivo(self, request, dispositivo_id):
         """``(dispositivo, None)`` si puede ingresar personas ahí; si no, ``(None, respuesta)``; ajeno: 404."""
-        dispositivo = self._o_404(dispositivos_en_alcance(request.user, CAP_VER).select_related("tipo"), dispositivo_id)
+        dispositivo = self._o_404(dispositivos_de_plazas(request.user).select_related("tipo"), dispositivo_id)
         if (
             not puede_en_programa_dispositivos(request.user, CAP_ADMITIR)
             or not puede_operar_dispositivo(request.user, dispositivo, CAP_ADMITIR)

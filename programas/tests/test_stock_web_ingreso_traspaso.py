@@ -82,13 +82,13 @@ class PermisosComunes:
         self.assertIn("next=", respuesta.url)
 
     def test_sin_stock_ingresar_en_ningun_lado_es_403(self):
-        solo_ve = self._usuario_con("solo_ve", ("stock.ver", "stock.entregar", "ciudadano.ver"))
+        solo_ve = self._usuario_con("solo_ve", ("dispositivo.ver", "stock.ver", "stock.entregar", "ciudadano.ver"))
         self._entrar(solo_ve)
         self.assertEqual(self.client.get(self._url()).status_code, 403)
         self.assertEqual(self.client.post(self._url(), self._datos_validos()).status_code, 403)
 
     def test_sin_stock_ver_es_403(self):
-        sin_ver = self._usuario_con("sin_ver", ("stock.ingresar",))
+        sin_ver = self._usuario_con("sin_ver", ("dispositivo.ver", "stock.ingresar"))
         self._entrar(sin_ver)
         self.assertEqual(self.client.get(self._url()).status_code, 403)
 
@@ -178,7 +178,7 @@ class IngresarPermisosTests(PermisosComunes, BaseWeb):
     def test_el_servicio_rechaza_aunque_la_vista_deje_pasar(self):
         """Segunda capa: sin el chequeo de la vista, el POST igual muere en el servicio y no escribe nada."""
 
-        lector = self._usuario_con("lector_i", ("stock.ver",))
+        lector = self._usuario_con("lector_i", ("dispositivo.ver", "stock.ver"))
         self._entrar(lector)
 
         def dejar_pasar(_vista, _usuario, _dispositivo_pk, _edificio_pk):
@@ -308,7 +308,7 @@ class IngresarPostTests(BaseWeb):
         from programas.services import stock as servicio
 
         servicio.ingresar_manual(
-            self._usuario_con("otra_carga", ("stock.ver", "stock.ingresar")),
+            self._usuario_con("otra_carga", ("dispositivo.ver", "stock.ver", "stock.ingresar")),
             self.disp,
             self.edificio,
             {self.frazada.pk: 1},
@@ -437,7 +437,7 @@ class TraspasarPermisosTests(PermisosComunes, BaseWeb):
         }
 
     def test_el_servicio_rechaza_aunque_la_vista_deje_pasar(self):
-        lector = self._usuario_con("lector_t", ("stock.ver",))
+        lector = self._usuario_con("lector_t", ("dispositivo.ver", "stock.ver"))
         self._entrar(lector)
 
         def dejar_pasar(_vista, _usuario, _dispositivo_pk, _edificio_pk):
@@ -557,7 +557,7 @@ class TraspasarPostTests(BaseWeb):
         from programas.services import stock as servicio
 
         servicio.traspasar(
-            self._usuario_con("otra_t", ("stock.ver", "stock.ingresar")),
+            self._usuario_con("otra_t", ("dispositivo.ver", "stock.ver", "stock.ingresar")),
             self.disp,
             self.edificio,
             self.disp,
