@@ -8,7 +8,7 @@ quien mira: acá solo se imprimen.
     <div class="bg-white rounded-xl border border-base shadow-sm overflow-hidden">
         <div class="border-b border-base px-6 py-4">
             <h3 class="flex items-center text-base font-bold text-heading">
-                <i class="fas fa-box-open mr-2 text-fg-brand" aria-hidden="true"></i>Entregas de insumos
+                <i class="fas fa-boxes-stacked mr-2 text-fg-brand" aria-hidden="true"></i>Entregas de insumos
             </h3>
         </div>
         {% if entregas_insumos.object_list %}
@@ -39,7 +39,7 @@ quien mira: acá solo se imprimen.
         </div>
         {% include "components/_paginacion.html" with page_obj=entregas_insumos entidad="entrega" param="entregas_page" extra_qs="tab=entregas_insumos" %}
         {% else %}
-        {% include "components/_estado_vacio.html" with icono="fa-box-open" titulo="No recibió insumos." texto="Las entregas del stock a esta persona aparecen acá." %}
+        {% include "components/_estado_vacio.html" with icono="fa-boxes-stacked" titulo="No recibió insumos." texto="Las entregas del stock a esta persona aparecen acá." %}
         {% endif %}
     </div>
 </div>

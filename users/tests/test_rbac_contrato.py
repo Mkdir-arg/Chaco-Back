@@ -113,8 +113,6 @@ CAPACIDADES_SIN_USO = {
     # el extractor las cuenta por las llamadas de `programas/tests/test_stock_modelos.py`, pero en runtime
     # nadie las evalúa todavía; el PR 2a (`stock.entregar`) y el 6a (`stock.ver`) tienen que verificar que
     # un servicio o una vista las exija de verdad.
-    "stock.ingresar": "Ingreso manual y traspaso: los exige `services/stock.py` (PR 2a/2b); sin pantalla todavía",
-    "stock.ajustar": "Ajuste por conteo: lo exige `services/stock.py` (PR 2a); sin pantalla todavía",
 }
 
 # Capacidades que **sí** se evalúan, pero nunca por su nombre: solo cuentan dentro

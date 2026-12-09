@@ -33,7 +33,7 @@ class SolapasService:
     SOLAPA_ENTREGAS_INSUMOS = {
         "id": "entregas_insumos",
         "nombre": "Entregas de insumos",
-        "icono": "box-open",
+        "icono": "boxes-stacked",
         "orden": 890,
         "estatica": True,
     }
