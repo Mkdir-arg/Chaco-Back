@@ -16,6 +16,7 @@ from decimal import Decimal
 
 from django.apps import apps
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.test import SimpleTestCase
 from django.urls import reverse
 
 from programas.models import LineaEntrega, TipoKit, TrazaConfiguracion
@@ -539,3 +540,115 @@ class UnidadConLetrasTests(BaseInsumos):
         self.assertEqual(self.client.post(self.url, datos).status_code, 302)
         viejo.refresh_from_db()
         self.assertEqual((viejo.unidad, viejo.regla_modo), ("10", "DOTACION"))
+
+
+class CorregirUnidadNumericaTests(BaseInsumos):
+    """Cambio 631: excepción acotada a la regla 1 (578). Un insumo usado cuya unidad **actual** no tiene letras («10»)
+    corrige la unidad —solo la unidad, y a una con letras—; con una unidad con letras, la regla 578 sigue entera."""
+
+    def setUp(self):
+        super().setUp()
+        self.viejo = TipoKit.objects.create(nombre="Agua (bidon 6l)", unidad="10", orden=9)
+        self._entrega(lineas=[(self.viejo, 3)])
+
+    def test_el_servicio_corrige_la_unidad_numerica_de_un_insumo_usado(self):
+        servicio.editar_tipo_kit(self.supervisor, self.viejo, unidad="bidón")
+        self.viejo.refresh_from_db()
+        self.assertEqual(self.viejo.unidad, "bidón")
+        self.assertEqual(self._trazas(), {"unidad": ("10", "bidón")})
+
+    def test_la_correccion_deja_la_misma_traza_que_una_edicion_normal(self):
+        libre = TipoKit.objects.create(nombre="Libre", unidad="10", orden=10)
+        servicio.editar_tipo_kit(self.supervisor, libre, unidad="pack")
+        servicio.editar_tipo_kit(self.supervisor, self.viejo, unidad="pack")
+        trazas = list(TrazaConfiguracion.objects.filter(campo="unidad").order_by("pk"))
+        self.assertEqual(len(trazas), 2)
+        self.assertEqual(
+            [(t.objeto, t.campo, t.valor_anterior, t.valor_nuevo) for t in trazas[:1]],
+            [(t.objeto, t.campo, t.valor_anterior, t.valor_nuevo) for t in trazas[1:]],
+        )
+        self.assertEqual({t.usuario_id for t in trazas}, {self.supervisor.pk})
+
+    def test_las_lineas_viejas_conservan_la_unidad_del_momento(self):
+        servicio.editar_tipo_kit(self.supervisor, self.viejo, unidad="bidón")
+        self.assertEqual({linea.unidad for linea in LineaEntrega.objects.filter(item=self.viejo)}, {"10"})
+
+    def test_la_nueva_unidad_tiene_que_tener_letras(self):
+        for unidad in ("12", "6,5", "-"):
+            with self.subTest(unidad=unidad), self.assertRaises(ValidationError) as error:
+                servicio.editar_tipo_kit(self.supervisor, self.viejo, unidad=unidad)
+            self.assertEqual(error.exception.message_dict["unidad"], [servicio.MENSAJE_UNIDAD_SIN_LETRAS])
+        self.viejo.refresh_from_db()
+        self.assertEqual(self.viejo.unidad, "10")
+
+    def test_el_nombre_sigue_bloqueado_aunque_la_unidad_se_corrija(self):
+        with self.assertRaises(ValidationError) as error:
+            servicio.editar_tipo_kit(self.supervisor, self.viejo, nombre="Agua 6 l", unidad="bidón")
+        self.assertEqual(set(error.exception.message_dict), {"nombre"})
+        self.viejo.refresh_from_db()
+        self.assertEqual((self.viejo.nombre, self.viejo.unidad), ("Agua (bidon 6l)", "10"))
+        self.assertFalse(TrazaConfiguracion.objects.exists())
+
+    def test_una_unidad_con_letras_de_un_insumo_usado_sigue_sin_cambiar(self):
+        """Mutación: si la excepción no mirara la unidad **actual**, este test se pone rojo (578 intacta)."""
+        self._entrega(lineas=[(self.agua, 3)])
+        with self.assertRaises(ValidationError) as error:
+            servicio.editar_tipo_kit(self.supervisor, self.agua, unidad="pack")
+        self.assertEqual(error.exception.message_dict["unidad"], [servicio.MENSAJE_INSUMO_USADO])
+        self.agua.refresh_from_db()
+        self.assertEqual(self.agua.unidad, "bidón")
+
+    def test_un_insumo_sin_uso_se_edita_como_antes(self):
+        sin_uso = TipoKit.objects.create(nombre="Sin uso", unidad="10", orden=11)
+        servicio.editar_tipo_kit(self.supervisor, sin_uso, nombre="Con otro nombre", unidad="bidón")
+        sin_uso.refresh_from_db()
+        self.assertEqual((sin_uso.nombre, sin_uso.unidad), ("Con otro nombre", "bidón"))
+
+    def test_la_pantalla_deja_editable_la_unidad_y_bloquea_el_nombre(self):
+        respuesta = self.client.get(self.url, {"editar": self.viejo.pk})
+        form = respuesta.context["form"]
+        self.assertTrue(form.en_uso and form.unidad_corregible)
+        self.assertTrue(form.fields["nombre"].disabled)
+        self.assertFalse(form.fields["unidad"].disabled)
+        self.assertContains(respuesta, "lo cargado no es una unidad")
+
+    def test_la_pantalla_con_unidad_con_letras_bloquea_las_dos(self):
+        self._entrega(lineas=[(self.agua, 3)])
+        form = self.client.get(self.url, {"editar": self.agua.pk}).context["form"]
+        self.assertFalse(form.unidad_corregible)
+        self.assertTrue(form.fields["nombre"].disabled and form.fields["unidad"].disabled)
+
+    def test_la_vista_guarda_la_correccion(self):
+        self.assertEqual(self.client.post(self.url, self._form_de(self.viejo, unidad="bidón")).status_code, 302)
+        self.viejo.refresh_from_db()
+        self.assertEqual(self.viejo.unidad, "bidón")
+
+    def test_la_vista_rechaza_otra_unidad_numerica_y_no_toca_el_nombre(self):
+        respuesta = self.client.post(self.url, self._form_de(self.viejo, nombre="Otro", unidad="12"))
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertContains(respuesta, servicio.MENSAJE_UNIDAD_SIN_LETRAS, status_code=400)
+        self.viejo.refresh_from_db()
+        self.assertEqual((self.viejo.nombre, self.viejo.unidad), ("Agua (bidon 6l)", "10"))
+
+
+class TextoDeCantidadTests(SimpleTestCase):
+    """Cambio 631: la cantidad se lee separada de la unidad con « · », como en la app (``textoCantidad``)."""
+
+    def test_cantidad_y_unidad(self):
+        self.assertEqual(servicio.texto_cantidad(12, "bidón"), "12 · bidón")
+
+    def test_una_unidad_numerica_vieja_no_se_pega_a_la_cantidad(self):
+        self.assertEqual(servicio.texto_cantidad(12, "10"), "12 · 10")
+
+    def test_sin_unidad_es_solo_el_numero(self):
+        for unidad in ("", None, "  "):
+            with self.subTest(unidad=unidad):
+                self.assertEqual(servicio.texto_cantidad(12, unidad), "12")
+
+    def test_con_insumo(self):
+        self.assertEqual(servicio.texto_insumo_cantidad("Colchón", 18, "unidad"), "Colchón: 18 · unidad")
+        self.assertEqual(servicio.texto_insumo_cantidad("Colchón", 18, "10"), "Colchón: 18 · 10")
+        self.assertEqual(servicio.texto_insumo_cantidad("Colchón", 18, ""), "Colchón: 18")
+
+    def test_la_cantidad_cero_se_escribe(self):
+        self.assertEqual(servicio.texto_cantidad(0, "unidad"), "0 · unidad")

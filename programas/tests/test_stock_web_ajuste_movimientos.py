@@ -219,7 +219,7 @@ class AjustePostTests(BaseAjuste):
         self.assertFalse(MovimientoStock.objects.filter(tipo=MovimientoStock.Tipo.AJUSTE).exists())
         pagina = self.client.get(cuerpo["redirect"])
         self.assertEqual(pagina.status_code, 200)
-        self.assertEqual(pagina.context["ajuste"]["hay"], "Hay 15 ahora (unidad)")
+        self.assertEqual(pagina.context["ajuste"]["hay"], "Hay ahora 15 · unidad")
         self.assertEqual(pagina.context["ajuste"]["form"].initial["saldo_visto"], 15)
         self.assertContains(pagina, 'id="modal-ajustar-titulo"')
 
@@ -287,7 +287,7 @@ class AjusteModalTests(BaseAjuste):
         abierto = self._get(ajustar=self.colchon.pk)
         self.assertContains(abierto, 'id="modal-ajustar-titulo"')
         self.assertContains(abierto, "Ajustar · Colchón stock")
-        self.assertContains(abierto, "Hay 10 ahora (unidad)")
+        self.assertContains(abierto, "Hay ahora 10 · unidad")
         self.assertContains(abierto, "data-ajax")
         self.assertContains(abierto, reverse(self.RUTA, args=[self.disp.pk, self.edificio.pk]))
 

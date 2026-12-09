@@ -27,11 +27,11 @@ from collections import Counter
 from dataclasses import dataclass
 
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Exists, OuterRef, Sum
+from django.db.models import Count, Sum
 
 from core.selectors.geografia import PROVINCIA_OPERATIVA, localidades_operativas
 from core.services.ubicaciones_localidades import clave
-from programas.models import CasoEmergencia, Derivacion, Dispositivo, Edificio
+from programas.models import CasoEmergencia, Derivacion, Edificio
 from programas.selectors.emergencia import (
     MARCA_ALCANZA,
     MARCA_FALTAN,
@@ -45,6 +45,7 @@ from programas.selectors.emergencia import (
 )
 from programas.services.emergencia_programa import puede_operar_la_mesa
 from programas.services.situacion_emergencia import ubicacion_valida
+from programas.services.ubicacion_reservada import exists_edificio_reservado
 
 #: De dónde sale el punto de la familia.
 ORIGEN_DOMICILIO = "domicilio"
@@ -165,10 +166,9 @@ def _edificios(ids):
 
     if not ids:
         return {}
-    reservado = Dispositivo.objects.filter(edificios=OuterRef("pk"), tipo__ubicacion_reservada=True)
     edificios = (
         Edificio.objects.filter(pk__in=ids)
-        .annotate(reservado=Exists(reservado))
+        .annotate(reservado=exists_edificio_reservado("pk"))
         .only("id", "nombre", "calle", "numero", "localidad", "latitud", "longitud")
     )
     return {edificio.pk: edificio for edificio in edificios}

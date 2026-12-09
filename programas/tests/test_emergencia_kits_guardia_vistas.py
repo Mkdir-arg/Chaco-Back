@@ -148,7 +148,7 @@ class RecepcionEnElDispositivoTests(BaseVistasKits):
         self.assertNotContains(respuesta, f'name="cantidad_{self.alimentos.pk}" value=')
         self.assertContains(respuesta, 'enctype="multipart/form-data"')
         self.assertContains(respuesta, "Entregar a la directora.")
-        self.assertContains(respuesta, "Se enviaron 10 · en unidad.")
+        self.assertContains(respuesta, "Se enviaron 10 · unidad.")
 
     def _con_edificio(self):
         from programas.models import Edificio

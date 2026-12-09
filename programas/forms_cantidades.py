@@ -30,7 +30,7 @@ def campo_de_cantidad(item, *, minimo, mensaje):
         required=False,
         min_value=minimo,
         max_value=CANTIDAD_MAXIMA,
-        help_text=f"En {item.unidad}.",
+        help_text=f"Unidad: {item.unidad}." if item.unidad else "",
         error_messages={"invalid": mensaje, "min_value": mensaje, "max_value": mensaje},
         widget=numero(minimo),
     )
