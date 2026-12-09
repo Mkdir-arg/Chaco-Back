@@ -127,6 +127,8 @@ class ModalDeEdificioConMapaTests(BaseCapacidad):
         self.assertIn('data-localidad="id_localidad"', html)
         self.assertIn('data-provincia-id="id_provincia"', html)
         self.assertIn("data-a-pedido", html)
+        # Cambio 633: el edificio se ubica solo (no es el domicilio de una persona).
+        self.assertIn("data-automatico", html)
         self.assertIn("custom/js/nodo-ubicacion.js", html)
         self.assertIn("custom/css/nodo-ubicacion.css", html)
         self.assertEqual(html.count('name="calle"'), 1)
