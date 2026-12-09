@@ -13,6 +13,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db.models import Count
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
 
 from legajos.models import Ciudadano
 from programas.models import (
@@ -704,7 +705,7 @@ class EnviarBeneficiarioTests(ArmarPayloadTests):
 
     def test_una_fecha_de_nacimiento_futura_no_llega_a_siis(self):
         """El otro lado de RED-69: el alta no tiene baja, así que ni se intenta."""
-        self.ciudadano.fecha_nacimiento = date(2027, 5, 14)
+        self.ciudadano.fecha_nacimiento = timezone.localdate() + timedelta(days=30)
         self.ciudadano.save(update_fields=["fecha_nacimiento"])
         envio = enviar_beneficiario_a_siis(self.formulario, self.user, catalogos=self.cat)
         self.cargar.assert_not_called()
