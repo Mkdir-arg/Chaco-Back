@@ -6,7 +6,10 @@
 **Consumidores de referencia:** `programas/templates/programas/becas/revision/personas_list.html`
 (primer consumidor de las clases de tabla y del botón de ícono),
 `programas/templates/programas/becas/_resumen_ciudadano.html` (resumen de Becas del ciudadano,
-reusado por la solapa del legajo), `programas/templates/programas/becas/reportes/reporte.html`.
+reusado por la solapa del legajo), `programas/templates/programas/becas/reportes/reporte.html`,
+`legajos/templates/legajos/solapas/_entregas_insumos.html` (solapa «Entregas de insumos» que incluye
+`legajos/templates/legajos/ciudadano_detail.html`, Cambio 629: tabla de solo lectura, sin columna de
+acciones, así que no lleva `nodo-col-acciones`).
 
 ## Contrato
 

@@ -833,6 +833,15 @@
     </div>
     {% endif %}
 
+    {% comment %}
+    Cambio 629: solo existe para quien tiene alguna capacidad de stock (la solapa no se lista sin ella).
+    El lugar y la observación llegan ya resueltos por `programas.services.stock_legajo`: acá solo se imprimen.
+    {% endcomment %}
+    {% if entregas_insumos is not None %}
+    <!-- Tab: Entregas de insumos -->
+    {% include "legajos/solapas/_entregas_insumos.html" %}
+    {% endif %}
+
     <!-- Tab: Línea de tiempo -->
     <div id="tab-linea_tiempo" class="tab-content hidden" role="tabpanel" aria-labelledby="tab-btn-linea_tiempo">
         <div class="overflow-hidden rounded-xl border" style="border-color: var(--border-base); background: var(--bg-primary); box-shadow: var(--shadow-sm);">
@@ -1050,7 +1059,8 @@ document.addEventListener('DOMContentLoaded', function() {
     {% if puede_ver_sensible %}cargarPrediccionRiesgo();{% endif %}
 
     // Restaurar solapa desde la URL (deep-link)
-    const hash = window.location.hash.slice(1);
+    // También acepta `?tab=`: el pie de paginación de una solapa (Entregas de insumos) vuelve a ella así.
+    const hash = window.location.hash.slice(1) || new URLSearchParams(window.location.search).get('tab') || '';
     if (hash && document.getElementById(`tab-${hash}`)) {
         cambiarTab(hash);
     }
