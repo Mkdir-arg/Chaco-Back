@@ -127,7 +127,7 @@
     <div class="divide-y divide-light">
       {% for grupo in ficha.formularios %}
       <div class="p-5">
-        <h3 class="text-sm font-bold text-heading">{{ grupo.institucion.nombre }}</h3>
+        <p class="text-sm font-bold text-heading">{{ grupo.institucion.nombre }}</p>
         {% for respondido in grupo.formularios %}
         {% include "programas/dispositivos/_formulario_respondido.html" with respondido=respondido ancla_prefijo=respondido.ancla ancla_n="" %}
         {% endfor %}

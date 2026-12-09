@@ -299,6 +299,28 @@ class FichaDelEdificioTests(_BaseEdificio):
         ficha = respuesta.context["ficha"]
         self.assertEqual([g["institucion"]["pk"] for g in ficha["formularios"]], [self.b.pk])
 
+    def test_el_miembro_con_alcance_de_otro_edificio_no_ve_el_bloque_de_su_institucion(self):
+        """Mutación: sin el filtro por edificio de `formularios_de_edificio`, este miembro ve el 4321 de su institución
+        (la misma regla que `/media/`: llega a la ficha por el geriátrico, pero su alcance en el parador es otro edificio)."""
+        otro = Edificio.objects.create(codigo="ED-OTRO", nombre="Otro")
+        otro.dispositivos.add(self.a)
+        miembro = self._usuario("miembro_otro_edificio", ("edificio.ver", "dispositivo.ver"), [self.a, self.b])
+        fila = MiembroEquipoDispositivo.objects.get(usuario=miembro, dispositivo=self.a)
+        fila.alcance = MiembroEquipoDispositivo.Alcance.EDIFICIOS
+        fila.save(update_fields=["alcance"])
+        fila.edificios.set([otro])
+        cliente = self._cliente(miembro)
+        respuesta = cliente.get(self.url)
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.content.decode()
+        self.assertIn("8765", html)
+        self.assertNotIn("4321", html)
+        # Control positivo: con el edificio en su alcance, ve el bloque.
+        fila.edificios.set([self.edificio])
+        respuesta = cliente.get(self.url)
+        self.assertEqual(respuesta.status_code, 200, respuesta.status_code)
+        self.assertIn("4321", respuesta.content.decode())
+
     def test_sin_respuestas_a_su_alcance_la_seccion_no_aparece(self):
         RespuestasAltaEdificio.objects.filter(dispositivo=self.b).delete()
         html = self._cliente(self.del_geriatrico).get(self.url).content.decode()

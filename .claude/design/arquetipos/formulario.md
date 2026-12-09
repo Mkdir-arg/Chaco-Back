@@ -53,7 +53,7 @@ el segundo—, campos con el campo canónico en `sm:grid-cols-2`). Sin formulari
 ni la tarjeta (el wrapper `data-formulario-tipo` es `contents`). Lo reemplaza `dispositivos:formulario_tipo_seccion` al cambiar el tipo; las condiciones las evalúa
 `nodo-condiciones.js` y las repite el servidor. El form pasa a `multipart/form-data` por los
 campos de archivo; el asterisco marca lo que exige «Enviar a validación».
-Las pantallas que **exigen** el formulario (egreso, ingreso, «Crear edificio») juntan sus errores con `RespuestasDisenoForm.errores_completos()` y cotejan el formulario vigente con el que se dibujó con `formulario_del_tipo_cambio` (ocultos `formulario_tipo_diseno` y `formulario_tipo_version`).
+Las pantallas que **exigen** el formulario (egreso, ingreso, «Crear edificio») juntan sus errores con `RespuestasDisenoForm.errores_completos()`. Egreso y «Crear edificio» (nuevo, editar, vincular) además cotejan el formulario vigente con el que se dibujó, con `formulario_del_tipo_cambio` (ocultos `formulario_tipo_diseno` y `formulario_tipo_version`); el ingreso no coteja.
 El paso «Confirmar» del asistente de ingreso (P6) reusa la misma tarjeta con `formulario_titulo` y
 `formulario_nota` por contexto (título «Formulario de ingreso», «Los campos con * son obligatorios para
 confirmar el ingreso.»), dentro del mismo `<form enctype="multipart/form-data">`; ahí los obligatorios

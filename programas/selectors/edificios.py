@@ -358,7 +358,7 @@ def ficha_de_edificio(user, edificio, pagina=1):
         "sectores": sectores,
         "n_sectores": sum(len(grupo["sectores"]) for grupo in sectores),
         # Cambio 625: «Crear edificio» de cada institución que el usuario alcanza (nunca lo de otra del predio).
-        "formularios": formularios_de_edificio(edificio, instituciones),
+        "formularios": formularios_de_edificio(user, edificio, instituciones),
         "eventos": eventos,
         "relevamientos": relevamientos,
         "url_listado": reverse("dispositivos:edificios"),

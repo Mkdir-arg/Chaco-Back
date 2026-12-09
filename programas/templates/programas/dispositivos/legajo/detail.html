@@ -515,28 +515,36 @@
     const edificio = document.getElementById('{{ form_vincular.edificio.id_for_label }}');
     if (!seccion || !edificio) return;
     const formulario = window.NodoFormularioTipo.montar(seccion, { archivoGuardado: true });
+    // Mientras la sección está en camino el envío iría sin los ocultos del formulario: «Vincular» espera.
+    const enviar = seccion.closest('form').querySelector('[type="submit"]');
     let controller;
     async function cargar() {
       if (controller) controller.abort();
       if (!edificio.value) { seccion.replaceChildren(); formulario.aplicar(); return; }
       controller = new AbortController();
+      if (enviar) enviar.disabled = true;
       const respuesta = await fetch(seccion.dataset.url + '?' + new URLSearchParams({ edificio: edificio.value }), { signal: controller.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
       if (!respuesta.ok) throw new Error('No se pudo cargar el formulario del edificio.');
       seccion.innerHTML = await respuesta.text();
       if (window.nodoBuscador) window.nodoBuscador.montar(seccion);
       formulario.aplicar();
+      if (enviar) enviar.disabled = false;
     }
-    edificio.addEventListener('change', function () {
+    function pedir() {
       cargar().catch(function (error) {
         if (error.name === 'AbortError') return;
         console.error('No se pudo cargar el formulario del edificio.', error);
         seccion.replaceChildren();
         formulario.aplicar();
+        if (enviar) enviar.disabled = false;
         if (typeof window.toast === 'function') {
           window.toast('error', 'No se pudo cargar el formulario del edificio. Elegí el edificio de nuevo.');
         }
       });
-    });
+    }
+    edificio.addEventListener('change', pedir);
+    // Si el select ya trae un valor al montarse (el navegador lo restaura al recargar), la sección se pide igual.
+    if (edificio.value) pedir();
   }());
 </script>
 {% endif %}{% endblock %}

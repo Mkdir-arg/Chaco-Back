@@ -775,7 +775,7 @@ class VincularEdificioForm(forms.Form):
         label="Edificio",
         queryset=None,
         empty_label="Elegí un edificio",
-        widget=forms.Select(attrs={"class": INPUT_CLASS}),
+        widget=forms.Select(attrs={"class": INPUT_CLASS, "autocomplete": "off"}),
         error_messages={"required": "Elegí el edificio a vincular."},
         help_text="Solo los edificios de tu alcance que esta institución todavía no ocupa.",
     )
