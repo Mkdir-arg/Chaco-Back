@@ -20,6 +20,7 @@ from programas.services.respuestas_dispositivo import formulario_vigente, tiene_
 #: Dónde se completa cada formulario, como lo nombra la columna «Se completa en».
 SE_COMPLETA_EN = {
     MomentoFormulario.CREAR_DISPOSITIVO: "Alta de la institución",
+    MomentoFormulario.CREAR_EDIFICIO: "Alta y edición de edificio",
     MomentoFormulario.INGRESO: "Ingreso",
     MomentoFormulario.ASIGNACION_PLAZA: "Asignar o cambiar plaza",
     MomentoFormulario.NOVEDADES_TURNO: "Bitácora y cierre de turno",

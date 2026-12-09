@@ -305,20 +305,36 @@ def _remito_de_entrega(user, ruta):
 
 
 def _archivo_de_formulario_dispositivo(user, ruta):
-    """Un archivo respondido en el formulario «Crear dispositivo» del tipo (P17).
+    """Un archivo respondido en el formulario «Crear dispositivo» o «Crear edificio» del tipo (P17, Cambio 625).
 
-    Lo enlaza la solapa Datos del detalle (P4), así que pide lo mismo que ese detalle:
-    `dispositivo.ver` sobre **ese** dispositivo, con su alcance. Al de otra institución
-    se le contesta como si el archivo no existiera (404): ni la ruta confirma que hay
-    un dispositivo con ese archivo.
+    Lo enlaza la solapa Datos del detalle (P4) y los modales de edición, así que alcanza con
+    `dispositivo.ver` **o** `dispositivo.editar` sobre **esa** institución, con su alcance. En
+    «Crear edificio» la institución es la que respondió, no cualquiera del predio. Al de otra
+    institución se le contesta como si el archivo no existiera (404): ni la ruta confirma que
+    hay un dispositivo con ese archivo.
     """
-    from programas.models import AdjuntoRespuestaAlta, AdjuntoRespuestaRelevamiento
+    from programas.models import AdjuntoRespuestaAlta, AdjuntoRespuestaAltaEdificio, AdjuntoRespuestaRelevamiento
     from programas.services.dispositivos import puede_operar_dispositivo
     from programas.services.inspecciones import inspecciones_visibles
 
+    def _de_la_institucion(dispositivo):
+        return (
+            True
+            if puede_operar_dispositivo(user, dispositivo, "dispositivo.ver")
+            or puede_operar_dispositivo(user, dispositivo, "dispositivo.editar")
+            else None
+        )
+
     adjunto = AdjuntoRespuestaAlta.objects.select_related("respuestas__dispositivo").filter(archivo=ruta).first()
     if adjunto is not None:
-        return True if puede_operar_dispositivo(user, adjunto.respuestas.dispositivo, "dispositivo.ver") else None
+        return _de_la_institucion(adjunto.respuestas.dispositivo)
+    # Cambio 625: el archivo de «Crear edificio» es de la institución que lo respondió, no del
+    # edificio: en un predio compartido la otra institución no lo ve (mismo 404).
+    del_edificio = (
+        AdjuntoRespuestaAltaEdificio.objects.select_related("respuestas__dispositivo").filter(archivo=ruta).first()
+    )
+    if del_edificio is not None:
+        return _de_la_institucion(del_edificio.respuestas.dispositivo)
     # El archivo de un campo del formulario «Relevamiento»: lo ve quien ve el relevamiento
     # (`inspecciones_visibles`, la misma regla que las fotos).
     del_relevamiento = AdjuntoRespuestaRelevamiento.objects.filter(archivo=ruta).only("pk", "inspeccion_id").first()

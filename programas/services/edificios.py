@@ -32,11 +32,13 @@ from contextlib import contextmanager
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 
+from core.archivos import archivos_atomicos
 from programas.models import (
     Dispositivo,
     Edificio,
     EntregaKit,
     InspeccionEdificio,
+    MomentoFormulario,
     SaldoStock,
     Sector,
     TrazaDispositivo,
@@ -44,6 +46,7 @@ from programas.models import (
 from programas.selectors.capacidad_dispositivo import edificios_vinculables
 from programas.services.dispositivos import puede_configurar_dispositivos, puede_editar_legajo
 from programas.services.equipo_dispositivo import soltar_edificio_del_equipo
+from programas.services.respuestas_dispositivo import formulario_vigente, guardar_respuestas_edificio
 
 #: La misma capacidad con la que se edita el legajo: el edificio es dato del legajo.
 CAP_EDITAR = "dispositivo.editar"
@@ -136,9 +139,42 @@ def _codigo_unico():
         raise ValidationError({"codigo": MENSAJE_CODIGO_REPETIDO}) from None
 
 
+FORMULARIO_EDIFICIO_FALTA = (
+    "El tipo de la institución pide el formulario «Crear edificio»: completalo y volvé a guardar."
+)
+FORMULARIO_EDIFICIO_INVALIDO = "Revisá las respuestas del formulario del edificio."
+FORMULARIO_EDIFICIO_INCOMPLETO = "Faltan respuestas obligatorias del formulario del edificio."
+
+
+def _error_formulario(mensaje, code):
+    return ValidationError({"__all__": ValidationError(mensaje, code=code)})
+
+
+def _guardar_formulario_edificio(edificio, dispositivo, formulario, usuario):
+    """Cambio 625: si el tipo de la institución pide «Crear edificio», lo respondido se guarda y
+    el * frena. No hay borrador ni validación posterior del edificio: es acá o nunca. Un
+    obligatorio oculto por sus condiciones no falta (RN-6, `faltantes()`)."""
+    diseno = formulario_vigente(dispositivo.tipo_id, MomentoFormulario.CREAR_EDIFICIO)
+    if diseno is None:
+        return
+    if formulario is None or formulario.diseno.pk != diseno.pk:
+        raise _error_formulario(FORMULARIO_EDIFICIO_FALTA, "formulario_edificio_falta")
+    if not formulario.is_valid():
+        raise _error_formulario(FORMULARIO_EDIFICIO_INVALIDO, "formulario_edificio_invalido")
+    if formulario.faltantes():
+        raise _error_formulario(FORMULARIO_EDIFICIO_INCOMPLETO, "formulario_edificio_incompleto")
+    guardar_respuestas_edificio(
+        edificio, dispositivo, diseno, formulario.foto, formulario.respuestas(), formulario.archivos(), usuario
+    )
+
+
+@archivos_atomicos
 @transaction.atomic
-def crear_edificio(*, dispositivo, usuario, codigo, **datos):
+def crear_edificio(*, dispositivo, usuario, codigo, formulario=None, **datos):
     """Da de alta el inmueble y lo vincula a la institución desde la que se lo carga.
+
+    Si el tipo de la institución pide el formulario «Crear edificio» (Cambio 625), se lo
+    guarda acá y sus obligatorios frenan el alta.
 
     El alta y el vínculo van juntos a propósito: un edificio sin ninguna institución no lo
     ve nadie —ni la sección «Edificios», que filtra por dispositivo, ni el coordinador,
@@ -161,13 +197,18 @@ def crear_edificio(*, dispositivo, usuario, codigo, **datos):
             **{campo: datos.get(campo) for campo in COORDENADAS},
         )
     edificio.dispositivos.add(dispositivo)
+    _guardar_formulario_edificio(edificio, dispositivo, formulario, usuario)
     _trazar(dispositivo, usuario, "EDIFICIO_CREADO", detalle=f"Edificio {edificio.codigo} · {edificio.nombre}")
     return edificio
 
 
+@archivos_atomicos
 @transaction.atomic
-def editar_edificio(*, edificio, dispositivo, usuario, codigo, **datos):
+def editar_edificio(*, edificio, dispositivo, usuario, codigo, formulario=None, **datos):
     """Corrige los datos del inmueble. La traza queda en el legajo desde el que se editó.
+
+    Si el tipo de la institución pide «Crear edificio» (Cambio 625), también se lo exige y
+    guarda, aunque el edificio sea anterior al formulario.
 
     `dispositivo` no es decorativo: es desde dónde se está editando, y es lo que decide el
     alcance. El edificio no tiene capacidad propia —no es de nadie—, así que quien lo
@@ -202,14 +243,19 @@ def editar_edificio(*, edificio, dispositivo, usuario, codigo, **datos):
             setattr(edificio, campo, datos[campo])
     with _codigo_unico():
         edificio.save(update_fields=["codigo", *CAMPOS, *COORDENADAS, "modificado"])
+    _guardar_formulario_edificio(edificio, dispositivo, formulario, usuario)
 
     _trazar(dispositivo, usuario, "EDIFICIO_EDITADO", detalle=f"Edificio {edificio.codigo} · {edificio.nombre}")
     return edificio
 
 
+@archivos_atomicos
 @transaction.atomic
-def vincular_edificio(*, edificio, dispositivo, usuario):
+def vincular_edificio(*, edificio, dispositivo, usuario, formulario=None):
     """Declara que la institución ocupa ese inmueble (predio compartido).
+
+    Si el tipo de la institución pide «Crear edificio» (Cambio 625), quien se suma lo responde
+    acá: sin sus obligatorios no se vincula.
 
     Idempotente: vincular dos veces no cambia nada y no traza de nuevo. El `add()` de un
     M2M ya lo es; la traza no, y repetirla ensuciaría el historial con un evento que no
@@ -229,6 +275,7 @@ def vincular_edificio(*, edificio, dispositivo, usuario):
     if not Edificio.objects.select_for_update().filter(pk=edificio.pk, activo=True).exists():
         raise ValidationError({"__all__": EDIFICIO_INACTIVO})
     dispositivo.edificios.add(edificio)
+    _guardar_formulario_edificio(edificio, dispositivo, formulario, usuario)
     _trazar(dispositivo, usuario, "EDIFICIO_VINCULADO", detalle=f"Edificio {edificio.codigo} · {edificio.nombre}")
     return edificio
 
