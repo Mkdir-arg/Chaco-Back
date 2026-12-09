@@ -28,6 +28,7 @@ from programas.forms_dispositivos import (
     PlazaForm,
     SectorForm,
     VincularEdificioForm,
+    formulario_edificio_para,
 )
 from programas.mixins_dispositivos import DispositivoProgramaPermissionMixin
 from programas.models import Edificio, Plaza, Sector
@@ -87,6 +88,11 @@ class _AccionDeCapacidadView(DispositivoProgramaPermissionMixin, View):
 
         return None
 
+    def errores_adicionales(self):
+        """Los errores de lo que no es el formulario principal (``{campo: [mensajes]}``), para que salgan juntos."""
+
+        return {}
+
     def ejecutar(self, request, dispositivo, datos):
         raise NotImplementedError
 
@@ -100,8 +106,10 @@ class _AccionDeCapacidadView(DispositivoProgramaPermissionMixin, View):
         volver = self.volver(dispositivo)
 
         form = self.construir_form(request, dispositivo)
-        if form is not None and not form.is_valid():
-            return rechazar(request, form.errors, volver)
+        errores = dict(form.errors) if form is not None and not form.is_valid() else {}
+        errores.update(self.errores_adicionales())
+        if errores:
+            return rechazar(request, errores, volver)
         try:
             resultado = self.ejecutar(request, dispositivo, form.cleaned_data if form else {})
         except PermissionDenied:
@@ -287,28 +295,61 @@ class _AccionDeEdificioView(_AccionDeCapacidadView):
         return url_solapa_infraestructura(dispositivo.pk)
 
 
-class EdificioCrearView(_AccionDeEdificioView):
-    """Alta del inmueble desde la institución que lo ocupa: nace vinculado a ella."""
+class _ConFormularioDeEdificioView(_AccionDeEdificioView):
+    """Alta y edición del edificio con el formulario «Crear edificio» del tipo de la institución (Cambio 625).
+
+    Los errores de los datos del edificio y los del formulario salen **juntos**, cada uno en su
+    campo, y antes de escribir; el servicio vuelve a exigirlo (``formulario_edificio_*``). Sin
+    formulario vigente en el tipo no cambia nada.
+    """
+
+    #: El edificio cuyas respuestas se precargan: ninguno en el alta.
+    edificio = None
+
+    formulario = None
 
     def construir_form(self, request, dispositivo):
+        self.formulario = formulario_edificio_para(dispositivo, self.edificio, request.POST, request.FILES)
+        return self.formulario_de_datos(request)
+
+    def errores_adicionales(self):
+        if self.formulario is None:
+            return {}
+        if self.formulario.is_valid() and self.formulario.faltantes():
+            self.formulario.marcar_faltantes()
+        return dict(self.formulario.errors)
+
+    def formulario_de_datos(self, request):
+        raise NotImplementedError
+
+
+class EdificioCrearView(_ConFormularioDeEdificioView):
+    """Alta del inmueble desde la institución que lo ocupa: nace vinculado a ella."""
+
+    def formulario_de_datos(self, request):
         return EdificioForm(request.POST)
 
     def ejecutar(self, request, dispositivo, datos):
-        return crear_edificio(dispositivo=dispositivo, usuario=request.user, **datos)
+        return crear_edificio(dispositivo=dispositivo, usuario=request.user, formulario=self.formulario, **datos)
 
     def mensaje(self, resultado):
         return f"Edificio {resultado.nombre} cargado."
 
 
-class EdificioEditarView(_AccionDeEdificioView):
+class EdificioEditarView(_ConFormularioDeEdificioView):
     """Corrección de los datos del inmueble. Si el predio es compartido, la ven las dos instituciones."""
 
     def construir_form(self, request, dispositivo):
         self.edificio = get_object_or_404(Edificio, pk=self.kwargs["edificio_pk"], dispositivos=dispositivo)
+        return super().construir_form(request, dispositivo)
+
+    def formulario_de_datos(self, request):
         return EdificioForm(request.POST, edificio=self.edificio)
 
     def ejecutar(self, request, dispositivo, datos):
-        return editar_edificio(edificio=self.edificio, dispositivo=dispositivo, usuario=request.user, **datos)
+        return editar_edificio(
+            edificio=self.edificio, dispositivo=dispositivo, usuario=request.user, formulario=self.formulario, **datos
+        )
 
     def mensaje(self, resultado):
         return f"Edificio {resultado.nombre} actualizado."

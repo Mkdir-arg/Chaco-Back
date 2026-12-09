@@ -1018,13 +1018,23 @@ def formulario_tipo_para(tipo_id, dispositivo=None, data=None, files=None):
     chocan con los del legajo.
     """
     from programas.forms_dinamicos import formulario_del_diseno
-    from programas.services.respuestas_dispositivo import formulario_vigente, respuestas_guardadas
+    from programas.services.respuestas_dispositivo import (
+        formulario_vigente,
+        respuestas_guardadas,
+        urls_archivos_guardados,
+    )
 
     diseno = formulario_vigente(tipo_id, MomentoFormulario.CREAR_DISPOSITIVO, tipos=tipos_para_dispositivo(dispositivo))
     if diseno is None:
         return None
     # En la edición el archivo ya guardado vale como cargado («Ya cargado»): acá no se descartan.
-    return formulario_del_diseno(diseno, data, files, respuestas_guardadas(dispositivo, diseno))
+    return formulario_del_diseno(
+        diseno,
+        data,
+        files,
+        respuestas_guardadas(dispositivo, diseno),
+        urls_archivos=urls_archivos_guardados(dispositivo, diseno),
+    )
 
 
 # Lo que el alta ya no pide a mano: sale del primer responsable elegido (Cambio 450).
