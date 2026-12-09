@@ -1020,17 +1020,14 @@ def formulario_tipo_para(tipo_id, dispositivo=None, data=None, files=None):
     from programas.forms_dinamicos import formulario_del_diseno
     from programas.services.respuestas_dispositivo import (
         formulario_vigente,
-        respuestas_guardadas,
-        urls_archivos_guardados,
+        guardadas_y_urls,
     )
 
     diseno = formulario_vigente(tipo_id, MomentoFormulario.CREAR_DISPOSITIVO, tipos=tipos_para_dispositivo(dispositivo))
     if diseno is None:
         return None
     # En la edición el archivo ya guardado vale como cargado («Ya cargado»): acá no se descartan.
-    guardadas = respuestas_guardadas(dispositivo, diseno)
-    # Sin nada guardado no hay archivo que enlazar: la consulta de los adjuntos se ahorra.
-    urls = urls_archivos_guardados(dispositivo, diseno) if guardadas else {}
+    guardadas, urls = guardadas_y_urls(dispositivo, diseno)
     return formulario_del_diseno(diseno, data, files, guardadas, urls_archivos=urls)
 
 

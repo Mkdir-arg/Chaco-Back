@@ -1,0 +1,5 @@
+{% load static %}{% comment %}Los scripts que necesita todo formulario del tipo dibujado dentro de un modal: el buscador, el motor de condiciones, `NodoFormularioTipo` y la firma. Cada pantalla los incluye UNA vez en `customJS` (antes de su `montar(...)`) y conserva su `montar`: el egreso (`_estadia_modales_js.html`), «Nuevo / Editar edificio» y «Vincular edificio» (`legajo/detail.html`, Cambio 625).{% endcomment %}
+<script src="{% static 'custom/js/nodo-buscador.js' %}"></script>
+<script src="{% static 'custom/js/nodo-condiciones.js' %}"></script>
+<script src="{% static 'custom/js/nodo-formulario-tipo.js' %}"></script>
+<script src="{% static 'custom/js/nodo-firma.js' %}"></script>

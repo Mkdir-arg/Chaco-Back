@@ -310,7 +310,9 @@ class PresupuestoTests(BaseFicha):
 
         techo = json.loads(PRESUPUESTOS.read_text(encoding="utf-8"))["servicios"]["dispositivos_edificio_ficha"]
         self.assertEqual(antes, con_en_curso)
-        self.assertEqual(con_en_curso, techo["consultas_fijas"])
+        # Sin respuestas de «Crear edificio» no hay adjuntos que leer: una consulta menos que el techo, que las incluye
+        # (el peor caso completo lo mide `FichaDelEdificioTests` de test_dispositivos_formulario_edificio_vincular).
+        self.assertEqual(con_en_curso, techo["consultas_fijas"] - 1)
 
 
 class VolverDelInformeTests(BaseFicha):

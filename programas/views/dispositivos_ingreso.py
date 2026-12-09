@@ -797,10 +797,7 @@ class IngresoConfirmarView(IngresoBaseView):
         # del formulario del tipo bloquean el ingreso: antes de llamar al servicio no se escribe nada.
         valido = form.is_valid()
         if formulario is not None:
-            valido = formulario.is_valid() and valido
-            if valido and formulario.faltantes():
-                formulario.marcar_faltantes()
-                valido = False
+            valido = not formulario.errores_completos() and valido
         if not valido:
             return self.render_paso(request, estado, persona, form, formulario=formulario)
 

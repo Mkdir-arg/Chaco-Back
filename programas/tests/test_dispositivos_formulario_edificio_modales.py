@@ -12,6 +12,7 @@ from django.urls import reverse
 from core.views.media import _archivo_de_formulario_dispositivo
 from programas.models import (
     AdjuntoRespuestaAltaEdificio,
+    DisenoFormulario,
     Edificio,
     MiembroEquipoDispositivo,
     RespuestasAltaEdificio,
@@ -22,6 +23,13 @@ AJAX = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
 
 
 class _BaseModales(_BaseEdificio):
+    def _contrato(self):
+        """Los dos ocultos que el modal manda con el formulario del tipo (`_formulario_tipo_contrato.html`)."""
+        if not self.diseno_ed.pk:  # el formulario se dio de baja: el modal no los dibuja
+            return {}
+        version = DisenoFormulario.objects.get(pk=self.diseno_ed.pk).version
+        return {"formulario_tipo_diseno": str(self.diseno_ed.pk), "formulario_tipo_version": str(version)}
+
     def _datos(self, codigo="ED-M1", respuestas=None, archivos=None):
         datos = {
             "codigo": codigo,
@@ -29,6 +37,7 @@ class _BaseModales(_BaseEdificio):
             "calle": "Calle",
             "numero": "1",
             "localidad": "Resistencia",
+            **self._contrato(),
         }
         for item, valor in (respuestas or {}).items():
             datos[f"formulario-{item.clave}"] = valor
@@ -120,7 +129,7 @@ class EditarEdificioTests(_BaseModales):
         self.viejo.dispositivos.add(self.a)
 
     def _datos_viejo(self, **extra):
-        return {"codigo": "ED-VIEJO", "nombre": "Viejo 2", **extra}
+        return {"codigo": "ED-VIEJO", "nombre": "Viejo 2", **self._contrato(), **extra}
 
     def test_editar_un_edificio_viejo_con_obligatorio_vacio_frena(self):
         """Mutación: sin `formulario=` en `EdificioEditarView.ejecutar`, el servicio responde «falta» (también frena)
@@ -166,6 +175,54 @@ class EditarEdificioTests(_BaseModales):
         self.assertEqual(respuesta.status_code, 200, respuesta.content)
         self.viejo.refresh_from_db()
         self.assertEqual(self.viejo.nombre, "Viejo 2")
+
+
+class FormularioCambiadoTests(_BaseModales):
+    """Cambio 625 (PR 3): si el formulario vigente no es el que el modal dibujó, 400 con el pedido de recargar."""
+
+    MENSAJE = "El formulario del edificio cambió mientras estaba abierto: recargá la página y completalo."
+
+    def _cambiado(self, datos):
+        datos["formulario_tipo_version"] = "999"
+        return datos
+
+    def test_nuevo_edificio_con_el_formulario_cambiado_no_crea_y_pide_recargar(self):
+        """Mutación: sin `formulario_del_tipo_cambio` en `errores_adicionales`, el alta pasa o el error no pide recargar."""
+        datos = self._cambiado(self._datos("ED-M1", {self.superficie: "120", self.rampa: "No"}))
+        respuesta = self._post(self._url_crear(), datos)
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertEqual(self._errores(respuesta)["__all__"], [self.MENSAJE])
+        self.assertFalse(Edificio.objects.filter(codigo="ED-M1").exists())
+
+    def test_editar_edificio_con_el_formulario_cambiado_no_guarda_y_pide_recargar(self):
+        viejo = Edificio.objects.create(codigo="ED-VIEJO", nombre="Viejo")
+        viejo.dispositivos.add(self.a)
+        datos = self._cambiado(
+            {
+                "codigo": "ED-VIEJO",
+                "nombre": "Viejo 2",
+                **self._contrato(),
+                f"formulario-{self.superficie.clave}": "50",
+                f"formulario-{self.rampa.clave}": "No",
+            }
+        )
+        respuesta = self._post(self._url_editar(viejo), datos)
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertEqual(self._errores(respuesta)["__all__"], [self.MENSAJE])
+        viejo.refresh_from_db()
+        self.assertEqual(viejo.nombre, "Viejo")
+
+    def test_el_formulario_dado_de_baja_con_el_modal_abierto_tambien_pide_recargar(self):
+        datos = self._datos("ED-M1", {self.superficie: "120", self.rampa: "No"})
+        self.diseno_ed.delete()
+        respuesta = self._post(self._url_crear(), datos)
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertEqual(self._errores(respuesta)["__all__"], [self.MENSAJE])
+        self.assertFalse(Edificio.objects.filter(codigo="ED-M1").exists())
+
+    def test_el_modal_pone_el_aviso_del_inmueble_antes_del_formulario_del_tipo(self):
+        html = self._detalle("nuevo").content.decode()
+        self.assertLess(html.index("Los datos son del inmueble"), html.index("data-formulario-tipo-edificio"))
 
 
 class YaCargadoTests(_BaseModales):

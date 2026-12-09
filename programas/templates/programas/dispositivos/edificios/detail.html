@@ -117,6 +117,26 @@
     {% endif %}
   </section>
 
+  {# Cambio 625: lo que respondió cada institución de tu alcance en «Crear edificio»; sin respuestas al alcance no aparece. #}
+  {% if ficha.formularios %}
+  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="formularios-titulo">
+    <div class="px-5 py-4 border-b border-light">
+      <h2 id="formularios-titulo" class="text-heading font-bold">Formularios del edificio</h2>
+      <p class="text-xs text-body-subtle mt-1">Lo que respondió cada institución de tu alcance al cargar o vincular el edificio.</p>
+    </div>
+    <div class="divide-y divide-light">
+      {% for grupo in ficha.formularios %}
+      <div class="p-5">
+        <p class="text-sm font-bold text-heading">{{ grupo.institucion.nombre }}</p>
+        {% for respondido in grupo.formularios %}
+        {% include "programas/dispositivos/_formulario_respondido.html" with respondido=respondido ancla_prefijo=respondido.ancla ancla_n="" %}
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="ultimo-relevamiento-titulo">
     <div class="px-5 py-4 border-b border-light">
       <h2 id="ultimo-relevamiento-titulo" class="text-heading font-bold">Último relevamiento</h2>

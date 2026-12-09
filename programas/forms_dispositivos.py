@@ -773,7 +773,7 @@ class VincularEdificioForm(forms.Form):
         label="Edificio",
         queryset=None,
         empty_label="Elegí un edificio",
-        widget=forms.Select(attrs={"class": INPUT_CLASS}),
+        widget=forms.Select(attrs={"class": INPUT_CLASS, "autocomplete": "off"}),
         error_messages={"required": "Elegí el edificio a vincular."},
         help_text="Solo los edificios de tu alcance que esta institución todavía no ocupa.",
     )
@@ -790,15 +790,12 @@ def formulario_edificio_para(dispositivo, edificio=None, data=None, files=None):
     from programas.forms_dinamicos import formulario_del_diseno
     from programas.services.respuestas_dispositivo import (
         formulario_vigente,
-        respuestas_edificio_guardadas,
-        urls_archivos_edificio_guardados,
+        guardadas_y_urls_edificio,
     )
 
     diseno = formulario_vigente(dispositivo.tipo_id, MomentoFormulario.CREAR_EDIFICIO)
     if diseno is None:
         return None
     # El archivo ya guardado vale como cargado («Ya cargado»): acá no se descarta.
-    guardadas = respuestas_edificio_guardadas(edificio, dispositivo, diseno)
-    # Sin nada guardado no hay archivo que enlazar: la consulta de los adjuntos se ahorra.
-    urls = urls_archivos_edificio_guardados(edificio, dispositivo, diseno) if guardadas else {}
+    guardadas, urls = guardadas_y_urls_edificio(edificio, dispositivo, diseno)
     return formulario_del_diseno(diseno, data, files, guardadas, urls_archivos=urls)
