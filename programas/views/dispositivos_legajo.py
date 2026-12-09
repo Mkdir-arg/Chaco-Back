@@ -17,6 +17,7 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from core.archivos import archivos_atomicos
 from core.rbac import puede
 from programas.forms import DispositivoForm, formulario_tipo_para, tipos_para_dispositivo
+from programas.forms_dinamicos import formulario_del_tipo_cambio
 from programas.forms_dispositivos import (
     CambioPlazaForm,
     EdificioForm,
@@ -661,6 +662,7 @@ class DispositivoDetailView(EquipoDelLegajoMixin, DispositivoObjectPermissionMix
                 return
             context["form_vincular"] = VincularEdificioForm(edificios=vinculables)
             context["url_vincular"] = reverse("dispositivos:edificio_vincular", args=[dispositivo.pk])
+            context["url_formulario_vincular"] = reverse("dispositivos:edificio_formulario", args=[dispositivo.pk])
         elif pedido:
             pk = _entero(pedido)
             # Acotado al dispositivo: el edificio de otra institución y el inexistente dan
@@ -1123,7 +1125,7 @@ class EstadiaEgresarView(DispositivoProgramaPermissionMixin, View):
         form = EgresoForm(request.POST, estadia=estadia)
         form.is_valid()
         formulario = formulario_de_egreso(dispositivo, request.POST, request.FILES)
-        if self._formulario_cambio(request, formulario):
+        if formulario_del_tipo_cambio(request.POST, formulario):
             return self._rechazar(request, {"__all__": [MENSAJE_FORMULARIO_CAMBIO]}, volver)
 
         # Los errores del egreso y los del formulario del tipo salen juntos, y antes de escribir: los
@@ -1131,11 +1133,7 @@ class EstadiaEgresarView(DispositivoProgramaPermissionMixin, View):
         # (`pg-<pk>`, sin prefijo), que no chocan con las del egreso fijo.
         errores = dict(form.errors)
         if formulario is not None:
-            valido = formulario.is_valid()
-            if valido and formulario.faltantes():
-                formulario.marcar_faltantes()
-            if not valido or formulario.errors:
-                errores.update(formulario.errors)
+            errores.update(formulario.errores_completos())
         if errores:
             return self._rechazar(request, errores, volver)
 
@@ -1154,18 +1152,6 @@ class EstadiaEgresarView(DispositivoProgramaPermissionMixin, View):
             return ajax_redirect(request, volver, mensaje)
         messages.success(request, mensaje)
         return redirect(volver)
-
-    @staticmethod
-    def _formulario_cambio(request, formulario):
-        """``True`` si el formulario de egreso vigente no es el que el modal dibujó: se publicó, cambió o se
-        dio de baja con el modal abierto. Los ocultos `formulario_tipo_diseno` y `formulario_tipo_version`
-        dicen cuál era; sin formulario vigente el POST no los trae."""
-
-        diseno = str(request.POST.get("formulario_tipo_diseno") or "")
-        version = str(request.POST.get("formulario_tipo_version") or "")
-        if formulario is None:
-            return bool(diseno)
-        return diseno != str(formulario.diseno.pk) or version != str(formulario.diseno.version)
 
     @staticmethod
     @archivos_atomicos

@@ -416,6 +416,25 @@ class RespuestasDisenoForm(forms.Form):
             if campo["clave"] in self.fields and not self.has_error(campo["clave"]):
                 self.add_error(campo["clave"], "Este dato es obligatorio.")
 
+    def errores_completos(self):
+        """Todos los errores de una pantalla que **exige** el formulario (egreso, ingreso, alta del edificio):
+        los de tipo y, si el resto es válido, los obligatorios visibles sin responder, cada uno en su campo.
+        ``{}`` si se puede guardar."""
+        if self.is_valid() and self.faltantes():
+            self.marcar_faltantes()
+        return dict(self.errors)
+
+
+def formulario_del_tipo_cambio(data, formulario):
+    """``True`` si el formulario del tipo vigente no es el que el modal dibujó: se publicó, cambió o se dio de
+    baja con el modal abierto. Los ocultos ``formulario_tipo_diseno`` y ``formulario_tipo_version`` (los lleva
+    ``_formulario_tipo_contrato.html``) dicen cuál era; sin formulario vigente el POST no los trae."""
+    diseno = str(data.get("formulario_tipo_diseno") or "")
+    version = str(data.get("formulario_tipo_version") or "")
+    if formulario is None:
+        return bool(diseno)
+    return diseno != str(formulario.diseno.pk) or version != str(formulario.diseno.version)
+
 
 def _nombre_guardado(guardada):
     """El nombre del archivo ya cargado: el de un ARCHIVO es el valor; el de una FIRMA, su ``archivo``."""

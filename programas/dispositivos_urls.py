@@ -89,6 +89,12 @@ urlpatterns = [
         name="edificio_editar",
     ),
     path("<int:pk>/edificio/vincular/", capacidad.EdificioVincularView.as_view(), name="edificio_vincular"),
+    # La sección «Crear edificio» del tipo para el edificio elegido en «Vincular» (Cambio 625): GET, mismo alcance.
+    path(
+        "<int:pk>/edificio/formulario/",
+        capacidad.EdificioFormularioView.as_view(),
+        name="edificio_formulario",
+    ),
     path(
         "<int:pk>/edificio/<int:edificio_pk>/desvincular/",
         capacidad.EdificioDesvincularView.as_view(),

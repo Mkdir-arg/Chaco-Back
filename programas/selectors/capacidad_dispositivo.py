@@ -31,7 +31,12 @@ def instituciones_del_predio(usuario, edificios_ids, tambien=None):
             edificio_id__in=edificios_ids,
         )
         .values(
-            "edificio_id", "dispositivo_id", "dispositivo__nombre", "dispositivo__tipo__nombre", "dispositivo__estado"
+            "edificio_id",
+            "dispositivo_id",
+            "dispositivo__nombre",
+            "dispositivo__tipo__nombre",
+            "dispositivo__tipo_id",
+            "dispositivo__estado",
         )
         .order_by("dispositivo__nombre", "dispositivo_id")
     )
@@ -42,6 +47,7 @@ def instituciones_del_predio(usuario, edificios_ids, tambien=None):
                 "pk": fila["dispositivo_id"],
                 "nombre": fila["dispositivo__nombre"],
                 "tipo": fila["dispositivo__tipo__nombre"],
+                "tipo_id": fila["dispositivo__tipo_id"],
                 "estado": fila["dispositivo__estado"],
                 "get_estado_display": dict(Dispositivo.Estado.choices).get(
                     fila["dispositivo__estado"], fila["dispositivo__estado"]
