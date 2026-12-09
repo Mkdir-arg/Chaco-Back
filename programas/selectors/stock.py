@@ -7,7 +7,7 @@ from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 
 from core.utils_fechas import q_rango_local
-from programas.models import MovimientoStock, OperacionStock, SaldoStock, TipoKit
+from programas.models import Dispositivo, MovimientoStock, OperacionStock, SaldoStock, TipoKit
 
 
 def saldos_de(dispositivo, edificio):
@@ -97,6 +97,73 @@ def resumen_de_insumos_por_edificio(dispositivo, edificio_ids):
     }
 
 
+#: Cuántas entregas trae cada página de la solapa «Entregas de insumos» del legajo (Cambio 629).
+ENTREGAS_DEL_LEGAJO_POR_PAGINA = 20
+
+
+def _entregas_a(ciudadano):
+    """Las operaciones de entrega a ``ciudadano`` en **toda la red**, de la más nueva a la más vieja."""
+
+    return OperacionStock.objects.filter(ciudadano=ciudadano, tipo=OperacionStock.Tipo.ENTREGA_PERSONA).order_by(
+        "-creado_en", "-id"
+    )
+
+
+def lineas_por_operacion(operacion_ids):
+    """``{operacion_id: [{"nombre", "unidad", "cantidad"}]}`` de lo que dejó cada entrega, en **una** consulta.
+
+    El movimiento es la salida (negativa): lo que recibió la persona es el valor absoluto. Por nombre de insumo.
+    """
+
+    lineas = defaultdict(list)
+    movimientos = (
+        MovimientoStock.objects.filter(operacion_id__in=list(operacion_ids))
+        .order_by("item__nombre", "item_id")
+        .values("operacion_id", "item__nombre", "item__unidad", "cantidad")
+    )
+    for movimiento in movimientos:
+        lineas[movimiento["operacion_id"]].append(
+            {
+                "nombre": movimiento["item__nombre"],
+                "unidad": movimiento["item__unidad"],
+                "cantidad": -movimiento["cantidad"],
+            }
+        )
+    return lineas
+
+
+def entregas_de_persona(ciudadano):
+    """Las entregas de insumos a ``ciudadano`` en **toda la red**, de la más nueva a la más vieja, sin límite.
+
+    Un ``QuerySet`` de ``values`` (paginable: quien llama corta con ``Paginator``) con lo que hace falta para decidir
+    qué se muestra: ``id``, ``creado_en``, ``observacion``, la institución y el edificio (id y nombre), si el tipo de
+    la institución tiene la ubicación reservada y ``edificio_reservado``: si **algún** dispositivo que ocupa el edificio
+    es de un tipo de ubicación reservada (la regla del edificio, Cambio 526, la de
+    ``ubicacion_reservada.edificio_es_reservado`` en forma de ``EXISTS``: sin consulta extra por fila). **No decide privacidad**: ``services.stock_legajo`` resuelve
+    qué se nombra según el alcance de quien mira. Es lo que lee la solapa del legajo; ``historial_de_persona`` sigue
+    siendo la de la pantalla de entrega, con su propia salida.
+    """
+
+    ocupado_por_reservada = Dispositivo.objects.filter(
+        edificios=OuterRef("edificio_id"), tipo__ubicacion_reservada=True
+    )
+    return (
+        _entregas_a(ciudadano)
+        .annotate(edificio_reservado=Exists(ocupado_por_reservada))
+        .values(
+            "id",
+            "creado_en",
+            "observacion",
+            "dispositivo_id",
+            "dispositivo__nombre",
+            "dispositivo__tipo__ubicacion_reservada",
+            "edificio_id",
+            "edificio__nombre",
+            "edificio_reservado",
+        )
+    )
+
+
 #: Cuántas entregas muestra el historial de una persona (RN-010-10).
 HISTORIAL_DE_PERSONA = 20
 OTRA_INSTITUCION = "Otra institución"
@@ -115,28 +182,10 @@ def historial_de_persona(ciudadano, desde_dispositivo, limite=HISTORIAL_DE_PERSO
 
     if ciudadano is None:
         return []
-    operaciones = list(
-        OperacionStock.objects.filter(ciudadano=ciudadano, tipo=OperacionStock.Tipo.ENTREGA_PERSONA)
-        .order_by("-creado_en", "-id")
-        .values("id", "creado_en", "dispositivo_id")[:limite]
-    )
+    operaciones = list(_entregas_a(ciudadano).values("id", "creado_en", "dispositivo_id")[:limite])
     if not operaciones:
         return []
-    lineas = defaultdict(list)
-    movimientos = (
-        MovimientoStock.objects.filter(operacion_id__in=[operacion["id"] for operacion in operaciones])
-        .order_by("item__nombre", "item_id")
-        .values("operacion_id", "item__nombre", "item__unidad", "cantidad")
-    )
-    for movimiento in movimientos:
-        lineas[movimiento["operacion_id"]].append(
-            {
-                "nombre": movimiento["item__nombre"],
-                "unidad": movimiento["item__unidad"],
-                # El movimiento es la salida (negativa): lo que recibió la persona es el valor absoluto.
-                "cantidad": -movimiento["cantidad"],
-            }
-        )
+    lineas = lineas_por_operacion([operacion["id"] for operacion in operaciones])
     return [
         {
             "creado_en": operacion["creado_en"],

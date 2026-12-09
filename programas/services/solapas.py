@@ -30,6 +30,14 @@ class SolapasService:
         {"id": "archivos", "nombre": "Archivos", "icono": "folder-open", "orden": 999, "estatica": True},
     ]
 
+    SOLAPA_ENTREGAS_INSUMOS = {
+        "id": "entregas_insumos",
+        "nombre": "Entregas de insumos",
+        "icono": "boxes-stacked",
+        "orden": 890,
+        "estatica": True,
+    }
+
     @classmethod
     def obtener_solapas_ciudadano(cls, ciudadano, resumen_becas=None, alertas_activas=None, user=None):
         solapas = [dict(s) for s in cls.SOLAPAS_ESTATICAS]
@@ -85,6 +93,13 @@ class SolapasService:
         solapa_dispositivos = cls._obtener_solapa_dispositivos(ciudadano, user)
         if solapa_dispositivos:
             solapas_final.append(solapa_dispositivos)
+
+        # «Entregas de insumos» (Cambio 629): solo para quien tiene alguna capacidad de stock. Sin ``user`` no se
+        # ofrece. Es estática (el panel lo dibuja `ciudadano_detail.html`), así que no entra en `solapas_programas`.
+        from .stock_legajo import ve_entregas_de_insumos
+
+        if ve_entregas_de_insumos(user):
+            solapas_final.append(dict(cls.SOLAPA_ENTREGAS_INSUMOS))
 
         solapas_final.sort(key=lambda x: x["orden"])
         return solapas_final
