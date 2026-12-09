@@ -124,6 +124,9 @@ Al corregir (`input`/`change`) o reenviar, el handler limpia error y ARIA sin qu
   siempre `enctype="multipart/form-data"`. Los scripts que necesita todo formulario del tipo en un modal (buscador, condiciones,
   `NodoFormularioTipo`, firma) están en `legajo/_formulario_tipo_js.html`, que la página incluye UNA vez con egreso, edificio o vincular;
   `_estadia_modales_js.html` lo incluye solo si la página no lo hizo (`scripts_del_tipo_cargados`).
+  Su ubicación usa la pieza «Domicilio con mapa» con `a_pedido` y `automatico` (Cambio 633): Google ubica la dirección sin
+  botón y el envío AJAX espera la respuesta; un resultado aproximado no se guarda (`componentes/ubicacion_domicilio.md`).
+  Un edificio de ubicación reservada sigue con latitud y longitud a mano, sin la pieza.
   Observar y Rechazar (P4) no tienen Form de Django: su `textarea` a mano es el canon de «Confirmación con motivo».
 - Título dinámico Nuevo/Editar: `titulo_x_text` (expresión Alpine) en `_modal_header.html`.
 - Modal sin Alpine: `window.becasModal.bind(overlay, {onClose})` observa la clase `hidden` del

@@ -25,7 +25,7 @@ from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
 from legajos.models import Ciudadano
 from programas.selectors.kits import fecha_hora
 from programas.services import ingreso
-from programas.services.configuracion_emergencia import texto_cantidad
+from programas.services.configuracion_emergencia import texto_insumo_cantidad
 
 PERSONA_FALLECIDA = "La persona figura fallecida en el Registro de Personas: no se le puede entregar."
 SEXO_INVALIDO = "Elegí un sexo de la lista."
@@ -166,7 +166,7 @@ def filas_de_historial(historial):
             "institucion": entrega["institucion"],
             "propia": entrega["propia"],
             "lineas": [
-                f"{linea['nombre']} · {texto_cantidad(linea['cantidad'], linea['unidad'])}"
+                texto_insumo_cantidad(linea["nombre"], linea["cantidad"], linea["unidad"])
                 for linea in entrega["lineas"]
             ],
         }
