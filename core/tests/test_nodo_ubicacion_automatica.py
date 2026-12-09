@@ -52,9 +52,13 @@ async function correr(esc) {
   };
   const lista = raiz.querySelector('[data-ubicacion-candidatos-lista]');
   lista.querySelector = function () { return this.children[0].children[0]; };
-  let reenvios = 0;
+  let reenvios = 0, reenvioFrenado = false;
   const form = el();
-  form.requestSubmit = () => { reenvios += 1; };
+  // Como el navegador: requestSubmit vuelve a disparar `submit`, que tiene que pasar sin frenarse.
+  form.requestSubmit = () => {
+    reenvios += 1;
+    form.listeners.submit({submitter: null, preventDefault() { reenvioFrenado = true; }, stopPropagation() {}});
+  };
   raiz.closest = () => form;
   let alVerse = null;
   const consultas = [];
@@ -71,7 +75,13 @@ async function correr(esc) {
       return new Promise((r) => setTimeout(() => r({results: esc.resultados}), esc.demora || 0));
     } }}
   ];
-  const documento = {readyState: 'complete', addEventListener() {}, createElement: el, activeElement: null,
+  // Como el navegador: darle el foco a un candidato de la lista saca el foco de la calle.
+  function crear() {
+    const e = el();
+    e.focus = () => { documento.activeElement = e; if (campos.d.listeners.focusout) { campos.d.listeners.focusout(); } };
+    return e;
+  }
+  const documento = {readyState: 'complete', addEventListener() {}, createElement: crear, activeElement: null,
     createTextNode: (t) => ({t}), documentElement: {},
     getElementById: (id) => campos[id] || null, querySelectorAll: () => [raiz]};
   Object.assign(globalThis, {
@@ -84,7 +94,7 @@ async function correr(esc) {
   vm.runInThisContext(fuenteMapa);
   Object.assign(NodoMapa, {configurado: true, importar: () => Promise.resolve(librerias),
     crearMapa: () => Promise.resolve({addListener(t, f) { mapa[t] = f; }, panTo() {}, setZoom() {}})});
-  vm.runInThisContext(fuente);
+  vm.runInThisContext(esc.topeCorto ? fuente.replace('ESPERA_AL_GUARDAR_MS = 8000', 'ESPERA_AL_GUARDAR_MS = 100') : fuente);
   // En Windows un setTimeout corto tarda hasta ~16 ms: las esperas dejan margen para la cadena de promesas.
   const espera = (ms) => new Promise((r) => setTimeout(r, ms || 60));
   await espera();
@@ -100,6 +110,9 @@ async function correr(esc) {
       if (campos.d.listeners.focusout) { campos.d.listeners.focusout(); }
     } else if (accion.startsWith('calle:')) {
       campos.d.value = accion.slice(6);
+    } else if (accion === 'enter') {
+      documento.activeElement = campos.d;
+      campos.d.listeners.keydown({key: 'Enter', preventDefault() {}});
     } else if (accion === 'ver') {
       if (alVerse) { alVerse([{isIntersecting: true}]); }
     } else if (accion === 'enviar') {
@@ -114,7 +127,7 @@ async function correr(esc) {
       await espera(400);
     }
     await espera();
-    vistos.push({consultas: consultas.length, lat: campos.la.value, aviso: aviso(), prevenido, reenvios});
+    vistos.push({consultas: consultas.length, lat: campos.la.value, aviso: aviso(), prevenido, reenvios, reenvioFrenado});
   }
   return vistos;
 }
@@ -238,6 +251,44 @@ class UbicacionAutomaticaTest(SimpleTestCase):
         self.assertEqual(pasos[0]["reenvios"], 0)
         self.assertEqual(pasos[1]["reenvios"], 1)
         self.assertEqual(pasos[1]["lat"], "-27.451000")
+
+    def test_la_busqueda_manual_tambien_cuenta_como_consultada(self):
+        varios = [_resultado("ROOFTOP", "A"), _resultado("ROOFTOP", "B")]
+        con_varios, aproximado, sin_resultados = self.correr(
+            {"resultados": varios, "acciones": ["enter", "salir"]},
+            {"resultados": APROXIMADO, "acciones": ["enter", "salir", "enviar"]},
+            {"resultados": [], "acciones": ["enter", "salir", "enviar"]},
+        )
+
+        # Con varios resultados el foco pasa a la lista y sale de la calle: eso no vuelve a consultar.
+        self.assertEqual([p["consultas"] for p in con_varios], [1, 1])
+        self.assertEqual([p["consultas"] for p in aproximado], [1, 1, 1])
+        self.assertEqual([p["consultas"] for p in sin_resultados], [1, 1, 1])
+        self.assertFalse(sin_resultados[-1]["prevenido"])
+
+    def test_el_reenvio_despues_de_esperar_no_se_vuelve_a_frenar(self):
+        (pasos,) = self.correr({"resultados": PRECISO, "demora": 200, "acciones": ["enviar", "esperar"]})
+
+        self.assertEqual(pasos[1]["reenvios"], 1)
+        self.assertFalse(pasos[1]["reenvioFrenado"])
+
+    def test_si_google_tarda_mas_que_el_tope_guarda_igual_sin_coordenadas(self):
+        (pasos,) = self.correr(
+            {"resultados": PRECISO, "demora": 1500, "topeCorto": True, "acciones": ["enviar", "esperar"]}
+        )
+
+        self.assertTrue(pasos[0]["prevenido"])
+        self.assertEqual(pasos[1]["reenvios"], 1)
+        self.assertFalse(pasos[1]["reenvioFrenado"])
+        self.assertEqual(pasos[1]["lat"], "")
+
+    def test_un_segundo_guardar_durante_la_espera_no_arma_otro_envio(self):
+        (pasos,) = self.correr(
+            {"resultados": PRECISO, "demora": 1500, "topeCorto": True, "acciones": ["enviar", "enviar", "esperar"]}
+        )
+
+        self.assertTrue(pasos[1]["prevenido"])
+        self.assertEqual(pasos[-1]["reenvios"], 1)
 
     def test_guardar_sin_nada_que_ubicar_no_se_frena(self):
         sin_direccion, ya_ubicado = self.correr(

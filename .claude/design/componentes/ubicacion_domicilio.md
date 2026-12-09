@@ -67,9 +67,9 @@ RENAPER y edición del ciudadano (`legajos/templates/legajos/ciudadano_manual_fo
   manda a Google la ubicación de la persona.
 
 - **Modo automático (`automatico`, Cambio 633, decisión del PM):** Google ubica la dirección sin que nadie apriete
-  el botón, **una vez por dirección distinta** (cada consulta se cobra): al salir del bloque calle · número ·
+  el botón, **una vez por dirección distinta** (cada consulta se cobra; también cuenta la que pidió la persona con el botón o Enter): al salir del bloque calle · número ·
   localidad · provincia (no al pasar de un campo a otro del bloque), al verse la pieza sin coordenadas (editar un
-  edificio cargado sin punto) y al guardar, que espera la respuesta como mucho 8 s y después guarda igual. Necesita
+  edificio cargado sin punto) y al guardar, que espera la respuesta como mucho 8 s y después guarda igual (un segundo «Guardar» durante la espera no arma otro envío). Necesita
   calle y localidad. No consulta la dirección con la que se guardaron las coordenadas vigentes, ni después de que la
   persona puso el punto a mano (arrastrar, tocar el mapa o escribir las coordenadas). **Un resultado aproximado no se
   escribe** —tampoco un candidato aproximado elegido de la lista—: el mapa se centra en la zona, el badge dice

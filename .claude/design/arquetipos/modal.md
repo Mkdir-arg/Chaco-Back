@@ -117,6 +117,9 @@ Al corregir (`input`/`change`) o reenviar, el handler limpia error y ARIA sin qu
   Los modales «Nuevo edificio» y «Editar edificio» de P4 (`legajo/detail.html`) suman, debajo de los datos del edificio y
   envuelto en `data-formulario-tipo-edificio`, el formulario «Crear edificio» del tipo con las mismas secciones planas
   (`_formulario_tipo_secciones.html`, prefijo `edificio-seccion`); con él el `<form>` lleva `enctype="multipart/form-data"`.
+  Su ubicación usa la pieza «Domicilio con mapa» con `a_pedido` y `automatico` (Cambio 633): Google ubica la dirección sin
+  botón y el envío AJAX espera la respuesta; un resultado aproximado no se guarda (`componentes/ubicacion_domicilio.md`).
+  Un edificio de ubicación reservada sigue con latitud y longitud a mano, sin la pieza.
   Observar y Rechazar (P4) no tienen Form de Django: su `textarea` a mano es el canon de «Confirmación con motivo».
 - Título dinámico Nuevo/Editar: `titulo_x_text` (expresión Alpine) en `_modal_header.html`.
 - Modal sin Alpine: `window.becasModal.bind(overlay, {onClose})` observa la clase `hidden` del
