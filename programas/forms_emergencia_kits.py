@@ -17,6 +17,7 @@ from programas.forms_cantidades import numero as _numero
 from programas.forms_emergencia import ErroresDelServicioMixin
 from programas.models import Dispositivo, Edificio, EntregaKit
 from programas.selectors.kits import SOLAPA_ABIERTAS, SOLAPAS, destinos_posibles
+from programas.services.configuracion_emergencia import texto_cantidad
 from programas.services.kits import (
     CANTIDAD_INVALIDA,
     CANTIDAD_MAXIMA,
@@ -307,7 +308,7 @@ class RecepcionKitForm(ErroresDelServicioMixin, forms.Form):
                 label=linea.nombre_visible,
                 min_value=0,
                 max_value=CANTIDAD_MAXIMA,
-                help_text=f"Se enviaron {linea.cantidad_enviada} · en {linea.unidad}.",
+                help_text=f"Se enviaron {texto_cantidad(linea.cantidad_enviada, linea.unidad)}.",
                 error_messages={
                     "required": CANTIDAD_RECIBIDA_REQUERIDA,
                     "invalid": CANTIDAD_RECIBIDA_INVALIDA,
