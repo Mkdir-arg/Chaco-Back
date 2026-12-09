@@ -2,7 +2,7 @@
 
 Una estadía es «de Emergencia» si cuelga de un ``IntegranteGrupo`` (``estadia``) de un ``CasoEmergencia``. Se resuelve
 con **una consulta fija por lista**, partiendo del lado chico (los integrantes con estadía de la página), sin
-consultar por fila. El nombre de la familia solo viaja si quien mira puede ver ciudadanos: sin esa capacidad ni
+consultar por fila. Un grupo sin caso (dato huérfano) no cuenta: no hay caso al que apuntar. El nombre de la familia solo viaja si quien mira puede ver ciudadanos: sin esa capacidad ni
 se lee de la base.
 """
 
@@ -17,7 +17,9 @@ def q_estadias_de_emergencia():
     Parte del lado chico: los integrantes con estadía; evita un ``Exists`` correlacionado sobre ``Estadia``.
     """
 
-    return Q(pk__in=IntegranteGrupo.objects.filter(estadia__isnull=False).values("estadia_id"))
+    return Q(
+        pk__in=IntegranteGrupo.objects.filter(estadia__isnull=False, grupo__caso__isnull=False).values("estadia_id")
+    )
 
 
 def marcas_de_emergencia(estadia_ids, *, con_familia):
@@ -34,7 +36,9 @@ def marcas_de_emergencia(estadia_ids, *, con_familia):
     if con_familia:
         campos.append("grupo__responsable__apellido")
     marcas = {}
-    for fila in IntegranteGrupo.objects.filter(estadia_id__in=ids).order_by("pk").values(*campos):
+    for fila in (
+        IntegranteGrupo.objects.filter(estadia_id__in=ids, grupo__caso__isnull=False).order_by("pk").values(*campos)
+    ):
         apellido = fila.get("grupo__responsable__apellido") or ""
         marcas.setdefault(
             fila["estadia_id"],
