@@ -2,8 +2,10 @@
 
 Es la lectura de lo que la web muestra en la página operativa del edificio (``EdificioOperativoView``) con el mismo alcance
 y las mismas reglas: nada de reglas nuevas, solo otra forma de entregarlas. Quién ve qué sale de
-``q_edificios_en_alcance`` / ``edificio_de_la_institucion`` (``dispositivo.ver``), y qué puede hacer con cada cama, de
-``acciones_de_plaza`` con las capacidades ``dispositivo.admitir|egresar|editar`` y ``ciudadano.ver`` **sobre este edificio**.
+``CAPACIDADES_QUE_VEN_PLAZAS`` (Cambio 630: ``dispositivo.ver`` y también las de campo ``dispositivo.admitir`` y
+``emergencia.recibir_kit``, cada una con su alcance), y qué puede hacer con cada cama, de ``acciones_de_plaza`` con las
+capacidades ``dispositivo.admitir|egresar|editar`` y ``ciudadano.ver`` **sobre este edificio**: abrir la lectura no
+habilita escribir. La web sigue pidiendo ``dispositivo.ver``.
 
 ``mapa_del_edificio`` es la pieza reutilizable: la leen el endpoint ``.../mapa/`` y, para devolver el mapa ya
 actualizado, las acciones de la app (egreso, cambio de plaza, reservar, liberar…).
@@ -19,13 +21,15 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.rbac import puede
-from programas.models import Estadia, ReservaPlaza
+from programas.models import Dispositivo, Edificio, Estadia, ReservaPlaza
 from programas.selectors.estadia_origen_emergencia import marcas_de_emergencia
 from programas.services.detalle_dispositivo import FILTRO_ALOJADAS, FILTRO_EGRESADAS
 from programas.services.dispositivos import (
     CAP_EDITAR,
+    CAP_RECIBIR_KIT,
     CAP_VER,
-    pares_en_alcance,
+    alcance_de_edificios,
+    dispositivos_en_alcance,
     puede_operar_edificio,
     q_edificios_en_alcance,
 )
@@ -108,22 +112,74 @@ def _resumen(conteo):
 # ---------------------------------------------------------------------------------------
 
 
+#: Quién ve «Plazas y estadías» en la app (Cambio 630, decisión del PM del 07/12/2026): quien tiene **alguna** de estas
+#: sobre el edificio, con el alcance de esa capacidad. Es la definición única: la usan el perfil, las pantallas de
+#: Plazas, las acciones sobre una cama, las estadías y el ingreso. El backoffice sigue pidiendo ``dispositivo.ver``.
+CAPACIDADES_QUE_VEN_PLAZAS = (CAP_VER, CAP_ADMITIR, CAP_RECIBIR_KIT)
+
+
+def dispositivos_de_plazas(user):
+    """Las instituciones que ``user`` alcanza con alguna de :data:`CAPACIDADES_QUE_VEN_PLAZAS`."""
+
+    en_alcance = Q(pk__in=[])
+    for capacidad in CAPACIDADES_QUE_VEN_PLAZAS:
+        en_alcance |= Q(pk__in=dispositivos_en_alcance(user, capacidad).values("pk"))
+    return Dispositivo.objects.filter(en_alcance)
+
+
+def q_plazas_en_alcance(user, campo_dispositivo, campo_edificio):
+    """La forma ``Q`` de «institución **y** edificio en alcance» con cualquiera de las capacidades de Plazas.
+
+    Cada capacidad lleva su institución junto a su acote de edificio (el alcance Edificios de una no se amplía con la
+    institución de otra), y se unen. Solo para ``filter``, como ``q_edificios_en_alcance``.
+    """
+
+    en_alcance = Q(pk__in=[])
+    for capacidad in CAPACIDADES_QUE_VEN_PLAZAS:
+        en_alcance |= Q(**{f"{campo_dispositivo}__in": dispositivos_en_alcance(user, capacidad).values("pk")}) & (
+            q_edificios_en_alcance(user, capacidad, campo_dispositivo, campo_edificio)
+        )
+    return en_alcance
+
+
+def pares_de_plazas(user):
+    """Los vínculos institución-edificio que ``user`` ve en Plazas, como filas del vínculo."""
+
+    return Edificio.dispositivos.through.objects.filter(q_plazas_en_alcance(user, "dispositivo_id", "edificio_id"))
+
+
+def edificio_de_plazas(user, dispositivo, edificio_pk):
+    """El edificio, o ``None``: vinculado a ``dispositivo`` y en el alcance de alguna capacidad de Plazas de ``user``.
+
+    ``None`` es el 404 de la vista (el mismo para un edificio inexistente, ajeno o fuera de alcance). Es
+    ``edificio_de_la_institucion`` con la unión de capacidades.
+    """
+
+    edificio = Edificio.objects.filter(pk=edificio_pk, dispositivos=dispositivo).first()
+    if edificio is None:
+        return None
+    for capacidad in CAPACIDADES_QUE_VEN_PLAZAS:
+        if alcance_de_edificios(user, dispositivo, capacidad).permite(edificio.pk):
+            return edificio
+    return None
+
+
 def ve_plazas(user):
-    """¿``user`` ve al menos un edificio con ``dispositivo.ver``? Es la clave ``plazas`` del perfil de la app."""
+    """¿``user`` ve al menos un edificio en Plazas? Es la clave ``plazas`` del perfil de la app."""
 
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    return pares_en_alcance(user, CAP_VER).exists()
+    return pares_de_plazas(user).exists()
 
 
 def edificios_de_la_app(user):
-    """Un ítem por par institución-edificio en alcance, por nombre de edificio, con las cifras de sus camas.
+    """Un ítem por par institución-edificio en alcance de Plazas, por nombre de edificio, con las cifras de sus camas.
 
     Cuatro consultas fijas: los pares, y el censo de plazas de todas las instituciones juntas (3).
     """
 
     pares = list(
-        pares_en_alcance(user, CAP_VER)
+        pares_de_plazas(user)
         .select_related("edificio", "dispositivo")
         .only(
             "dispositivo_id",
@@ -142,7 +198,7 @@ def edificios_de_la_app(user):
         return []
     censo = ocupacion_de_plazas(
         sorted({par.dispositivo_id for par in pares}),
-        q_sectores=q_edificios_en_alcance(user, CAP_VER, "dispositivo_id", "edificio_id"),
+        q_sectores=q_plazas_en_alcance(user, "dispositivo_id", "edificio_id"),
     )
     return [
         {
@@ -200,7 +256,7 @@ def _estadias_de_las_camas(estadia_ids):
 def mapa_del_edificio(user, dispositivo, edificio):
     """El mapa de camas de ``edificio`` en ``dispositivo`` para ``user``: la respuesta de ``.../mapa/``.
 
-    Quien llama ya resolvió el alcance (``edificio_de_la_institucion``: ajeno o fuera de alcance es 404). Acá se
+    Quien llama ya resolvió el alcance (``edificio_de_plazas``: ajeno o fuera de alcance es 404). Acá se
     deciden las capacidades **sobre este edificio** y, con ellas, las acciones de cada cama
     (:func:`~programas.services.sectores_plazas.acciones_de_plaza`, filtradas a las de la app). Sin ``ciudadano.ver``
     la cama no dice quién la ocupa: ``persona`` es ``None``, igual que el mapa de la web.

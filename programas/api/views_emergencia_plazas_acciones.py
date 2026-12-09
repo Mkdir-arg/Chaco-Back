@@ -32,7 +32,7 @@ from programas.api.serializers_emergencia_plazas_acciones import (
 )
 from programas.api.views_emergencia import _SIN_TOKEN, _400, _respuesta_de_validacion, _VistaDeCampo
 from programas.models import Plaza, ReservaPlaza
-from programas.services.dispositivos import CAP_EDITAR, CAP_VER, puede_operar_plaza, q_edificios_en_alcance
+from programas.services.dispositivos import CAP_EDITAR, puede_operar_plaza
 from programas.services.estadias import (
     CAP_ADMITIR,
     liberar_reserva,
@@ -42,7 +42,7 @@ from programas.services.estadias import (
     volver_plaza_a_servicio,
 )
 from programas.services.ingreso import buscar_ciudadano_por_dni
-from programas.services.plazas_app import mapa_del_edificio
+from programas.services.plazas_app import mapa_del_edificio, q_plazas_en_alcance
 from programas.services.sectores_plazas import (
     ACCION_FUERA_SERVICIO,
     ACCION_LIBERAR,
@@ -110,7 +110,7 @@ class _AccionDeCamaView(_VistaDeCampo):
         """La plaza **si el usuario la ve**; si no, el 404 de siempre. Con el sector y el dispositivo ya traídos."""
         return self._o_404(
             Plaza.objects.select_related("sector__dispositivo", "sector__edificio").filter(
-                q_edificios_en_alcance(request.user, CAP_VER, "sector__dispositivo_id", "sector__edificio_id"),
+                q_plazas_en_alcance(request.user, "sector__dispositivo_id", "sector__edificio_id"),
                 sector__activo=True,
             ),
             pk,

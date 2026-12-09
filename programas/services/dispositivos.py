@@ -24,6 +24,9 @@ CAP_STOCK_VER = "stock.ver"
 CAP_STOCK_ENTREGAR = "stock.entregar"
 CAP_STOCK_INGRESAR = "stock.ingresar"
 CAP_STOCK_AJUSTAR = "stock.ajustar"
+#: La guardia recibe kits en su institución. Vive acá (y no en ``emergencia_programa``, que la reexporta) para que
+#: ``plazas_app`` la use sin importar ``emergencia_programa``, que lo importa a él.
+CAP_RECIBIR_KIT = "emergencia.recibir_kit"
 #: Las capacidades de lectura que `dispositivo.ver_todos` amplía a toda la red (RN-010-13: nunca las de operar).
 _CAPS_LECTURA_RED = frozenset({CAP_VER, CAP_VER_EDIFICIOS, CAP_STOCK_VER})
 # `CAP_ADMITIR` vivía acá para que `core.views.media` dejara al admisor bajar el F-00

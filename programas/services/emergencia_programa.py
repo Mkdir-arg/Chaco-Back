@@ -9,6 +9,7 @@ en que un rol de otro programa terminaba abriendo un módulo ajeno.
 
 from core import rbac
 from programas.services.dispositivos import (
+    CAP_RECIBIR_KIT,
     CAP_STOCK_VER,
     dispositivos_en_alcance,
     dispositivos_operados,
@@ -29,7 +30,6 @@ CAP_CERRAR_REABRIR = "emergencia.cerrar_reabrir"
 #: Las dos de la guardia del dispositivo. Son del programa **Dispositivos** (RU-8, hallazgo
 #: H3 del plan): se evalúan con el Equipo de cada institución, no con el programa EMERGENCIA.
 CAP_ADMITIR = "dispositivo.admitir"
-CAP_RECIBIR_KIT = "emergencia.recibir_kit"
 
 
 def programa_emergencia(user=None):
@@ -96,8 +96,9 @@ def roles_en_app(user):
       kits» (M3).
     * ``dispositivo`` — ``llegadas or kits``: **opera de verdad** en algún dispositivo. Se
       mantiene por compatibilidad con la app que todavía no lee las dos de arriba.
-    * ``plazas`` — ve al menos un edificio con ``dispositivo.ver`` en su alcance (Cambio 596) **y** abre el módulo de
-      campo (:func:`modulo_de_campo_habilitado`): abre «Plazas y estadías». Aditiva; quien solo lleva stock no la
+    * ``plazas`` — ve al menos un edificio con alguna de las capacidades de
+      ``plazas_app.CAPACIDADES_QUE_VEN_PLAZAS`` en su alcance (Cambios 596 y 630) **y** abre el módulo de campo
+      (:func:`modulo_de_campo_habilitado`): abre «Plazas y estadías». Aditiva; quien solo lleva stock no la
       tiene, porque esas rutas le contestan 403.
     * ``stock`` — ve el stock de al menos un edificio activo de una institución que lleva stock, con ``stock.ver``
       (análisis 010, §12.1): abre «Stock». Aditiva.

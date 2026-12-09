@@ -66,13 +66,15 @@ class AjustePermisosTests(BaseAjuste):
         self.assertIn("next=", respuesta.url)
 
     def test_sin_stock_ajustar_en_ningun_lado_es_403(self):
-        solo_ingresa = self._usuario_con("solo_ingresa", ("stock.ver", "stock.ingresar", "stock.entregar"))
+        solo_ingresa = self._usuario_con(
+            "solo_ingresa", ("dispositivo.ver", "stock.ver", "stock.ingresar", "stock.entregar")
+        )
         self._entrar(solo_ingresa)
         self.assertEqual(self.client.post(self._url(), self._datos()).status_code, 403)
         self.assertEqual(self._cantidad(self.colchon), 10)
 
     def test_sin_stock_ver_es_403(self):
-        self._entrar(self._usuario_con("sin_ver", ("stock.ajustar",)))
+        self._entrar(self._usuario_con("sin_ver", ("dispositivo.ver", "stock.ajustar")))
         self.assertEqual(self.client.post(self._url(), self._datos()).status_code, 403)
 
     def test_otra_institucion_y_su_edificio_son_404(self):
@@ -96,7 +98,7 @@ class AjustePermisosTests(BaseAjuste):
         """Primera capa: con ``stock.ver`` en ``disp`` y ``stock.ajustar`` solo en ``disp_b``, la **vista** da 404 en
         ``disp``. Si la vista pidiera ``stock.ver`` pasaría y el 403 lo daría recién el servicio."""
 
-        usuario = self._usuario_con("ajusta_en_otra", ("stock.ver",))
+        usuario = self._usuario_con("ajusta_en_otra", ("dispositivo.ver", "stock.ver"))
         rol = self._rol("Ajusta solo en B", ("dispositivo.ver", "stock.ver", "stock.ajustar"))
         usuario.groups.add(rol)  # la capacidad del programa la da el grupo; el equipo la acota a ``disp_b``
         self._miembro(self.disp_b, usuario, rol)
@@ -113,7 +115,7 @@ class AjustePermisosTests(BaseAjuste):
 
         from django.core.exceptions import PermissionDenied
 
-        sin_ajustar = self._usuario_con("sin_ajustar", ("stock.ver", "stock.ingresar"))
+        sin_ajustar = self._usuario_con("sin_ajustar", ("dispositivo.ver", "stock.ver", "stock.ingresar"))
         with self.assertRaises(PermissionDenied):
             servicio.ajustar(sin_ajustar, self.disp, self.edificio, self.colchon, 3, 10, "CONTEO_PERIODICO")
         self.assertEqual(self._cantidad(self.colchon), 10)
@@ -242,7 +244,7 @@ class AjustePostTests(BaseAjuste):
         servicio.ajustar(
             self.carga, self.disp, self.edificio, self.frazada, 1, 4, "CONTEO_PERIODICO", uuid_cliente=usado
         )
-        otra = self._usuario_con("otra_que_ajusta", ("stock.ver", "stock.ajustar"))
+        otra = self._usuario_con("otra_que_ajusta", ("dispositivo.ver", "stock.ver", "stock.ajustar"))
         self._entrar(otra)
         respuesta = self.client.post(self._url(), self._datos(contada=2, uuid_cliente=str(usado)), **AJAX)
         self.assertEqual(respuesta.status_code, 200)
@@ -299,7 +301,7 @@ class AjusteModalTests(BaseAjuste):
         self.assertIsNotNone(form.initial["uuid_cliente"])
 
     def test_sin_stock_ajustar_no_hay_boton_ni_modal(self):
-        solo_ve = self._usuario_con("solo_ve_modal", ("stock.ver",))
+        solo_ve = self._usuario_con("solo_ve_modal", ("dispositivo.ver", "stock.ver"))
         respuesta = self._get(solo_ve, ajustar=self.colchon.pk)
         self.assertEqual(respuesta.status_code, 200)
         self.assertNotContains(respuesta, 'id="modal-ajustar-titulo"')
@@ -368,7 +370,7 @@ class MovimientosPermisosTests(MovimientosBase):
         self.assertIn("next=", respuesta.url)
 
     def test_sin_stock_ver_es_403(self):
-        self._entrar(self._usuario_con("sin_ver_mov", ("stock.ingresar", "stock.ajustar")))
+        self._entrar(self._usuario_con("sin_ver_mov", ("dispositivo.ver", "stock.ingresar", "stock.ajustar")))
         self.assertEqual(self.client.get(self._url()).status_code, 403)
 
     def test_otra_institucion_y_su_edificio_son_404(self):
@@ -389,7 +391,7 @@ class MovimientosPermisosTests(MovimientosBase):
         self.assertEqual(self.client.get(self._url()).status_code, 404)
 
     def test_quien_solo_ve_el_stock_abre_el_listado(self):
-        self.assertEqual(self._get(self._usuario_con("solo_ve_mov", ("stock.ver",))).status_code, 200)
+        self.assertEqual(self._get(self._usuario_con("solo_ve_mov", ("dispositivo.ver", "stock.ver"))).status_code, 200)
 
     def test_es_solo_lectura(self):
         self._entrar()
@@ -558,14 +560,16 @@ class PermisosMemoizadosTests(MovimientosBase):
         self.assertEqual(len(repetida), 0)
 
     def test_la_api_publica_ya_no_tiene_una_marca_para_saltarse_stock_ver(self):
-        sin_ver = self._usuario_con("ingresa_sin_ver", ("stock.ingresar", "stock.entregar", "stock.ajustar"))
+        sin_ver = self._usuario_con(
+            "ingresa_sin_ver", ("dispositivo.ver", "stock.ingresar", "stock.entregar", "stock.ajustar")
+        )
         for permiso in (servicio.puede_ingresar, servicio.puede_entregar, servicio.puede_ajustar):
             with self.assertRaises(TypeError):
                 permiso(sin_ver, self.disp, self.edificio.pk, ya_ve=True)
             self.assertFalse(permiso(sin_ver, self.disp, self.edificio.pk))
 
     def test_el_panel_no_ofrece_botones_sin_stock_ver(self):
-        sin_ver = self._usuario_con("panel_sin_ver", ("stock.ingresar", "stock.ajustar"))
+        sin_ver = self._usuario_con("panel_sin_ver", ("dispositivo.ver", "stock.ingresar", "stock.ajustar"))
         contexto = contexto_de_la_solapa(sin_ver, self.disp, self.edificio)
         self.assertEqual(contexto["acciones"], [])
         self.assertFalse(contexto["puede_ajustar"])
