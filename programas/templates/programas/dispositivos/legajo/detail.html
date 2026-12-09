@@ -440,7 +440,7 @@
             {% include "components/_field.html" with field=form_edificio.localidad wrapper_class="" %}
             {% include "components/_field.html" with field=form_edificio.provincia wrapper_class="" %}
             {% include "components/_field.html" with field=form_edificio.codigo_postal wrapper_class="" %}
-            {# Cambio 526: «Ubicar en el mapa» a pedido (el modal está cerrado al cargar: un mapa creado ahí nace sin tamaño). Busca con calle, número, localidad y provincia de arriba. Un edificio de ubicación reservada (Cambio 499) no manda su domicilio a Google: solo coordenadas a mano. #}
+            {# Cambio 526: a pedido (el modal está cerrado al cargar: un mapa creado ahí nace sin tamaño). Busca con calle, número, localidad y provincia de arriba. Cambio 633: automático, Google ubica la dirección sin botón y un resultado aproximado no se guarda. Un edificio de ubicación reservada (Cambio 499) no manda su domicilio a Google: solo coordenadas a mano. #}
             {% if edificio_reservado %}
             <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4" data-edificio-reservado>
               {% include "components/_field.html" with field=form_edificio.latitud wrapper_class="" %}
@@ -448,7 +448,7 @@
               <div class="sm:col-span-2">{% include "components/_alerta.html" with tono="info" texto="Este edificio es de ubicación reservada: su domicilio no se busca en Google. Cargá latitud y longitud a mano." %}</div>
             </div>
             {% else %}
-            {% include "components/_ubicacion_domicilio.html" with domicilio=form_edificio.calle latitud=form_edificio.latitud longitud=form_edificio.longitud localidad_id=form_edificio.localidad.id_for_label provincia_id=form_edificio.provincia.id_for_label domicilio_extra_id=form_edificio.numero.id_for_label domicilio_externo=True a_pedido=True %}
+            {% include "components/_ubicacion_domicilio.html" with domicilio=form_edificio.calle latitud=form_edificio.latitud longitud=form_edificio.longitud localidad_id=form_edificio.localidad.id_for_label provincia_id=form_edificio.provincia.id_for_label domicilio_extra_id=form_edificio.numero.id_for_label domicilio_externo=True a_pedido=True automatico=True %}
             {% endif %}
           </div>
           {# Cambio 625: el formulario «Crear edificio» del tipo; la respuesta es de ESTA institución, aunque el predio sea compartido. #}
