@@ -13,7 +13,8 @@ Tampoco se elimina nada si algún relevamiento de la cascada está **en campo**:
 ``EN_CURSO`` o ``FINALIZANDO``, o en un estado que todavía acepta capturas atrasadas
 (``campo.ESTADOS_CON_GRACIA``) mientras dure la gracia de sincronización. La app del
 territorial puede tener capturas offline que al subir encontrarían el relevamiento
-eliminado (404).
+eliminado (404). Un relevamiento público que todavía no abrió (``EN_CURSO`` con fecha de
+inicio futura) no cuenta como en campo: nadie pudo cargarle nada (#1433).
 """
 
 from django.core.exceptions import PermissionDenied
@@ -38,8 +39,12 @@ ESTADOS_EN_CAMPO = (Relevamiento.Estado.EN_CURSO, Relevamiento.Estado.FINALIZAND
 
 def en_campo_q(ahora):
     """Relevamientos que la app todavía puede estar cargando: en curso, o cerrados dentro
-    de la gracia de sincronización (la misma regla que ``campo.en_gracia``, en SQL)."""
-    return Q(estado__in=ESTADOS_EN_CAMPO) | Q(
+    de la gracia de sincronización (la misma regla que ``campo.en_gracia``, en SQL).
+
+    Excepción (#1433): un público que nace ``EN_CURSO`` pero cuya fecha de inicio todavía no
+    llegó no recibió ni puede recibir casos (el link exige ``habilitado_en``), así que no cuenta."""
+    sin_abrir = Q(tipo=Relevamiento.Tipo.PUBLICO, fecha_asignada__gt=ahora)
+    return (Q(estado__in=ESTADOS_EN_CAMPO) & ~sin_abrir) | Q(
         estado__in=ESTADOS_CON_GRACIA, fecha_hasta__gte=ahora - GRACIA_SINCRONIZACION
     )
 
