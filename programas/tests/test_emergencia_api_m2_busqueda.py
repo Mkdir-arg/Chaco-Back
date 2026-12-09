@@ -106,6 +106,14 @@ class BuscarFamiliaApiTests(BaseApiLlegadas):
         self.assertEqual(respuesta.json()["code"], "VALIDACION")
         self.assertIn("dni", respuesta.json())
 
+    def test_un_dni_con_letras_es_el_mismo_400(self):
+        """#1441: mismo status, mismas claves y `code` que un DNI corto; solo cambia el texto."""
+        corto, con_letra = self._buscar("12"), self._buscar("3011122A")
+
+        self.assertEqual(con_letra.status_code, corto.status_code, con_letra.content)
+        self.assertEqual(sorted(con_letra.json()), sorted(corto.json()))
+        self.assertEqual(con_letra.json()["code"], "VALIDACION")
+
 
 class TopeDeLaBusquedaApiTests(BaseApiLlegadas):
     """La búsqueda por DNI tiene tope por usuario (``emergencia_buscar``).

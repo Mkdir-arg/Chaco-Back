@@ -7,7 +7,7 @@ evidencia de la pieza canónica de campos (`INPUT_CLASS`), y estos forms solo la
 from django import forms
 from django.utils import timezone
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_valido, normalizar_dni
+from core.dni import validar_dni_ingresado
 from core.forms_sugerencias import MENSAJE_SUGERENCIA_SIN_PERSONA_EN_INGRESO, attrs_sugerencias
 from legajos.models import Ciudadano
 from programas.forms import INPUT_CLASS
@@ -37,9 +37,7 @@ class IngresoPersonaForm(forms.Form):
         )
 
     def clean_dni(self):
-        dni = normalizar_dni(self.cleaned_data.get("dni"))
-        if not dni_valido(dni):
-            raise forms.ValidationError(MENSAJE_DNI_INVALIDO)
+        dni = validar_dni_ingresado(self.cleaned_data.get("dni"))
         return dni
 
 

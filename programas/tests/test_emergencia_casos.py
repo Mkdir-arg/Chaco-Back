@@ -412,6 +412,17 @@ class CrearCasoTests(BaseCasos):
             self._caso(traslado="", dni="", direccion="", adultos_f=0, adultos_m=0)
         self.assertEqual(set(error.exception.message_dict), {"traslado", "dni", "direccion", "total"})
 
+    def test_un_dni_con_letras_no_crea_el_caso_con_otro_dni(self):
+        """#1441: «3011122A» no se vuelve «3011122»; el 400 es por campo, como siempre."""
+        antes = CasoEmergencia.objects.count()
+        for dni in ("3011122A", "3O111222", "abc"):
+            with self.subTest(dni=dni), self.assertRaises(ValidationError) as error:
+                self._caso(dni=dni)
+            self.assertEqual(list(error.exception.message_dict), ["dni"])
+        self.assertEqual(CasoEmergencia.objects.count(), antes)
+        # Con separadores se sigue aceptando (queda en dígitos).
+        self.assertTrue(self._caso(dni="30.111.222").pk)
+
     def test_una_precision_del_gps_enorme_es_un_error_del_campo(self):
         """La columna es un entero de 32 bits: lo que no entra es un 400 del campo, no un 500."""
         for precision in (2_147_483_648, "1e30", float("inf")):

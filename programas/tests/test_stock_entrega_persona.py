@@ -21,6 +21,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
+from core.dni import MENSAJE_DNI_INVALIDO
 from legajos.models import Ciudadano
 from programas.models import Dispositivo, MovimientoStock, OperacionStock, SaldoStock, TipoDispositivo
 from programas.selectors import stock as selectores
@@ -192,6 +193,16 @@ class LaPersonaDeLaEntregaTests(BaseEntrega):
         consulta.assert_not_called()
         self.assertIn("dni", dni.exception.message_dict)
         self.assertIn("sexo", sexo.exception.message_dict)
+
+    def test_un_dni_con_letras_se_rechaza_y_no_busca_a_otra_persona(self):
+        """#1441 (TC-STK1-09): «9000141A» no se vuelve «9000141» en silencio."""
+        for dni in ("9000141A", "3O111222", "1234S678", "abc"):
+            with self.subTest(dni=dni), mock.patch(self.CONSULTA_RENAPER) as consulta:
+                with self.assertRaises(ValidationError) as contexto:
+                    self._entregar(dni=dni)
+                consulta.assert_not_called()
+                self.assertEqual(contexto.exception.message_dict["dni"], [MENSAJE_DNI_INVALIDO])
+        self.assertEqual(self._cantidad(self.colchon), 10)
 
     def test_sin_saldo_no_queda_un_legajo_huerfano(self):
         with mock.patch(self.CONSULTA_RENAPER, return_value=self.RENAPER_ENCUENTRA):

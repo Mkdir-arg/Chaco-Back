@@ -249,6 +249,39 @@ class ContratoAppDeCampoTests(_BaseApiTest):
         self.assertIsInstance(cuerpo["id"], int)
         self.assertEqual(cuerpo["relevamiento"], self.rel.pk)
 
+    def test_un_dni_con_letras_es_el_mismo_400_que_uno_corto(self):
+        """#1441: la letra no se borra para crear el caso de otra persona. Mismo status, mismas
+        claves (también las del detalle por campo) y mismo `code` que un DNI de largo inválido:
+        la app publicada no ve ninguna forma nueva, solo el texto."""
+        self.rel.estado = Relevamiento.Estado.EN_CURSO
+        self.rel.save(update_fields=["estado", "modificado"])
+        url = reverse("becas_api:relevamiento-formularios", args=[self.rel.pk])
+
+        def _enviar(dni):
+            return self.client.post(
+                url,
+                {
+                    "celular": "3624111222",
+                    "email_contacto": "x@y.com",
+                    "datos_identificacion": {"dni": dni, "nombre": "Juan", "apellido": "Perez"},
+                },
+                format="json",
+            )
+
+        corto = _enviar("4040")
+        self.assertEqual(corto.status_code, 400, corto.content)
+        for dni in ("4040040A", "4O400400"):
+            with self.subTest(dni=dni):
+                con_letra = _enviar(dni)
+
+                self.assertEqual(con_letra.status_code, corto.status_code, con_letra.content)
+                self.assertEqual(sorted(con_letra.json()), sorted(corto.json()))
+                self.assertEqual(con_letra.json().get("code"), corto.json().get("code"))
+                self.assertEqual(
+                    sorted(con_letra.json()["datos_identificacion"]), sorted(corto.json()["datos_identificacion"])
+                )
+        self.assertFalse(Formulario.objects.filter(relevamiento=self.rel).exists())
+
     def test_adjunto_subido_y_listado_tienen_las_mismas_claves(self):
         """La app sube la foto y después lee `GET …/adjuntos/` para no
         reenviarla: las dos respuestas tienen que traer la misma forma."""

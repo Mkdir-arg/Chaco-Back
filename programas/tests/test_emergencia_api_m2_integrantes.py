@@ -98,6 +98,17 @@ class IntegrantesApiTests(BaseApiLlegadas):
         self.assertEqual((cuerpo["integrante"]["n"], cuerpo["integrante"]["estado"]), (2, "CONFIRMADA"))
         self.assertTrue(Estadia.objects.activas().filter(ciudadano__dni="45111222").exists())
 
+    def test_datos_personales_que_no_es_un_objeto_es_el_400_de_siempre(self):
+        """Ronda 2 de #1441: antes de mirar el formato, la ficha mal formada no revienta en 500."""
+        plaza = self._reservas(self.derivacion)[0].plaza
+        cuerpo = {"uuid_cliente": str(uuid.uuid4()), "plaza_id": plaza.pk, "ficha": {"datos_personales": ["x"]}}
+
+        respuesta = self._como(self.guardia_centro).post(
+            _url("caso-integrante-confirmar", self.caso.pk, 2), cuerpo, format="json"
+        )
+
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+
     def test_confirmar_dos_veces_con_el_mismo_uuid_escribe_una_vez(self):
         """RU-16: el reintento de la app tras perder la respuesta."""
         identificador = uuid.uuid4()

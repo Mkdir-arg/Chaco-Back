@@ -194,7 +194,7 @@ que `POST /api/becas/personas/consultar/`; existe aparte porque aquella exige `b
 {"dni": "30111222", "sexo": "F"}
 ```
 
-`dni` se queda con los dígitos; `sexo` es `F` o `M` (admite minúscula) y **es opcional** (ver «Sin sexo»). `relevamiento`, si viene, se
+`dni` se queda con los dígitos (acepta puntos, espacios o guiones; **con letras, 400**, #1441); `sexo` es `F` o `M` (admite minúscula) y **es opcional** (ver «Sin sexo»). `relevamiento`, si viene, se
 ignora: Emergencia no tiene padrones. Si hay un legajo con ese DNI —**activo o no y de cualquier
 género**— responde el legajo (`origen: "legajo"`, con `localidad_id` y `localidad_texto` del legajo),
 **aunque Base de Personas la encuentre con otros datos**: es la persona de la que el envío (§6) va a colgar
@@ -280,7 +280,7 @@ No trae coordenadas: no se puede preseleccionar «la más cercana al GPS». El `
 | `relevado_en` | fecha y hora ISO 8601 con zona | no | Hora del teléfono al tocar «Enviar». Ver «Hora del relevamiento» |
 | `traslado` | texto | **sí** | `BOMBEROS`, `EJERCITO`, `DEFENSA_CIVIL`, `POLICIA`, `MUNICIPIO`, `AUTOEVACUADO`, `OTRA` |
 | `traslado_otro` | texto | si `traslado` es `OTRA` | Hasta 120 caracteres |
-| `dni` | texto | **sí** | DNI del responsable, 7 u 8 dígitos |
+| `dni` | texto | **sí** | DNI del responsable, 7 u 8 dígitos (puntos, espacios o guiones; con letras, 400) |
 | `nombre`, `apellido` | texto | si la persona no está en el legajo | Alta mínima del responsable. Si está, se omiten, coinciden con el legajo (sin importar acentos ni mayúsculas) o van con `identidad_en_conflicto`; si no, 400 (ver «DNI ya registrado») |
 | `fecha_nacimiento` | `AAAA-MM-DD` | no | Solo se usa en el alta mínima |
 | `telefono` | texto | no | Contacto para la mesa. Con valor, 8 a 15 dígitos (se guarda solo con dígitos y un `+` inicial); si no, 400 `telefono` |
@@ -1139,7 +1139,7 @@ manda** (o se manda `null` o `""`); `false` **es** una respuesta. Lo que se guar
 |---|---|---|---|
 | `parentesco` | `parentesco` | `JEFE`, `CONYUGE`, `HIJO`, `OTRO` | **sí** |
 | | `parentesco_otro` | texto ≤ 80 | con `OTRO` |
-| `datos_personales` | `dni` | texto ≤ 12 (se queda con los dígitos) | **sí** |
+| `datos_personales` | `dni` | texto ≤ 12 (se queda con los dígitos; con letras, 400) | **sí** |
 | | `nombre`, `apellido` | texto ≤ 120 | **sí** (los completa el legajo si la persona existe) |
 | | `sexo` | `F`, `M`, `X` | **sí** (ídem) |
 | | `fecha_nacimiento` | `AAAA-MM-DD` | **sí** (ídem; vale aproximada) |
@@ -1415,7 +1415,7 @@ La cama `disponible` ofrece la acción `ingresar` en `plazas[].acciones` del map
 
 ### 18.1 Paso 1: la persona
 
-`GET dispositivos/{d}/ingreso/persona/?dni=30.111.222` (acepta puntos). DNI que no tiene 7 u 8 dígitos: 400 `{"code": "VALIDACION", "detail", "dni": [...]}`.
+`GET dispositivos/{d}/ingreso/persona/?dni=30.111.222` (acepta puntos, espacios o guiones). DNI con letras o que no tiene 7 u 8 dígitos: 400 `{"code": "VALIDACION", "detail", "dni": [...]}`.
 
 ```json
 // en el padrón y libre

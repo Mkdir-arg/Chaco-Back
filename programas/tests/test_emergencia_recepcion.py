@@ -94,6 +94,12 @@ class BuscarPorDniTests(BaseAlojar):
         with self.assertRaises(ValidationError):
             servicio.buscar_por_dni(dispositivo=self.club, dni="abc", usuario=self.guardia)
 
+    def test_un_dni_con_letras_no_se_busca_como_otro(self):
+        """#1441: «3011122A» no se vuelve «3011122»."""
+        for dni in ("3011122A", "3O111222"):
+            with self.subTest(dni=dni), self.assertRaises(ValidationError):
+                servicio.buscar_por_dni(dispositivo=self.club, dni=dni, usuario=self.guardia)
+
     def test_una_persona_alojada_aca_se_informa_con_el_lugar(self):
         self._ocupar(self.club, 1)
         alojada = Estadia.objects.get().ciudadano
