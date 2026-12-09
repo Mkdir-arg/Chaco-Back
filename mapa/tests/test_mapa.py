@@ -186,6 +186,7 @@ class CapasTests(TestCase):
     def test_edificio_de_un_dispositivo_reservado_no_se_dibuja(self):
         predio = Edificio.objects.create(codigo="ED-R", nombre="Casa Refugio", latitud="-27.40", longitud="-58.90")
         predio.dispositivos.add(self.refugio, self.hogar)
+        self.edificio.dispositivos.add(self.hogar)
         datos = self.capas()
         self.assertNotIn("Casa Refugio", json.dumps(datos, ensure_ascii=False))
         capa = next(c for c in datos["capas"] if c["id"] == "edificio")
