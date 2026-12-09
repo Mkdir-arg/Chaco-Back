@@ -256,7 +256,7 @@ class InscripcionPaso2Form(forms.Form):
             if (item.get("vinculo") or "") == "dni" and valor:
                 try:
                     valor = cleaned[clave] = validar_dni_ingresado(valor)
-                except ValidationError as error:
+                except forms.ValidationError as error:
                     self.add_error(clave, error)
                     continue
             if self.obligatorios.get(clave) and valor in (None, "", []) and clave not in self.errors:

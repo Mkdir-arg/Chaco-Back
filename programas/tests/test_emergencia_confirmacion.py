@@ -169,9 +169,7 @@ class ConfirmarIntegranteTests(BaseAlojar):
         caso, _derivacion = self._aceptado()
         Ciudadano.objects.filter(pk=caso.grupo.responsable_id).update(dni="9000141A")
 
-        integrante = self._confirmar(
-            caso, 1, "9000141A", datos_personales={"nombre": "Rosa", "apellido": "Benítez"}
-        )
+        integrante = self._confirmar(caso, 1, "9000141A", datos_personales={"nombre": "Rosa", "apellido": "Benítez"})
 
         self.assertTrue(integrante.confirmada)
 
