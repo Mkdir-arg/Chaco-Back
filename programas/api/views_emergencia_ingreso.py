@@ -24,7 +24,7 @@ from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_sche
 from rest_framework import status
 from rest_framework.response import Response
 
-from core.dni import MENSAJE_DNI_INVALIDO, dni_ingresado_valido, normalizar_dni
+from core.dni import validar_dni_ingresado
 from core.rbac import puede
 from legajos.models import Ciudadano
 from programas.api.serializers_emergencia_ingreso import (
@@ -131,9 +131,10 @@ class IngresoPersonaView(_VistaDeIngreso):
         if rechazo is not None:
             return rechazo
         crudo = request.query_params.get("dni", "")
-        if not dni_ingresado_valido(crudo):
-            return _respuesta_de_validacion({"dni": [MENSAJE_DNI_INVALIDO]})
-        dni = normalizar_dni(crudo)
+        try:
+            dni = validar_dni_ingresado(crudo)
+        except ValidationError as error:
+            return _respuesta_de_validacion({"dni": error.messages})
         super().check_throttles(request)
         ciudadano = buscar_ciudadano_por_dni(dni)
         if ciudadano is None:

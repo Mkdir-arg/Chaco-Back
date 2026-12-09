@@ -1084,19 +1084,20 @@ class DniValidoTests(TestCase):
         from programas.forms import BusquedaCiudadanoDNIForm
         from users.forms import UserCreationForm
 
-        def _limpio(clase, extra=None):
-            form = clase(data={"dni": self.separado, **(extra or {})})
+        def _limpio(clase, dni, extra=None):
+            form = clase(data={"dni": dni, **(extra or {})})
             form.is_valid()
             return form.cleaned_data.get("dni")
 
         puertas = {
-            "InscripcionPaso1Form": lambda: _limpio(InscripcionPaso1Form),
-            "RegistroStep1Form": lambda: _limpio(RegistroStep1Form),
-            "BusquedaCiudadanoDNIForm": lambda: _limpio(BusquedaCiudadanoDNIForm),
-            "ConsultaRenaperForm": lambda: _limpio(ConsultaRenaperForm),
-            "CiudadanoManualForm": lambda: _limpio(CiudadanoManualForm),
-            "UserCreationForm": lambda: _limpio(
+            "InscripcionPaso1Form": lambda dni: _limpio(InscripcionPaso1Form, dni),
+            "RegistroStep1Form": lambda dni: _limpio(RegistroStep1Form, dni),
+            "BusquedaCiudadanoDNIForm": lambda dni: _limpio(BusquedaCiudadanoDNIForm, dni),
+            "ConsultaRenaperForm": lambda dni: _limpio(ConsultaRenaperForm, dni),
+            "CiudadanoManualForm": lambda dni: _limpio(CiudadanoManualForm, dni),
+            "UserCreationForm": lambda dni: _limpio(
                 UserCreationForm,
+                dni,
                 {
                     "username": "puerta_cruda",
                     "email": "puerta@example.com",
@@ -1107,10 +1108,10 @@ class DniValidoTests(TestCase):
             ),
         }
         # Puntos, espacios y guiones son separadores válidos (#1441).
-        for self.separado in ("12.345.678", "12 345 678", "12-345-678"):
+        for dni in ("12.345.678", "12 345 678", "12-345-678"):
             for nombre, puerta in puertas.items():
-                with self.subTest(puerta=nombre, dni=self.separado):
-                    self.assertEqual(puerta(), "12345678")
+                with self.subTest(puerta=nombre, dni=dni):
+                    self.assertEqual(puerta(dni), "12345678")
 
     #: Lo que escribe una persona con una letra: `normalizar_dni` los dejaría en 7 u 8 dígitos válidos.
     CASOS_CON_LETRAS = ["9000141A", "3O111222", "1234S678", "abc"]

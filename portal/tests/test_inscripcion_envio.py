@@ -22,6 +22,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from core.dni import MENSAJE_DNI_INVALIDO
 from core.tests.candados import candados_tomados
 from legajos.models import Ciudadano
 from portal.forms.inscripcion import InscripcionPaso2Form
@@ -277,6 +278,19 @@ class Paso2FormTests(_BasePaso2Test):
         )
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.respuestas()[self.k_apo_dni], "20111222")
+
+    def test_el_dni_del_apoderado_con_letra_se_rechaza_en_ese_campo(self):
+        """#1441: «3012345A» tiene un largo válido una vez normalizado; la letra no se borra en
+        silencio para inscribir con el DNI de otra persona. El error queda en el campo del apoderado."""
+        antes = Ciudadano.objects.count()
+        for dni in ("3012345A", "3O123456"):
+            with self.subTest(dni=dni):
+                form = self._form(data=self._data(**{self.k_apo_dni: dni}))
+
+                self.assertFalse(form.is_valid())
+                self.assertEqual(form.errors[self.k_apo_dni], [MENSAJE_DNI_INVALIDO])
+                self.assertNotIn(self.k_apo_dni, form.respuestas())
+        self.assertEqual(Ciudadano.objects.count(), antes)
 
     def test_lo_oculto_no_se_exige_ni_se_guarda(self):
         """D11: un campo cuya condición no se cumple no se pide y lo que llegue
