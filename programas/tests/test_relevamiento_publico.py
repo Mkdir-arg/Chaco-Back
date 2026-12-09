@@ -62,7 +62,8 @@ class _BasePublicoTest(TestCase):
             nombre="Conv P",
             segmento=self.segmento,
             fecha_inicio=date(2026, 1, 1),
-            fecha_fin=date(2026, 12, 31),
+            # Viva el día de la corrida: con una fecha fija el cron la daría por vencida.
+            fecha_fin=timezone.localdate() + timedelta(days=180),
         )
         self.territorial = User.objects.create_user("terri_p", password="x")
         self.territorial.groups.add(Group.objects.get(name=ROL_TERRITORIAL))

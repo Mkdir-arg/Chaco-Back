@@ -24,6 +24,9 @@ from programas.tests.test_siis_envio import _BaseEnvioTest, _catalogo_falso
 TABLA_LOCALIDADES = "localidades_corregidas"
 TABLA_RENAPER = "ciudadanos_renaper"
 
+# Un alumno menor el día de la corrida (con una fecha fija deja de serlo al cumplir 18 y el caso cambia de camino).
+NACIMIENTO_MENOR = timezone.localdate() - timedelta(days=365 * 10)
+
 
 def crear_tabla_localidades(*filas):
     """La tabla que carga el organismo desde su planilla: ``(dni, localidad)``."""
@@ -110,10 +113,10 @@ class FechaDelApoderadoTests(_BaseCorreccionTest):
     def setUp(self):
         super().setUp()
         crear_tabla_localidades()
-        self.ciudadano.fecha_nacimiento = date(2009, 5, 1)
+        self.ciudadano.fecha_nacimiento = NACIMIENTO_MENOR
         self.ciudadano.save(update_fields=["fecha_nacimiento"])
         self.formulario.apoderado_dni = self.ciudadano.dni
-        self.formulario.apoderado_fecha_nacimiento = date(2009, 5, 1)
+        self.formulario.apoderado_fecha_nacimiento = NACIMIENTO_MENOR
         self.formulario.save()
 
     def test_corrige_la_fecha_del_apoderado_que_es_el_propio_alumno(self):
@@ -127,7 +130,7 @@ class FechaDelApoderadoTests(_BaseCorreccionTest):
         self.correr("--fecha-apoderado", "1990-01-01", "--aplicar")
 
         self.formulario.refresh_from_db()
-        self.assertEqual(self.formulario.apoderado_fecha_nacimiento, date(2009, 5, 1))
+        self.assertEqual(self.formulario.apoderado_fecha_nacimiento, NACIMIENTO_MENOR)
 
     def test_sin_la_opcion_no_corrige_ninguna_fecha(self):
         salida = self.correr("--aplicar")
@@ -307,10 +310,10 @@ class FechaDeNacimientoTests(_BaseCorreccionTest):
 class IdempotenciaTests(_BaseCorreccionTest):
     def test_correrlo_dos_veces_no_cambia_nada_la_segunda(self):
         crear_tabla_localidades()
-        self.ciudadano.fecha_nacimiento = date(2009, 5, 1)
+        self.ciudadano.fecha_nacimiento = NACIMIENTO_MENOR
         self.ciudadano.save(update_fields=["fecha_nacimiento"])
         self.formulario.apoderado_dni = self.ciudadano.dni
-        self.formulario.apoderado_fecha_nacimiento = date(2009, 5, 1)
+        self.formulario.apoderado_fecha_nacimiento = NACIMIENTO_MENOR
         self.formulario.save()
 
         self.correr("--fecha-apoderado", "1990-01-01", "--aplicar")
