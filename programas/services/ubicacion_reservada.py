@@ -16,7 +16,9 @@ de protección, y el análisis 009 acepta que E4 se lo muestre. Desde el Cambio 
 esconde el **domicilio** de esos edificios y mide su distancia solo en el servidor.
 """
 
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
+
+from programas.models import Dispositivo
 
 
 def q_sin_ubicacion_reservada(prefijo=""):
@@ -42,6 +44,17 @@ def edificio_es_reservado(edificio=None, *, dispositivo=None):
     if edificio is None:
         return False
     return edificio.dispositivos.filter(tipo__ubicacion_reservada=True).exists()
+
+
+def exists_edificio_reservado(referencia):
+    """``Exists`` de la regla del edificio (Cambio 526) para anotar una consulta: sin consulta extra por fila.
+
+    ``referencia`` es el campo de la consulta que apunta al edificio (``"pk"`` sobre ``Edificio``, ``"edificio_id"``
+    sobre una operación de stock). Misma regla que :func:`edificio_es_reservado`: basta un dispositivo de tipo de
+    ubicación reservada entre los que ocupan el edificio.
+    """
+
+    return Exists(Dispositivo.objects.filter(edificios=OuterRef(referencia), tipo__ubicacion_reservada=True))
 
 
 def separar_por_ubicacion_reservada(elementos, *, dispositivo=None):

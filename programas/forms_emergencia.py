@@ -43,6 +43,7 @@ from programas.services.configuracion_emergencia import (
     MENSAJE_UNIDAD_SIN_LETRAS,
     nombre_de_kit_en_uso,
     normalizar_nombre,
+    unidad_corregible,
     unidad_tiene_letras,
 )
 from programas.services.emergencia import MOTIVOS_DE_CIERRE_MANUAL, NECESIDADES
@@ -198,9 +199,15 @@ class InsumoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.en_uso = en_uso
         self.fields["regla_modo"].choices = list(self.OPCIONES_DE_CONSUMO)
+        #: Con uso y una unidad sin letras («10») la unidad se puede corregir (Cambio 631); el nombre sigue bloqueado.
+        self.unidad_corregible = bool(en_uso and self.instance.pk and unidad_corregible(self.instance))
         if en_uso:
-            for campo in ("nombre", "unidad"):
-                self.fields[campo].disabled = True
+            self.fields["nombre"].disabled = True
+            self.fields["unidad"].disabled = not self.unidad_corregible
+        if self.unidad_corregible:
+            self.fields["unidad"].help_text = (
+                "Se puede corregir porque lo cargado no es una unidad. Escribí cómo se cuenta: bidón, pack, unidad."
+            )
 
     def campos_de_identidad(self):
         return [self["nombre"], self["unidad"]]
@@ -229,7 +236,7 @@ class InsumoForm(forms.ModelForm):
 
     def clean_unidad(self):
         """Solo hacia adelante: una unidad que no cambió (insumo viejo, o bloqueada por uso) no se vuelve a juzgar."""
-        unidad = (self.cleaned_data.get("unidad") or "").strip()
+        unidad = self.cleaned_data.get("unidad") or ""
         if "unidad" in self.changed_data and not unidad_tiene_letras(unidad):
             raise forms.ValidationError(MENSAJE_UNIDAD_SIN_LETRAS)
         return unidad

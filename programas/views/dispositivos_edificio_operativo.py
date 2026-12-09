@@ -23,6 +23,7 @@ from programas.mixins_dispositivos_equipo import contexto_modal_alcance, context
 from programas.mixins_dispositivos_estadias import contexto_modales_de_estadia, preparar_filas_de_estadias
 from programas.mixins_dispositivos_sectores import SectoresPlazasMixin
 from programas.models import Dispositivo
+from programas.services.configuracion_emergencia import texto_cantidad
 from programas.services.dispositivos import CAP_VER
 from programas.services.edificio_historial import contexto_historial
 from programas.services.edificio_kits import contexto_de_la_lista, contexto_del_detalle
@@ -109,7 +110,7 @@ class EdificioOperativoView(SectoresPlazasMixin, DispositivoObjectPermissionMixi
             return None
         return {
             "titulo": f"Ajustar · {fila['nombre']}",
-            "hay": f"Hay {fila['cantidad']} ahora ({fila['unidad']})",
+            "hay": f"Hay ahora {texto_cantidad(fila['cantidad'], fila['unidad'])}",
             "form": AjusteForm(initial={"item": item_id, "saldo_visto": fila["cantidad"]}),
         }
 
