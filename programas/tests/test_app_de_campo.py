@@ -220,13 +220,15 @@ class CronDeVencimientosTests(TestCase):
     """BEC-22 + la traza de G1-04 sobre `procesar_vencimientos`."""
 
     def setUp(self):
-        from datetime import date
-
         from programas.models import Convocatoria, Segmento
 
         self.seg = Segmento.objects.create(nombre="Seg", cupo_maximo=10)
         self.conv = Convocatoria.objects.create(
-            nombre="Conv", segmento=self.seg, fecha_inicio=date(2026, 1, 1), fecha_fin=date(2026, 12, 31)
+            nombre="Conv",
+            segmento=self.seg,
+            fecha_inicio=timezone.localdate() - timedelta(days=180),
+            # Viva el día de la corrida: con una fecha fija el cron la daría por vencida.
+            fecha_fin=timezone.localdate() + timedelta(days=180),
         )
 
     def _relevamiento(self, estado, **extra):

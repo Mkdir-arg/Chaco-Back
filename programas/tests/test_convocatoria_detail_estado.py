@@ -1,7 +1,7 @@
 """Detalle de convocatoria: el estado de la ficha «Datos» coincide con el del encabezado
 y la solapa/tarjeta rotulan «Casos» (cuentan todos los casos, no solo beneficiarios)."""
 
-from datetime import date
+from datetime import date, timedelta
 from io import StringIO
 
 from django.contrib.auth.models import User
@@ -9,6 +9,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from programas.models import Convocatoria, Segmento
 
@@ -22,7 +23,8 @@ class ConvocatoriaDetailEstadoTests(TestCase):
             nombre="Conv Estado",
             segmento=self.segmento,
             fecha_inicio=date(2026, 1, 1),
-            fecha_fin=date(2026, 12, 31),
+            # Vigente el día de la corrida: con una fecha fija el badge pasaría a «Vencida».
+            fecha_fin=timezone.localdate() + timedelta(days=180),
         )
         self.client.force_login(User.objects.create_superuser("super_estado", password="x"))
 
