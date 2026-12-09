@@ -114,6 +114,9 @@ Al corregir (`input`/`change`) o reenviar, el handler limpia error y ARIA sin qu
   `max-w-4xl` (`formulario_egreso.varios_grupos`), con 1 queda el panel de 560 px sin índice. Sin formulario, como siempre.
   Con el panel ancho el form lleva `data-toast-temporal` (el aviso «Revisá los datos» se cierra a los 7 s y no tapa el pie).
   Los campos fijos viven en `_form_egreso_campos.html`.
+  Los modales «Nuevo edificio» y «Editar edificio» de P4 (`legajo/detail.html`) suman, debajo de los datos del edificio y
+  envuelto en `data-formulario-tipo-edificio`, el formulario «Crear edificio» del tipo con las mismas secciones planas
+  (`_formulario_tipo_secciones.html`, prefijo `edificio-seccion`); con él el `<form>` lleva `enctype="multipart/form-data"`.
   Observar y Rechazar (P4) no tienen Form de Django: su `textarea` a mano es el canon de «Confirmación con motivo».
 - Título dinámico Nuevo/Editar: `titulo_x_text` (expresión Alpine) en `_modal_header.html`.
 - Modal sin Alpine: `window.becasModal.bind(overlay, {onClose})` observa la clase `hidden` del

@@ -147,6 +147,27 @@ def respuestas_edificio_guardadas(edificio, dispositivo, diseno):
     return _respuestas_guardadas(RespuestasAltaEdificio, {"edificio": edificio, "dispositivo": dispositivo}, diseno)
 
 
+def _urls_de_archivos(modelo_adjunto, dueno, diseno):
+    """``{clave: URL}`` del archivo más nuevo de cada campo ya guardado, para «Ya cargado»."""
+    if diseno is None or any(instancia is None or instancia.pk is None for instancia in dueno.values()):
+        return {}
+    filtro = {f"respuestas__{campo}": instancia for campo, instancia in dueno.items()}
+    urls = {}
+    for adjunto in modelo_adjunto.objects.filter(respuestas__diseno=diseno, **filtro).order_by("-creado", "-id"):
+        urls.setdefault(adjunto.clave, adjunto.archivo.url)
+    return urls
+
+
+def urls_archivos_guardados(dispositivo, diseno):
+    """Los archivos que ``dispositivo`` ya cargó en «Crear dispositivo»: ``{clave: URL}``."""
+    return _urls_de_archivos(AdjuntoRespuestaAlta, {"dispositivo": dispositivo}, diseno)
+
+
+def urls_archivos_edificio_guardados(edificio, dispositivo, diseno):
+    """Los que ``dispositivo`` ya cargó sobre ``edificio`` en «Crear edificio»: ``{clave: URL}``."""
+    return _urls_de_archivos(AdjuntoRespuestaAltaEdificio, {"edificio": edificio, "dispositivo": dispositivo}, diseno)
+
+
 def _guardar_respuestas(modelo, modelo_adjunto, dueno, diseno, foto, respuestas, archivos, usuario):
     """El guardado común de todos los momentos: ``modelo`` es el de respuestas del momento,
     ``dueno`` ``{campo_fk: instancia}`` (el dispositivo del alta, la estadía del ingreso y el egreso)."""

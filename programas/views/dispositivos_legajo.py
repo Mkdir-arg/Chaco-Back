@@ -26,6 +26,7 @@ from programas.forms_dispositivos import (
     ReservarPlazaForm,
     SacarPlazaDeServicioForm,
     VincularEdificioForm,
+    formulario_edificio_para,
 )
 from programas.mixins_dispositivos import (  # noqa: F401  (re-exportados: los importan otras vistas)
     DispositivoAltaPermissionMixin,
@@ -642,6 +643,7 @@ class DispositivoDetailView(EquipoDelLegajoMixin, DispositivoObjectPermissionMix
         pedido = self.request.GET.get("edificio", "")
         if pedido == "nuevo":
             context["form_edificio"] = EdificioForm()
+            context["formulario_edificio"] = formulario_edificio_para(dispositivo)
             context["edificio_reservado"] = edificio_es_reservado(dispositivo=dispositivo)
             context["url_edificio"] = reverse("dispositivos:edificio_crear", args=[dispositivo.pk])
         elif pedido == "vincular":
@@ -669,6 +671,7 @@ class DispositivoDetailView(EquipoDelLegajoMixin, DispositivoObjectPermissionMix
             else:
                 context["edificio_en_edicion"] = edificio
                 context["form_edificio"] = EdificioForm(edificio=edificio)
+                context["formulario_edificio"] = formulario_edificio_para(dispositivo, edificio)
                 context["edificio_reservado"] = edificio_es_reservado(edificio, dispositivo=dispositivo)
                 context["url_edificio"] = reverse("dispositivos:edificio_editar", args=[dispositivo.pk, edificio.pk])
 
