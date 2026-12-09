@@ -63,7 +63,8 @@ La misma tarjeta va dentro del modal de egreso (P4 solapa Estadías y P7), debaj
 envuelta en `data-formulario-tipo-egreso`; el modal manda `FormData`, así que los archivos suben. Con 1 o más grupos
 no va la tarjeta (con 0 grupos sí): `legajo/_formulario_tipo_secciones.html` dibuja cada grupo como una sección del cuerpo del modal,
 con índice si son 2 o más (`componentes/indice_secciones.md`); los campos son los mismos, vía `legajo/_formulario_tipo_filas.html`,
-que también usa la tarjeta. Las
+que también usa la tarjeta. Un archivo ya guardado se ofrece como «Ya cargado: <a>nombre</a>»: el enlace (`archivo_guardado_url`,
+nueva pestaña, `/media/` protegido) sale de `urls_archivos` del form; sin URL es solo texto. Las
 condiciones de las tres pantallas las monta `static/custom/js/nodo-formulario-tipo.js`
 (`NodoFormularioTipo.montar`), que reemplazó los scripts inline de `legajo/form.html` y
 `ingreso/paso_confirmar.html`.

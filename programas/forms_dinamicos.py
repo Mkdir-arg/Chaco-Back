@@ -280,10 +280,11 @@ class RespuestasDisenoForm(forms.Form):
     subir.
     """
 
-    def __init__(self, *args, foto, guardadas=None, **kwargs):
+    def __init__(self, *args, foto, guardadas=None, urls_archivos=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.foto = foto
         self.guardadas = dict(guardadas or {})
+        self.urls_archivos = dict(urls_archivos or {})  # {clave: URL de /media/} del archivo ya guardado
         self.obligatorios = {}
         self._campos = []  # [(clave, item)] de los que son fields
         self._grupos = []
@@ -329,6 +330,7 @@ class RespuestasDisenoForm(forms.Form):
             "es_firma": es_firma(item),
             "es_checks": item.get("tipo") == "SELECTOR_MULTIPLE" and not _es_buscador(item),
             "archivo_guardado": _nombre_guardado(guardada) if es_archivo else None,
+            "archivo_guardado_url": self.urls_archivos.get(clave) if es_archivo else None,
             "bound": self[clave],
         }
 
@@ -430,16 +432,22 @@ def sin_archivos(foto, valores):
     return {clave: valor for clave, valor in (valores or {}).items() if clave not in archivos}
 
 
-def formulario_del_diseno(diseno, data=None, files=None, precargadas=None, prefijo="formulario", foto=None):
+def formulario_del_diseno(
+    diseno, data=None, files=None, precargadas=None, prefijo="formulario", foto=None, urls_archivos=None
+):
     """El formulario de un ``diseno`` ya elegido, armado desde su foto. Es el único constructor: lo usan
     :func:`formulario_de_momento_para` (que descarta los archivos de lo precargado) y el alta del dispositivo
     (que los conserva, para mostrar «Ya cargado»).
 
     ``foto`` es la de :func:`foto_vigente` si quien llama ya la armó: armarla cuesta una consulta a los ítems
-    y una serialización, y no se repite."""
+    y una serialización, y no se repite.
+
+    ``urls_archivos`` es ``{clave: URL}`` de los archivos ya guardados: con ella «Ya cargado» abre el archivo."""
     if foto is None:
         foto = foto_vigente(diseno)
-    formulario = RespuestasDisenoForm(data, files, foto=foto, guardadas=dict(precargadas or {}), prefix=prefijo)
+    formulario = RespuestasDisenoForm(
+        data, files, foto=foto, guardadas=dict(precargadas or {}), urls_archivos=urls_archivos, prefix=prefijo
+    )
     formulario.diseno = diseno
     return formulario
 

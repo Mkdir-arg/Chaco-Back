@@ -1,7 +1,7 @@
 {% extends "includes/base.html" %}
 {% load static nodo_ui dispositivos %}
 {% block title %}Dispositivos · {{ dispositivo.nombre }}{% endblock %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-sugerencias.css' %}">{% if form_edificio and not edificio_reservado %}<link rel="stylesheet" href="{% static 'custom/css/nodo-ubicacion.css' %}">{% endif %}{% if formulario_egreso %}<link rel="stylesheet" href="{% static 'custom/css/nodo-buscador.css' %}">{% endif %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'custom/css/nodo-sugerencias.css' %}">{% if form_edificio and not edificio_reservado %}<link rel="stylesheet" href="{% static 'custom/css/nodo-ubicacion.css' %}">{% endif %}{% if formulario_egreso or formulario_edificio %}<link rel="stylesheet" href="{% static 'custom/css/nodo-buscador.css' %}">{% endif %}{% endblock %}
 
 {% block main-content %}
 {% url 'dispositivos:detalle' dispositivo.pk as url_detalle %}
@@ -424,7 +424,7 @@
       {% else %}
         {% include "programas/becas/_modal_header.html" with titulo="Cargar edificio" titulo_id="modal-edificio-titulo" subtitulo="El inmueble donde funciona la institución. Queda vinculado a ella." icono="fa-building" cerrar="modalEdificio=false" %}
       {% endif %}
-      <form method="post" action="{{ url_edificio }}" data-ajax class="flex flex-col flex-1 min-h-0">
+      <form method="post" action="{{ url_edificio }}" data-ajax{% if formulario_edificio %} enctype="multipart/form-data"{% endif %} class="flex flex-col flex-1 min-h-0">
         {% csrf_token %}
         <div class="px-6 py-6 space-y-5 overflow-y-auto min-h-0">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -451,6 +451,12 @@
             {% include "components/_ubicacion_domicilio.html" with domicilio=form_edificio.calle latitud=form_edificio.latitud longitud=form_edificio.longitud localidad_id=form_edificio.localidad.id_for_label provincia_id=form_edificio.provincia.id_for_label domicilio_extra_id=form_edificio.numero.id_for_label domicilio_externo=True a_pedido=True %}
             {% endif %}
           </div>
+          {# Cambio 625: el formulario «Crear edificio» del tipo; la respuesta es de ESTA institución, aunque el predio sea compartido. #}
+          {% if formulario_edificio %}
+          <div data-formulario-tipo-edificio>
+            {% include "programas/dispositivos/legajo/_formulario_tipo_secciones.html" with formulario_tipo=formulario_edificio secciones_prefijo="edificio-seccion" formulario_nota="Lo pide el tipo de la institución. Las respuestas son de esta institución; los campos con * hacen falta para guardar el edificio." %}
+          </div>
+          {% endif %}
           {% include "components/_alerta.html" with tono="info" texto="Los datos son del inmueble, no del legajo: si el predio lo comparten varias instituciones, el cambio lo ven todas." %}
         </div>
         {% include "programas/becas/_modal_footer.html" with cancelar="modalEdificio=false" accion_texto="Guardar edificio" %}
@@ -490,4 +496,14 @@
 <script src="{% static 'custom/js/nodo-sugerencias.js' %}"></script>
 {% if form_edificio and not edificio_reservado %}{% include "components/_google_maps.html" %}
 <script src="{% static 'custom/js/nodo-ubicacion.js' %}"></script>{% endif %}
-{% include "programas/dispositivos/legajo/_estadia_modales_js.html" %}{% endblock %}
+{% include "programas/dispositivos/legajo/_estadia_modales_js.html" %}
+{% if formulario_edificio %}
+<script src="{% static 'custom/js/nodo-buscador.js' %}"></script>
+<script src="{% static 'custom/js/nodo-condiciones.js' %}"></script>
+<script src="{% static 'custom/js/nodo-formulario-tipo.js' %}"></script>
+<script src="{% static 'custom/js/nodo-firma.js' %}"></script>
+<script>
+  // Formulario «Crear edificio» del tipo, dentro del modal: mismas condiciones que evalúa el servidor al guardar.
+  window.NodoFormularioTipo.montar(document.querySelector('[data-formulario-tipo-edificio]'), { archivoGuardado: true });
+</script>
+{% endif %}{% endblock %}

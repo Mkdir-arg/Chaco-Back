@@ -790,10 +790,17 @@ def formulario_edificio_para(dispositivo, edificio=None, data=None, files=None):
     pide (Cambio 625). Con ``edificio`` precarga lo que **esa** institución ya respondió sobre
     él: en la edición y al volver a vincularse. Prefijo ``formulario``, como el de P3."""
     from programas.forms_dinamicos import formulario_del_diseno
-    from programas.services.respuestas_dispositivo import formulario_vigente, respuestas_edificio_guardadas
+    from programas.services.respuestas_dispositivo import (
+        formulario_vigente,
+        respuestas_edificio_guardadas,
+        urls_archivos_edificio_guardados,
+    )
 
     diseno = formulario_vigente(dispositivo.tipo_id, MomentoFormulario.CREAR_EDIFICIO)
     if diseno is None:
         return None
     # El archivo ya guardado vale como cargado («Ya cargado»): acá no se descarta.
-    return formulario_del_diseno(diseno, data, files, respuestas_edificio_guardadas(edificio, dispositivo, diseno))
+    guardadas = respuestas_edificio_guardadas(edificio, dispositivo, diseno)
+    # Sin nada guardado no hay archivo que enlazar: la consulta de los adjuntos se ahorra.
+    urls = urls_archivos_edificio_guardados(edificio, dispositivo, diseno) if guardadas else {}
+    return formulario_del_diseno(diseno, data, files, guardadas, urls_archivos=urls)
