@@ -1,10 +1,8 @@
 """Cambio 634 · General San Martín y Las Palmas vuelven al Chaco (`core.0005`) y el fixture nace bien."""
 
 import importlib
-from io import StringIO
 from unittest import mock
 
-from django.core.management import call_command
 from django.test import TestCase
 
 from core.models import Localidad, Municipio, Provincia
@@ -155,8 +153,9 @@ class ReversaTests(_Base):
 
 
 class FixtureTests(TestCase):
+    fixtures = ["localidad_municipio_provincia"]
+
     def test_toda_fila_del_csv_del_chaco_tiene_su_localidad_en_un_municipio_del_chaco(self):
-        call_command("loaddata", "localidad_municipio_provincia", stdout=StringIO(), verbosity=0)
         localidades = list(Localidad.objects.filter(municipio__provincia__nombre="Chaco").select_related("municipio"))
         existentes = {(clave(loc.nombre), clave(loc.municipio.nombre)) for loc in localidades}
         excepciones = {(clave(n), clave(m)) for n, m in EXCEPCIONES_CONOCIDAS}
@@ -171,7 +170,6 @@ class FixtureTests(TestCase):
         self.assertEqual(faltan, [], "filas del CSV del Chaco sin localidad en un municipio del Chaco del fixture")
 
     def test_las_29_localidades_estan_en_el_chaco_y_el_partido_bonaerense_conserva_las_suyas(self):
-        call_command("loaddata", "localidad_municipio_provincia", stdout=StringIO(), verbosity=0)
 
         sm = Localidad.objects.get(nombre="General José de San Martín")
         self.assertEqual(sm.municipio.provincia.nombre, "Chaco")
@@ -188,7 +186,6 @@ class FixtureTests(TestCase):
         )
 
     def test_conciliar_sobre_el_fixture(self):
-        call_command("loaddata", "localidad_municipio_provincia", stdout=StringIO(), verbosity=0)
         localidades = Localidad.objects.filter(municipio__provincia__nombre="Chaco").select_related("municipio")
 
         resultado = conciliar(localidades, leer_csv())

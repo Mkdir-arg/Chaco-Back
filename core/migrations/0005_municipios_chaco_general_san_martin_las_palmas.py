@@ -21,7 +21,7 @@ Potrero» en Córdoba) no están en el CSV del Chaco y se quedan donde están.
 
 from django.db import migrations
 
-#: (provincia de origen, municipio, provincia destino) -> nombres de las localidades del Chaco.
+#: (provincia de origen, municipio) + nombres de las localidades del Chaco; el destino es DESTINO.
 MOVIMIENTOS = (
     (
         "Buenos Aires",
@@ -69,6 +69,23 @@ def _municipio(apps, nombre, provincia):
     return apps.get_model("core", "Municipio").objects.filter(nombre=nombre, provincia=provincia).first()
 
 
+def _mover(Localidad, Ciudadano, localidades, desde, hacia, provincia_hacia, etiqueta):
+    """Pasa cada localidad de `desde` a `hacia`, con los ciudadanos que apuntaban a `desde`.
+
+    El choque de nombre se consulta a la base y no en Python: el unique_together
+    (nombre, municipio) de MySQL/MariaDB es insensible a mayúsculas y tildes.
+    """
+    for localidad in localidades:
+        if Localidad.objects.filter(municipio=hacia, nombre=localidad.nombre).exists():
+            print(f"  [core.0005] «{localidad.nombre}» ya existe en {etiqueta}: no se mueve.")
+            continue
+        localidad.municipio = hacia
+        localidad.save(update_fields=["municipio"])
+        Ciudadano.objects.filter(localidad=localidad, municipio=desde).update(
+            municipio=hacia, provincia=provincia_hacia
+        )
+
+
 def mover_al_chaco(apps, schema_editor):
     Municipio = apps.get_model("core", "Municipio")
     Localidad = apps.get_model("core", "Localidad")
@@ -84,15 +101,7 @@ def mover_al_chaco(apps, schema_editor):
         if not a_mover:
             continue
         destino, _ = Municipio.objects.get_or_create(nombre=nombre_municipio, provincia=chaco)
-        en_destino = set(Localidad.objects.filter(municipio=destino).values_list("nombre", flat=True))
-        for localidad in a_mover:
-            if localidad.nombre in en_destino:
-                print(f"  [core.0005] «{localidad.nombre}» ya existe en {nombre_municipio} (Chaco): no se mueve.")
-                continue
-            localidad.municipio = destino
-            localidad.save(update_fields=["municipio"])
-            en_destino.add(localidad.nombre)
-            Ciudadano.objects.filter(localidad=localidad, municipio=origen).update(municipio=destino, provincia=chaco)
+        _mover(Localidad, Ciudadano, a_mover, origen, destino, chaco, f"{nombre_municipio} (Chaco)")
 
 
 def devolver_a_origen(apps, schema_editor):
@@ -108,17 +117,16 @@ def devolver_a_origen(apps, schema_editor):
         if provincia_origen is None or destino is None:
             continue
         origen, _ = Municipio.objects.get_or_create(nombre=nombre_municipio, provincia=provincia_origen)
-        en_origen = set(Localidad.objects.filter(municipio=origen).values_list("nombre", flat=True))
-        for localidad in Localidad.objects.filter(municipio=destino, nombre__in=nombres):
-            if localidad.nombre in en_origen:
-                print(f"  [core.0005] «{localidad.nombre}» ya existe en {nombre_municipio} ({nombre_provincia}).")
-                continue
-            localidad.municipio = origen
-            localidad.save(update_fields=["municipio"])
-            en_origen.add(localidad.nombre)
-            Ciudadano.objects.filter(localidad=localidad, municipio=destino).update(
-                municipio=origen, provincia=provincia_origen
-            )
+        a_devolver = list(Localidad.objects.filter(municipio=destino, nombre__in=nombres))
+        _mover(
+            Localidad,
+            Ciudadano,
+            a_devolver,
+            destino,
+            origen,
+            provincia_origen,
+            f"{nombre_municipio} ({nombre_provincia})",
+        )
         # El municipio del Chaco se borra solo si quedó vacío y nadie lo referencia.
         if (
             not Localidad.objects.filter(municipio=destino).exists()
