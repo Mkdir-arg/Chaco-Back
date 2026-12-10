@@ -21,7 +21,7 @@
 </div>
 
 !!! abstract "Objetivo"
-    Llevar a **producción** lo construido al cierre de la Versión 002 y completar la **operación del Programa Dispositivos** —stock y equipo por edificio, y la Versión 2 completa cuando el Ministerio la apruebe—. En paralelo, el Ministerio tiene para aprobar tres propuestas: las **capacitaciones internas**, la **apariencia del link público** y las **novedades de versión**.
+    Llevar a **producción** lo construido al cierre de la Versión 002 y completar la **operación del Programa Dispositivos** —stock y equipo por edificio, y lo que queda de la Versión 2, propuesto como **Versión 3**, cuando el Ministerio lo apruebe—. En paralelo, el Ministerio tiene para aprobar cuatro propuestas: la **Versión 3 de Dispositivos**, las **capacitaciones internas**, la **apariencia del link público** y las **novedades de versión**.
 
 !!! info "Continuidad de la Versión 002"
     Esta versión toma los frentes que quedaron abiertos al [cierre de la Versión 002](version-002.md#que-continua-despues-del-cierre). El alcance se completa a medida que se acuerdan las definiciones con el Ministerio: acá se publica solo lo confirmado.
@@ -70,7 +70,7 @@ Cuatro propuestas, analizadas y estimadas, que el Ministerio tiene para aprobar.
 
     Lo que la Versión 2 definió y el MVP no construyó: el circuito completo de la persona, los formularios con información sensible, el pase de guardia, la mirada de red, lo que falta del edificio y el programa Merenderos.
 
-    :material-clock-outline: **557 h** a aprobar · seis etapas que se aprueban por separado · Dispositivos
+    :material-clock-outline: **557 h** a aprobar (seis etapas que se aprueban por separado) · Dispositivos
 
     [:octicons-arrow-right-16: Ver análisis](../funcionalidades/propuesta-dispositivos-v3.md) · [Ver pantallas](../mockups/dispositivos-v3/v3/index.html)
 
@@ -85,7 +85,7 @@ Cuatro propuestas, analizadas y estimadas, que el Ministerio tiene para aprobar.
 | 1 | Publicación en producción de lo construido desde mediados de noviembre | Becas, Dispositivos y Transversal | Publicado en testing, a validar | — |
 | 2 | Stock por institución y edificio | Dispositivos | En desarrollo | A estimar |
 | 3 | Equipo por edificio en la app de campo | Dispositivos | Pendiente | A estimar |
-| 4 | Programa Dispositivos — Versión 2 completa | Dispositivos | En validación del Ministerio | 827 h *(a aprobar)* |
+| 4 | [Programa Dispositivos — Versión 3](../funcionalidades/propuesta-dispositivos-v3.md) *(lo que queda de la Versión 2)* | Dispositivos | Propuesta, a aprobar | 557 h *(a aprobar, en seis etapas)* |
 | 5 | Análisis funcional de la Versión 2.2 de Dispositivos | Dispositivos | En análisis | — |
 | 6 | [Capacitaciones internas](../funcionalidades/propuesta-capacitaciones.md) | Transversal | Propuesta, a aprobar | 156 h *(a aprobar)* |
 | 7 | [Apariencia del link público](../funcionalidades/propuesta-apariencia-link-publico.md) | Becas | Propuesta, a aprobar | 112 h *(a aprobar)* |
@@ -95,7 +95,7 @@ Cuatro propuestas, analizadas y estimadas, que el Ministerio tiene para aprobar.
 | 11 | [Novedades de versión](../funcionalidades/propuesta-novedades-de-version.md) | Transversal | Propuesta, a aprobar | 102 h *(a aprobar: 86 h sistema + 16 h app)* |
 
 !!! note "Criterio de las horas"
-    La Versión 2 completa de Dispositivos está estimada en **827 h** y se construye recién cuando el Ministerio la apruebe. Las tres propuestas nuevas suman **370 h** a aprobar (112 h de apariencia del link público, 156 h de capacitaciones internas y 102 h de novedades de versión), además de esas 827 h. Los frentes marcados *A estimar* se cuantifican cuando se cierre su definición. Diciembre arranca sin horas trasladadas de noviembre. El consumo real se registra, como siempre, en el [detalle por entregable](../financiero/detalle-tareas.md).
+    Las cuatro propuestas suman **927 h** a aprobar: 557 h de la Versión 3 de Dispositivos, 156 h de capacitaciones internas, 112 h de apariencia del link público y 102 h de novedades de versión. Cada una se construye recién cuando el Ministerio la apruebe. La Versión 3 reemplaza a las 827 h de la Versión 2 completa: es lo que quedó de ella después del MVP, estimado de nuevo, y no se suma a esa cifra. Los frentes marcados *A estimar* se cuantifican cuando se cierre su definición. Diciembre arranca sin horas trasladadas de noviembre. El consumo real se registra, como siempre, en el [detalle por entregable](../financiero/detalle-tareas.md).
 
 ---
 
@@ -113,9 +113,9 @@ Ingreso, ajuste, entrega a una persona y traspaso entre edificios, con el histor
 
 En el sistema, cada integrante del equipo ve solo lo de sus edificios *(publicado en testing)*. Falta llevar ese mismo alcance a la app de campo.
 
-### :material-home-city-outline: 4. Programa Dispositivos — Versión 2 completa
+### :material-home-city-outline: 4. Programa Dispositivos — Versión 3
 
-La [propuesta funcional de la Versión 2](../funcionalidades/propuesta-dispositivos-v2.md) está estimada en 827 h y en validación del Ministerio. El primer tramo ya se construyó en la Versión 002; el resto no se construye hasta su aprobación.
+La [propuesta funcional de la Versión 2](../funcionalidades/propuesta-dispositivos-v2.md) se estimó en 827 h. Su primer tramo se construyó en la Versión 002 como [MVP](../funcionalidades/mvp-dispositivos-v2.md); lo que queda —el circuito completo de la persona, los formularios con información sensible, el pase de guardia, la mirada de red, lo que falta del edificio y el programa Merenderos— se estimó de nuevo en **557 h**, en seis etapas que se aprueban por separado. No se construye hasta su aprobación. Ver la [propuesta de la Versión 3](../funcionalidades/propuesta-dispositivos-v3.md).
 
 ### :material-file-search-outline: 5. Versión 2.2 de Dispositivos
 
