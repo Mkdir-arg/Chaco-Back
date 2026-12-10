@@ -1,0 +1,185 @@
+/* ========================================
+   PALETA DE COLORES UNIFICADA - NODO
+   Paleta formal y profesional para todo el sistema
+   ======================================== */
+
+:root {
+  /* === COLORES PRIMARIOS (solo --color-primario tiene consumo vivo: custom.css .card-header) === */
+  --color-primario: var(--border-base);
+
+  /* === COLORES DE ESTADO === */
+  --color-exito-fondo: var(--bg-success-soft);
+  /* consumo vivo marginal: borde de .alert-info (modal_reabrir_caso.html) y clases generadas por JS (performance_dashboard.html) */
+  --color-info: var(--border-brand);
+
+  /* === COLORES NEUTROS (vivos: gris-50/100 en el gradiente de .card-header legacy) === */
+  --color-gris-50: var(--bg-secondary);
+  --color-gris-100: var(--bg-tertiary);
+
+  /* === COLORES DE FONDO === */
+  --fondo-principal: var(--bg-secondary);
+
+  /* === COLORES DE TEXTO === */
+  --texto-primario: var(--text-heading);
+
+  /* === SOMBRAS (viva: --sombra-sm en text-shadow de .card-title legacy) === */
+  --sombra-sm: var(--shadow-xs);
+}
+
+/* ========================================
+   CLASES UTILITARIAS DE COLORES
+   NOTA: sin consumidores en templates (código muerto). Se conservan por ser
+   parte del puente legacy, tokenizadas para no referenciar variables eliminadas.
+   ======================================== */
+
+/* Fondos */
+.bg-primario { background-color: var(--color-primario) !important; }
+.bg-secundario { background-color: var(--bg-brand) !important; }
+.bg-acento { background-color: var(--bg-pink) !important; }
+
+.bg-exito { background-color: var(--bg-success) !important; }
+.bg-advertencia { background-color: var(--bg-warning) !important; }
+.bg-error { background-color: var(--bg-danger) !important; }
+.bg-info { background-color: var(--bg-info-soft) !important; }
+
+/* Textos */
+.text-primario { color: var(--color-primario) !important; }
+.text-secundario { color: var(--text-fg-brand) !important; }
+.text-acento { color: var(--text-fg-brand) !important; }
+
+.text-exito { color: var(--text-fg-success) !important; }
+.text-advertencia { color: var(--text-fg-warning-subtle) !important; }
+.text-error { color: var(--text-fg-danger) !important; }
+.text-info { color: var(--text-fg-info) !important; }
+
+/* Bordes */
+.border-primario { border-color: var(--color-primario) !important; }
+.border-secundario { border-color: var(--border-brand) !important; }
+.border-acento { border-color: var(--border-brand) !important; }
+
+/* ========================================
+   COMPONENTES BASE CON PALETA UNIFICADA
+   NOTA: sin consumidores en templates (código muerto). Tokenizadas por consistencia.
+   ======================================== */
+
+/* Botones */
+.btn-primario {
+  background-color: var(--bg-brand);
+  border-color: var(--bg-brand);
+  color: var(--text-white);
+}
+
+.btn-primario:hover {
+  background-color: var(--bg-brand-strong);
+  border-color: var(--bg-brand-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-secundario {
+  background-color: var(--bg-brand);
+  border-color: var(--bg-brand);
+  color: var(--text-white);
+}
+
+.btn-secundario:hover {
+  background-color: var(--bg-brand-strong);
+  border-color: var(--bg-brand-strong);
+}
+
+.btn-acento {
+  background-color: var(--bg-pink);
+  border-color: var(--bg-pink);
+  color: var(--text-white);
+}
+
+.btn-acento:hover {
+  filter: brightness(0.93);
+}
+
+/* Cards */
+.card-unificada {
+  background-color: var(--bg-white);
+  border: 1px solid var(--border-base);
+  border-radius: 12px;
+  box-shadow: var(--sombra-sm);
+}
+
+.card-unificada:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.card-header-unificada {
+  background: var(--gradient-brand);
+  color: var(--text-white);
+  border-bottom: 2px solid var(--bg-pink);
+  border-radius: 12px 12px 0 0;
+  padding: 1rem 1.5rem;
+}
+
+/* Alertas */
+.alert-exito {
+  background-color: var(--color-exito-fondo);
+  border-color: var(--bg-success);
+  color: var(--text-fg-success-strong);
+}
+
+.alert-advertencia {
+  background-color: var(--bg-warning-soft);
+  border-color: var(--bg-warning);
+  color: var(--text-fg-warning-subtle);
+}
+
+.alert-error {
+  background-color: var(--bg-danger-soft);
+  border-color: var(--bg-danger);
+  color: var(--text-fg-danger-strong);
+}
+
+.alert-info {
+  background-color: var(--bg-info-soft);
+  border-color: var(--color-info);
+  color: var(--text-fg-info);
+}
+
+/* Badges */
+.badge-primario {
+  background-color: var(--color-primario);
+  color: var(--text-white);
+}
+
+.badge-secundario {
+  background-color: var(--bg-brand);
+  color: var(--text-white);
+}
+
+.badge-acento {
+  background-color: var(--bg-pink);
+  color: var(--text-white);
+}
+
+.badge-exito {
+  background-color: var(--bg-success);
+  color: var(--text-white);
+}
+
+.badge-advertencia {
+  background-color: var(--bg-warning);
+  color: var(--text-white);
+}
+
+.badge-error {
+  background-color: var(--bg-danger);
+  color: var(--text-white);
+}
+
+/* ========================================
+   MODO OSCURO (OPCIONAL)
+   NOTA: sin activador en runtime (base.js que setea data-theme no se carga).
+   ======================================== */
+
+[data-theme="dark"] {
+  --fondo-principal: var(--bg-secondary);
+  --texto-primario: var(--text-heading);
+}

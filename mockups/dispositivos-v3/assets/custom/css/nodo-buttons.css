@@ -1,0 +1,310 @@
+/* NODO Design System - Buttons
+   Updated to CHACO design system: pill border-radius, brand gradient, brand tertiary */
+
+/* Base Button Styles */
+.btn-nodo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    border-radius: 9999px;
+    transition: all 0.15s ease;
+    cursor: pointer;
+    text-decoration: none;
+    border: none;
+}
+
+.btn-nodo:hover {
+    text-decoration: none;
+}
+
+/* `.hidden` de Tailwind tiene la misma especificidad (0,1,0) y esta hoja se carga
+   DESPUÉS de `tailwind.css`, así que `display: inline-flex` le ganaba por orden: el
+   «Cancelar» que `ModernModal` esconde con `classList.add('hidden')` seguía visible
+   en los modales de aviso (FE-01). Mismo recaudo que toma `responsive.css` con
+   `.modal-responsive.hidden`. */
+.btn-nodo.hidden,
+.nodo-icon-btn.hidden {
+    display: none;
+}
+
+.btn-nodo:disabled,
+.btn-nodo[aria-disabled="true"] {
+    cursor: not-allowed;
+    /* Sin opacity: cada variante define su fondo/texto gris de disabled (spec del sistema). */
+}
+
+/* aria-disabled deja el botón enfocable a propósito (a diferencia de disabled): el
+   lector de pantalla llega a él y a su aria-describedby. pointer-events lo saca del
+   mouse; el click con teclado lo bloquea el propio handler del botón. */
+.btn-nodo[aria-disabled="true"] {
+    pointer-events: none;
+}
+
+/* Button Sizes */
+.btn-xs {
+    height: 32px;
+    min-width: 128px;
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.btn-sm {
+    height: 36px;
+    min-width: 143px;
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+.btn-base {
+    height: 40px;
+    min-width: 151px;
+    padding: 10px 16px;
+    font-size: 14px;
+}
+
+.btn-lg {
+    height: 48px;
+    min-width: 170px;
+    padding: 12px 20px;
+    font-size: 16px;
+}
+
+.btn-xl {
+    height: 52px;
+    min-width: 186px;
+    padding: 14px 24px;
+    font-size: 16px;
+}
+
+/* btn-fit (C-15): anula solo el min-width del tamaño; alto, padding, radio, tipografía y
+   estados no se tocan. Va DESPUÉS de los tamaños (misma especificidad: gana por orden), y
+   ANTES del bloque `pointer: coarse` del final, que le impone 44 px en táctil a propósito
+   (área táctil, WCAG 2.5.8). Por eso tampoco se sube la especificidad a `.btn-nodo.btn-fit`:
+   le ganaría a esa regla y se perderían los 44 px.
+
+   `auto` y no `0`: el botón no declara `white-space: nowrap` ni `flex-shrink: 0`, así que
+   dentro de un header flex sin `flex-wrap` un `0` lo dejaría comprimirse por debajo de su
+   texto, partir la etiqueta en dos líneas y romper el alto fijo. `auto` anula igual el
+   mínimo declarado del tamaño, pero no deja que el contenido se rompa.
+
+   A ≤640 px los tamaños ya valen 0, así que acá no cambia nada.
+   Uso acotado: headers densos (3+ acciones) y celdas de tabla. */
+.btn-fit {
+    min-width: auto;
+}
+
+/* Brand Button (Primary) — Jacarandá gradient, pill */
+.btn-brand {
+    background: var(--gradient-brand, linear-gradient(45deg, #5059bc 0%, #f98dff 100%));
+    color: #ffffff !important;
+    border: none;
+}
+
+.btn-brand,
+.btn-brand i,
+.btn-brand span {
+    color: #ffffff !important;
+}
+
+.btn-brand:hover {
+    filter: brightness(0.93);
+    color: #ffffff !important;
+    text-decoration: none;
+}
+
+.btn-brand:focus {
+    outline: 2px solid var(--border-brand, #5059bc);
+    outline-offset: 2px;
+    color: #ffffff !important;
+}
+
+.btn-brand:disabled {
+    background: var(--bg-disabled, #f3f4f6) !important;
+    filter: none;
+    color: var(--text-fg-disabled, #9ca3af) !important;
+    cursor: not-allowed;
+}
+
+/* Danger Button */
+.btn-danger {
+    background: var(--bg-danger, #c70036);
+    color: #ffffff !important;
+    border: none;
+}
+
+.btn-danger:hover {
+    filter: brightness(0.93);
+    color: #ffffff !important;
+    text-decoration: none;
+}
+
+.btn-danger i, .btn-danger span { color: #ffffff !important; }
+
+/* Secondary Button */
+.btn-secondary {
+    background: var(--bg-secondary, #F9FAFB);
+    color: var(--color-gray-600, #4A5565);
+    border: 1px solid var(--border-base, #E5E7EB);
+}
+
+.btn-secondary:hover {
+    background: var(--bg-tertiary, #F3F4F6);
+    color: var(--color-gray-900, #101828);
+    border: 1px solid var(--border-base, #E5E7EB);
+}
+
+.btn-secondary:focus {
+    background: var(--bg-tertiary, #F3F4F6);
+    color: var(--color-gray-900, #101828);
+    border: 1px solid var(--border-base, #E5E7EB);
+    box-shadow: 0 1px 0 2px var(--bg-tertiary, #F3F4F6);
+}
+
+.btn-secondary:disabled {
+    background: var(--bg-disabled, #F3F4F6);
+    border: 1px solid var(--border-base, #E5E7EB);
+    color: var(--text-fg-disabled, #99A1AF);
+}
+
+/* Tertiary Button — outlined brand */
+.btn-tertiary {
+    background: #ffffff;
+    color: var(--text-fg-brand, #5059bc) !important;
+    border: 1px solid var(--border-brand, #5059bc);
+}
+
+.btn-tertiary:hover {
+    background: var(--bg-brand-tint, #dee1ff);
+    color: var(--text-fg-brand, #5059bc) !important;
+    border: 1px solid var(--border-brand, #5059bc);
+    text-decoration: none;
+}
+
+.btn-tertiary:focus {
+    outline: 2px solid var(--border-brand, #5059bc);
+    outline-offset: 2px;
+}
+
+.btn-tertiary:disabled,
+.btn-tertiary[aria-disabled="true"] {
+    background: var(--bg-disabled, #f3f4f6);
+    border: 1px solid var(--border-base, #e5e7eb);
+    color: var(--text-fg-disabled, #99a1af) !important;
+    cursor: not-allowed;
+}
+
+.btn-tertiary:disabled i,
+.btn-tertiary:disabled span,
+.btn-tertiary[aria-disabled="true"] i,
+.btn-tertiary[aria-disabled="true"] span {
+    color: var(--text-fg-disabled, #99a1af) !important;
+}
+
+.btn-tertiary i, .btn-tertiary span { color: var(--text-fg-brand, #5059bc) !important; }
+
+/* Back navigation used beside detail-page titles. */
+.btn-tertiary.btn-back-circle {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border-radius: 9999px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    aspect-ratio: 1 / 1;
+    box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 640px) {
+    .btn-nodo {
+        max-width: 100%;
+    }
+
+    .btn-xs,
+    .btn-sm,
+    .btn-base,
+    .btn-lg,
+    .btn-xl {
+        min-width: 0;
+    }
+}
+
+/* Botón de ícono — acción de fila (ver, editar, desactivar) en tablas y tarjetas.
+   Solo ícono: el nombre accesible va en aria-label (obligatorio, con el registro:
+   «Ver caso de Ana Pérez»); el ícono lleva aria-hidden="true". nodo-tooltips.js
+   muestra ese aria-label al pasar el mouse o al llegar con el teclado.
+   Gris en reposo; al pasar, fondo secundario y color de marca (--danger: rojo).
+   El foco de teclado usa el anillo de marca, no el del navegador.
+
+   El color se resuelve con una variable porque nodo-brand.css pinta todo <a> con
+   color de marca !important (a:not(.btn):not(.btn-nodo)...). La segunda regla del
+   color iguala esa especificidad y, al cargarse después, gana en todos los estados. */
+.nodo-icon-btn {
+    --nodo-icon-btn-color: var(--text-body-subtle);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border: 0;
+    border-radius: var(--rounded-lg);
+    background: transparent;
+    line-height: 1;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nodo-icon-btn,
+a.nodo-icon-btn:not(.btn):not(.btn-nodo):not(.btn-brand):not([class*="bg-"]) {
+    color: var(--nodo-icon-btn-color) !important;
+}
+
+.nodo-icon-btn:hover {
+    --nodo-icon-btn-color: var(--text-fg-brand);
+    background: var(--bg-secondary);
+}
+
+.nodo-icon-btn:focus-visible {
+    --nodo-icon-btn-color: var(--text-fg-brand);
+    outline: 2px solid var(--border-brand);
+    outline-offset: 2px;
+}
+
+.nodo-icon-btn--danger:hover,
+.nodo-icon-btn--danger:focus-visible {
+    --nodo-icon-btn-color: var(--text-fg-danger);
+}
+
+.nodo-icon-btn:disabled,
+.nodo-icon-btn[aria-disabled="true"] {
+    --nodo-icon-btn-color: var(--text-fg-disabled);
+    cursor: not-allowed;
+}
+
+/* nodo-brand.css pinta button:disabled con fondo y color !important (especificidad
+   0,1,1): estos selectores la superan para que el ícono deshabilitado siga sin caja. */
+button.nodo-icon-btn:disabled,
+a.nodo-icon-btn[aria-disabled="true"] {
+    background: transparent !important;
+    color: var(--text-fg-disabled) !important;
+}
+
+/* Área táctil mínima (WCAG 2.5.8), solo donde se toca con el dedo.
+   Lo hacía `mobile-enhancements.js` escribiendo estilos en línea sobre cada
+   button/a de la página — también en escritorio, donde agrandaba los ítems del
+   sidebar de 40 a 44 px y le metía `display:inline-flex` a controles ocultos
+   (FE-01). `pointer: coarse` lo acota al puntero grueso, que es de lo que se
+   trataba; el alto de token de cada tamaño queda intacto con mouse. */
+@media (pointer: coarse) {
+    .btn-nodo,
+    .nodo-icon-btn {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}

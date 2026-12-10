@@ -1,0 +1,4187 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://Mkdir-arg.github.io/Chaco-Back/funcionalidades/propuesta-dispositivos-v3/">
+      
+      
+        <link rel="prev" href="../mvp-dispositivos-v2/">
+      
+      
+        <link rel="next" href="../correos-credenciales/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Programa Dispositivos — propuesta Versión 3 - Chaco — Seguimiento de desarrollo</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#programa-dispositivos-propuesta-de-la-version-3" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href="../.." title="Chaco — Seguimiento de desarrollo" class="md-header__button md-logo" aria-label="Chaco — Seguimiento de desarrollo" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Chaco — Seguimiento de desarrollo
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Programa Dispositivos — propuesta Versión 3
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Cambiar a modo oscuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo oscuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Cambiar a modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../kickoff/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Proyecto
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../minutas/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Minutas
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../versiones/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Versiones
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../financiero/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Financiero
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Funcionalidades
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../propuestas/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Propuestas
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Chaco — Seguimiento de desarrollo" class="md-nav__button md-logo" aria-label="Chaco — Seguimiento de desarrollo" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Chaco — Seguimiento de desarrollo
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proyecto
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proyecto
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../kickoff/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kick Off
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../team/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Equipo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../methodology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metodología
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitectura
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../minutas/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minutas
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Minutas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../minutas/kickoff-2026-05-20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kickoff ICORE / Chaco - 2026-05-20
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../minutas/reunion-inicio-proyecto-2026-06-03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reunión 1 — Inicio de proyecto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../minutas/seguimiento-roles-formularios-2026-06-08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reunión 2 — Roles y formularios - 2026-06-08
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../minutas/seguimiento-estadisticas-instituciones-2026-06-10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reunión 3 — Estadísticas de instituciones - 2026-06-10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../minutas/seguimiento-becas-dispositivos-2026-06-19/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reunión 4 — Becas y Legajo de Dispositivos - 2026-06-19
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../minutas/seguimiento-dispositivos-merenderos-2026-06-26/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reunión 5 — Dispositivos y merenderos - 2026-06-26
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../versiones/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versiones
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Versiones
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versiones/version-003/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versión 003 — Producción de lo construido y operación de Dispositivos (en curso)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versiones/version-002/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versión 002 — Constructor de formularios y primer tramo de Dispositivos (cerrada)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../versiones/version-001/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versión 001 — Programa Becas y RBAC (cerrada)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../financiero/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Financiero
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Financiero
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../financiero/mes-2026-11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Noviembre 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../financiero/mes-2026-10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Octubre 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../financiero/mes-2026-09/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Septiembre 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../financiero/mes-2026-08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agosto 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../financiero/mes-2026-07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Julio 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../financiero/mes-2026-06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Junio 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../financiero/detalle-tareas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Detalle de tareas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Funcionalidades
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Funcionalidades
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../programa-becas-sistema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Programa Becas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../programa-becas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Programa Becas (propuesta original)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../programa-dispositivos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Programa Dispositivos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../propuesta-dispositivos-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Programa Dispositivos — propuesta Versión 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mvp-dispositivos-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Programa Dispositivos — MVP de la Versión 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Programa Dispositivos — propuesta Versión 3
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Programa Dispositivos — propuesta Versión 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-de-donde-sale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. De dónde sale
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-analisis-funcional-etapa-por-etapa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Análisis funcional, etapa por etapa
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Análisis funcional, etapa por etapa">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#etapa-1-el-circuito-completo-de-la-persona-130-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 1 · El circuito completo de la persona — 130 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 1 · El circuito completo de la persona — 130 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-solicitud-de-ingreso-con-autorizacion-previa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 Solicitud de ingreso con autorización previa
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-traslado-entre-dispositivos-con-estado-en-transito" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Traslado entre dispositivos con estado en tránsito
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-estadia-ambulatoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Estadía ambulatoria
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-permiso-de-salida" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Permiso de salida
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-ingreso-excepcional-sobre-la-capacidad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 Ingreso excepcional sobre la capacidad
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#16-aviso-de-reingreso-al-ingresar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.6 Aviso de reingreso al ingresar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#17-prestamo-de-plaza-entre-residentes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.7 Préstamo de plaza entre residentes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#18-reglas-por-tipo-de-institucion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.8 Reglas por tipo de institución
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#19-separacion-de-funciones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.9 Separación de funciones
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapa-2-formularios-informacion-sensible-y-turno-108-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 2 · Formularios, información sensible y turno — 108 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 2 · Formularios, información sensible y turno — 108 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-formularios-conectados-a-todo-el-circuito" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Formularios conectados a todo el circuito
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-niveles-de-sensibilidad-por-seccion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Niveles de sensibilidad por sección
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-lectura-impresion-y-exportacion-de-los-formularios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Lectura, impresión y exportación de los formularios
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-pase-de-guardia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 Pase de guardia
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#25-regularizacion-de-dias-anteriores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.5 Regularización de días anteriores
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#26-tipos-de-novedad-configurables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.6 Tipos de novedad configurables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#27-alcance-por-subsecretaria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.7 Alcance por subsecretaría
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapa-3-la-red-y-la-conduccion-97-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 3 · La red y la conducción — 97 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 3 · La red y la conducción — 97 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-lista-de-espera-de-cada-institucion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Lista de espera de cada institución
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-derivaciones-entre-instituciones-y-a-organismos-externos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Derivaciones entre instituciones y a organismos externos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-plazas-disponibles-en-la-red" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Plazas disponibles en la red
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-tablero-de-la-red" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Tablero de la red
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#35-avisos-configurables-por-regla" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.5 Avisos configurables por regla
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#36-reportes-exportables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.6 Reportes exportables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#37-importador-con-pantalla-propia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.7 Importador con pantalla propia
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#38-exportacion-de-la-auditoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8 Exportación de la auditoría
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapa-4-la-institucion-y-el-edificio-114-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 4 · La institución y el edificio — 114 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 4 · La institución y el edificio — 114 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-documentacion-de-la-institucion-con-vigencia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Documentación de la institución con vigencia
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-inauguracion-pendiente-y-suspension-con-reactivacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Inauguración pendiente y suspensión, con reactivación
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-fusion-de-instituciones-repetidas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Fusión de instituciones repetidas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-servicios-que-brinda-y-procedencia-del-dato" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 Servicios que brinda y procedencia del dato
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45-infraestructura-tenencia-servicios-y-plano" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5 Infraestructura: tenencia, servicios y plano
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#46-vencimiento-automatico-del-relevamiento-y-relevar-ya" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.6 Vencimiento automático del relevamiento y «Relevar ya»
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#47-informe-oficial-del-relevamiento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.7 Informe oficial del relevamiento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#48-consumos-y-contratos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.8 Consumos y contratos
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapa-5-tableros-por-rol-42-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 5 · Tableros por rol — 42 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 5 · Tableros por rol — 42 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-tableros-configurables-para-el-administrador-y-el-director-o-coordinador" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 Tableros configurables para el Administrador y el Director o Coordinador
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-recordatorios-personalizados-por-institucion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 Recordatorios personalizados por institución
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapa-6-merenderos-66-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 6 · Merenderos — 66 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 6 · Merenderos — 66 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-legajo-del-merendero" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 Legajo del merendero
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-catalogo-de-insumos-y-kits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 Catálogo de insumos y kits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-entregas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 Entregas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#64-prestacion-mensual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.4 Prestación mensual
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#65-cobertura-alimentaria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.5 Cobertura alimentaria
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-esfuerzo-y-plazos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Esfuerzo y plazos
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Esfuerzo y plazos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#como-se-compone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cómo se compone
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-lo-que-necesitamos-del-ministerio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Lo que necesitamos del Ministerio
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../correos-credenciales/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Correos de credenciales
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../propuesta-apariencia-link-publico/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apariencia del link público — propuesta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../propuesta-capacitaciones/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capacitaciones internas — propuesta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../propuesta-novedades-de-version/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Novedades de versión — propuesta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../propuestas/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Propuestas
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Propuestas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../propuestas/propuesta-ejecutiva-emergencias/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Propuesta ejecutiva ICORE y equipo (PDF)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../propuestas/mesa-situacion-el-nino/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesa de Situación — alternativas y diferencias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../propuestas/planificacion-mesa-situacion-el-nino/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mesa de Situación — Gantt y equipos (3 meses)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-de-donde-sale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. De dónde sale
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-analisis-funcional-etapa-por-etapa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Análisis funcional, etapa por etapa
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Análisis funcional, etapa por etapa">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#etapa-1-el-circuito-completo-de-la-persona-130-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 1 · El circuito completo de la persona — 130 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 1 · El circuito completo de la persona — 130 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-solicitud-de-ingreso-con-autorizacion-previa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 Solicitud de ingreso con autorización previa
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-traslado-entre-dispositivos-con-estado-en-transito" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Traslado entre dispositivos con estado en tránsito
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-estadia-ambulatoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Estadía ambulatoria
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-permiso-de-salida" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Permiso de salida
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-ingreso-excepcional-sobre-la-capacidad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 Ingreso excepcional sobre la capacidad
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#16-aviso-de-reingreso-al-ingresar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.6 Aviso de reingreso al ingresar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#17-prestamo-de-plaza-entre-residentes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.7 Préstamo de plaza entre residentes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#18-reglas-por-tipo-de-institucion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.8 Reglas por tipo de institución
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#19-separacion-de-funciones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.9 Separación de funciones
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapa-2-formularios-informacion-sensible-y-turno-108-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 2 · Formularios, información sensible y turno — 108 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 2 · Formularios, información sensible y turno — 108 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-formularios-conectados-a-todo-el-circuito" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Formularios conectados a todo el circuito
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-niveles-de-sensibilidad-por-seccion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Niveles de sensibilidad por sección
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-lectura-impresion-y-exportacion-de-los-formularios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Lectura, impresión y exportación de los formularios
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-pase-de-guardia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 Pase de guardia
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#25-regularizacion-de-dias-anteriores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.5 Regularización de días anteriores
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#26-tipos-de-novedad-configurables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.6 Tipos de novedad configurables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#27-alcance-por-subsecretaria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.7 Alcance por subsecretaría
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapa-3-la-red-y-la-conduccion-97-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 3 · La red y la conducción — 97 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 3 · La red y la conducción — 97 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-lista-de-espera-de-cada-institucion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Lista de espera de cada institución
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-derivaciones-entre-instituciones-y-a-organismos-externos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Derivaciones entre instituciones y a organismos externos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-plazas-disponibles-en-la-red" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Plazas disponibles en la red
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-tablero-de-la-red" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Tablero de la red
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#35-avisos-configurables-por-regla" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.5 Avisos configurables por regla
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#36-reportes-exportables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.6 Reportes exportables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#37-importador-con-pantalla-propia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.7 Importador con pantalla propia
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#38-exportacion-de-la-auditoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8 Exportación de la auditoría
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapa-4-la-institucion-y-el-edificio-114-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 4 · La institución y el edificio — 114 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 4 · La institución y el edificio — 114 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-documentacion-de-la-institucion-con-vigencia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Documentación de la institución con vigencia
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-inauguracion-pendiente-y-suspension-con-reactivacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Inauguración pendiente y suspensión, con reactivación
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-fusion-de-instituciones-repetidas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Fusión de instituciones repetidas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-servicios-que-brinda-y-procedencia-del-dato" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 Servicios que brinda y procedencia del dato
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45-infraestructura-tenencia-servicios-y-plano" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5 Infraestructura: tenencia, servicios y plano
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#46-vencimiento-automatico-del-relevamiento-y-relevar-ya" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.6 Vencimiento automático del relevamiento y «Relevar ya»
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#47-informe-oficial-del-relevamiento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.7 Informe oficial del relevamiento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#48-consumos-y-contratos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.8 Consumos y contratos
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapa-5-tableros-por-rol-42-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 5 · Tableros por rol — 42 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 5 · Tableros por rol — 42 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-tableros-configurables-para-el-administrador-y-el-director-o-coordinador" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 Tableros configurables para el Administrador y el Director o Coordinador
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-recordatorios-personalizados-por-institucion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 Recordatorios personalizados por institución
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#etapa-6-merenderos-66-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Etapa 6 · Merenderos — 66 h
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Etapa 6 · Merenderos — 66 h">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-legajo-del-merendero" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 Legajo del merendero
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-catalogo-de-insumos-y-kits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 Catálogo de insumos y kits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-entregas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 Entregas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#64-prestacion-mensual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.4 Prestación mensual
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#65-cobertura-alimentaria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.5 Cobertura alimentaria
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-esfuerzo-y-plazos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Esfuerzo y plazos
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Esfuerzo y plazos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#como-se-compone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cómo se compone
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-lo-que-necesitamos-del-ministerio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Lo que necesitamos del Ministerio
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="programa-dispositivos-propuesta-de-la-version-3">Programa Dispositivos — Propuesta de la Versión 3</h1>
+<div class="admonition abstract">
+<p class="admonition-title">En una línea</p>
+<p>Completar lo que la <a href="../propuesta-dispositivos-v2/">propuesta de la Versión 2</a> definió y el <a href="../mvp-dispositivos-v2/">MVP</a> no construyó: el circuito completo de la persona (autorización previa, traslados, seguimiento sin plaza, permisos de salida), los formularios con información sensible, el pase de guardia, la mirada de red, lo que falta del edificio y el programa Merenderos. Son <strong>557 horas</strong> en seis etapas que se aprueban por separado.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Programa</strong></td>
+<td>Dispositivos y Merenderos</td>
+</tr>
+<tr>
+<td><strong>Estado</strong></td>
+<td>Propuesta, a aprobar por el Ministerio</td>
+</tr>
+<tr>
+<td><strong>Esfuerzo estimado</strong></td>
+<td>557 h · seis etapas · unas 11 semanas</td>
+</tr>
+<tr>
+<td><strong>Base</strong></td>
+<td>La <a href="../propuesta-dispositivos-v2/">propuesta funcional de la Versión 2</a> (827 h), descontado lo que ya construyó el <a href="../mvp-dispositivos-v2/">MVP</a></td>
+</tr>
+<tr>
+<td><strong>Fecha</strong></td>
+<td>02/12/2026</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition tip">
+<p class="admonition-title">Pantallas y flujos</p>
+<p>La propuesta está dibujada sobre el sistema que funciona hoy: <strong><a href="../../mockups/dispositivos-v3/v3/">mockup de la Versión 3</a></strong>, ordenado por etapa. Cada punto del análisis enlaza a la pantalla que le corresponde.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Versión 3 de Dispositivos no es la Versión 003 del sistema</p>
+<p>La <a href="../../versiones/version-003/">Versión 003</a> es la entrega del sistema completo de este período. Esta propuesta habla de la <strong>tercera versión del programa Dispositivos</strong>. Si se aprueba, se ejecuta dentro de las versiones del sistema que correspondan.</p>
+</div>
+<hr />
+<h2 id="1-de-donde-sale">1. De dónde sale</h2>
+<p>La Versión 2 se definió completa y se estimó en 827 horas. El Ministerio eligió arrancar por un recorte de 700 horas, el MVP, que puso en marcha el relevamiento de los edificios en campo y el ingreso y egreso de las personas. Durante la construcción, el MVP adelantó varias piezas de la Versión 2: el encuadre jurídico, los tipos y estados de plaza, la reserva y el préstamo, el versionado de las novedades y el configurador de formularios, entre otras. El detalle está en <a href="../mvp-dispositivos-v2/#lo-que-se-sumo-durante-la-construccion">«Lo que se sumó durante la construcción»</a>.</p>
+<p>Esta propuesta toma <strong>lo que queda</strong> de la Versión 2. Se revisó funcionalidad por funcionalidad contra el sistema que funciona hoy, no contra el documento original, y se estimó solo lo que falta construir.</p>
+<p><strong>No incluye:</strong></p>
+<ul>
+<li>El <strong>stock de insumos</strong> y el <strong>equipo por edificio en la aplicación</strong>, que son frentes propios de la <a href="../../versiones/version-003/">Versión 003</a> con sus horas a estimar.</li>
+<li>La <strong>Versión 2.2</strong>, el análisis en curso de los nuevos pedidos de las instituciones. Su alcance y sus horas se publican cuando se acuerden.</li>
+<li>Lo que la propuesta de la Versión 2 ya dejaba afuera en su <a href="../propuesta-dispositivos-v2/#7-lo-que-queda-fuera-de-esta-version">sección 7</a>: medicación, historial clínico, recursos humanos, control de acceso físico, tablero de comando central y Línea 102.</li>
+</ul>
+<hr />
+<h2 id="2-analisis-funcional-etapa-por-etapa">2. Análisis funcional, etapa por etapa</h2>
+<p>Cada punto dice qué hace hoy el sistema, cómo funciona con la Versión 3, qué reglas sigue y, si depende de una definición del Ministerio, cuál es. Al final de cada punto están las pantallas del <a href="../../mockups/dispositivos-v3/v3/">mockup</a> que lo muestran.</p>
+<h3 id="etapa-1-el-circuito-completo-de-la-persona-130-h">Etapa 1 · El circuito completo de la persona — 130 h</h3>
+<p>Cuando esta etapa está funcionando, una persona deja de ser «un ingreso y un egreso» y pasa a tener un recorrido completo en la red: pide plaza con autorización, se traslada sin desaparecer de ningún lado, sale con permiso y se sabe si vuelve. Y las reglas que hoy son distintas en cada institución las fija el Ministerio, tipo por tipo.</p>
+<p><em>Ver el circuito completo: <a href="../../mockups/dispositivos-v3/v3/e1-f1.html">de la solicitud al ingreso</a></em></p>
+<h4 id="11-solicitud-de-ingreso-con-autorizacion-previa">1.1 Solicitud de ingreso con autorización previa</h4>
+<ul>
+<li><strong>Hoy:</strong> No existe: todo ingreso es directo, también en el CIS N.º 3 y en el Parador Nocturno, que necesitan que el programa central autorice antes.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>En un tipo de institución que lo exige, el operador carga una <strong>solicitud de ingreso</strong> para la persona, con el motivo y lo que haya a mano.</li>
+<li>El programa central la ve en su bandeja y la <strong>autoriza, la rechaza con motivo o la devuelve pidiendo datos</strong>.</li>
+<li>Si la autoriza, fija la <strong>vigencia</strong> (por ejemplo, 72 horas) y puede <strong>reservar la plaza</strong> para la persona en ese lapso.</li>
+<li>Cuando la persona llega, el operador la ingresa desde la solicitud autorizada: el asistente de ingreso ya trae la plaza reservada y el número de autorización.</li>
+<li>Si la vigencia se vence sin que llegue, la solicitud caduca y la plaza reservada se libera.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>En los tipos que la exigen, no se puede ingresar a una persona sin una solicitud autorizada y vigente. En los demás tipos el ingreso sigue siendo directo.</li>
+<li>Quien carga la solicitud no puede autorizarla.</li>
+<li>Una solicitud devuelta vuelve al operador con lo que falta; al completarla, vuelve a la bandeja.</li>
+<li>Cada paso queda en la trazabilidad con quién, cuándo y por qué, y se ve en la línea de tiempo de la estadía.</li>
+<li>Autorizar, rechazar o devolver es una capacidad del rol, que se tilda como las demás.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> qué tipos de institución exigen autorización previa, quién la otorga y por cuánto tiempo vale.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e1-p1.html">bandeja del programa central</a> · <a href="../../mockups/dispositivos-v3/v3/e1-p2.html">ingreso desde una solicitud autorizada</a></em></p>
+<h4 id="12-traslado-entre-dispositivos-con-estado-en-transito">1.2 Traslado entre dispositivos con estado en tránsito</h4>
+<ul>
+<li><strong>Hoy:</strong> Un traslado se registra como un egreso en el origen y un ingreso en el destino, sin vínculo entre los dos. El formulario de traslado ya se puede armar en el configurador, pero ninguna acción lo pide todavía.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>El operador del origen elige <strong>Trasladar</strong> en la estadía, indica el destino y el motivo.</li>
+<li>La estadía pasa a <strong>en tránsito</strong>: se ve en las dos instituciones a la vez, y la plaza de origen queda reservada.</li>
+<li>El destino ve el tránsito entrante y lo <strong>recibe</strong> (con plaza) o lo <strong>rechaza</strong> con motivo.</li>
+<li>Al recibir, se cierra la estadía en el origen, se abre la nueva en el destino con el mismo legajo y la plaza de origen se libera.</li>
+<li>Si el destino rechaza, o el plazo se vence, la persona vuelve a figurar alojada en el origen y se avisa a quien la trasladaba.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Una persona en tránsito nunca figura alojada en dos lugares. El origen no puede egresarla ni trasladarla de nuevo mientras dure el tránsito.</li>
+<li>El plazo del tránsito lo configura el Ministerio; pasado el plazo, el sistema avisa en el origen y en el destino. Avisa y no cierra nada solo.</li>
+<li>El destino puede recibir sin plaza: la persona queda en espera, y el origen sigue mostrándola alojada y marcada.</li>
+<li>Rechazar exige motivo, y queda a la vista de los dos lados.</li>
+<li>Cada paso deja su movimiento y su novedad en la bitácora de cada institución.</li>
+</ul>
+</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e1-p3.html">tránsitos entrantes y lo que ve el origen</a></em></p>
+<h4 id="13-estadia-ambulatoria">1.3 Estadía ambulatoria</h4>
+<ul>
+<li><strong>Hoy:</strong> No existe. Cada persona tiene una sola estadía abierta en toda la red, y el asistente de ingreso obliga a resolver si ya figura alojada en otro lugar. Abordaje Psicosocial, que sigue a personas sin darles plaza, no tiene dónde registrarlo.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>En un tipo que lo permite, el operador abre un <strong>seguimiento ambulatorio</strong> para la persona: sin plaza, con un referente.</li>
+<li>Durante el seguimiento se cargan contactos y novedades, igual que en cualquier estadía.</li>
+<li>Si la persona después necesita alojamiento, se la ingresa en una institución residencial <strong>sin cerrar el seguimiento</strong>: las dos conviven.</li>
+<li>El seguimiento se cierra con motivo cuando termina, o cuando el referente lo da de baja.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Una persona puede tener <strong>un seguimiento ambulatorio y una estadía residencial</strong> a la vez. No puede tener dos residenciales.</li>
+<li>El seguimiento no ocupa plaza ni cuenta en el censo de alojados; tiene su propia cuenta de personas en seguimiento.</li>
+<li>El asistente de ingreso lo muestra como dato —«compatible con alojarla»— y no como freno.</li>
+<li>En el legajo ciudadano se ven los dos, con su estado.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> la regla de una sola plaza por persona en toda la red, con esta excepción, que la v2 dejó como decisión por defecto a confirmar.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e1-p4.html">estadía ambulatoria</a></em></p>
+<h4 id="14-permiso-de-salida">1.4 Permiso de salida</h4>
+<ul>
+<li><strong>Hoy:</strong> No existe. La bitácora tiene reservado un tipo «Permiso», pero nada lo genera: hoy una salida transitoria hay que anotarla como novedad suelta, y el sistema no sabe que la persona no está.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>El operador elige <strong>Permiso de salida</strong> en la estadía, con el motivo y la <strong>fecha y hora de regreso previsto</strong>.</li>
+<li>La persona pasa a figurar <strong>con permiso de salida</strong>: sigue alojada y su plaza queda guardada, pero no cuenta como presente en el censo de esa noche.</li>
+<li>Cuando regresa, el operador registra el <strong>regreso</strong> con la hora real.</li>
+<li>Si pasa la hora prevista y no volvió, el sistema <strong>avisa</strong> al turno y al responsable.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>La plaza sigue siendo de la persona durante el permiso. Se puede prestar (ver 1.7) y vuelve a ella al regresar.</li>
+<li>El permiso vencido avisa; no da de baja a nadie. Si no vuelve, el operador decide si es un egreso por abandono.</li>
+<li>El censo del turno cuenta las personas con permiso de salida aparte de las presentes.</li>
+<li>La salida y el regreso generan sus novedades en la bitácora y quedan en la línea de tiempo.</li>
+<li>No se puede egresar a una persona con permiso abierto sin registrar antes su regreso o su baja.</li>
+</ul>
+</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e1-p5.html">permiso de salida</a></em></p>
+<h4 id="15-ingreso-excepcional-sobre-la-capacidad">1.5 Ingreso excepcional sobre la capacidad</h4>
+<ul>
+<li><strong>Hoy:</strong> No existe. Si el tipo maneja plazas, el ingreso se hace sobre una plaza libre; si no hay ninguna, no se puede ingresar a la persona.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>En el paso de la plaza, cuando no queda ninguna libre, además de «Sin plaza» aparece <strong>Ingreso excepcional</strong>.</li>
+<li>Al elegirlo, el sistema pide <strong>quién lo autoriza</strong> y <strong>el motivo</strong>.</li>
+<li>La persona ingresa sin plaza asignada, marcada como excepcional, y la institución muestra que está por encima de su capacidad.</li>
+<li>Cuando se libera una plaza, el operador puede asignársela a quien ingresó de forma excepcional.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>El sistema avisa y <strong>no bloquea</strong>: la institución decide, y el aviso de ocupación crítica queda a la vista.</li>
+<li>Sin autorizante y sin motivo, no se confirma el ingreso excepcional.</li>
+<li>La autorización queda en la trazabilidad y se ve en la ficha de la estadía.</li>
+<li>La capacidad se mide por plazas operativas: el excedente figura como tal en el tablero y el censo, sin tocar el número de plazas.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> quién autoriza un ingreso por encima de la capacidad y hasta qué límite.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e1-p2.html">paso de la plaza con ingreso excepcional</a></em></p>
+<h4 id="16-aviso-de-reingreso-al-ingresar">1.6 Aviso de reingreso al ingresar</h4>
+<ul>
+<li><strong>Hoy:</strong> El detalle de la estadía lleva una marca de «Reingreso», pero el operador se entera después de haber ingresado a la persona, no mientras la ingresa.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Al buscar a la persona en el asistente de ingreso, el sistema revisa <strong>toda la red</strong>.</li>
+<li>Si hay estadías anteriores cerradas, muestra un aviso en el paso de la plaza: dónde, cuándo y con qué motivo de egreso.</li>
+<li>El operador sigue con el ingreso; la estadía nueva queda marcada como reingreso.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Es un aviso y nunca un freno.</li>
+<li>El aviso solo cuenta lo que el rol del operador puede ver: de las instituciones fuera de su alcance dice que hay un antecedente, sin detalle.</li>
+<li>El último motivo de egreso se muestra, porque a veces condiciona el nuevo ingreso (por ejemplo, un egreso por abandono).</li>
+</ul>
+</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e1-p2.html">aviso de reingreso en el ingreso</a></em></p>
+<h4 id="17-prestamo-de-plaza-entre-residentes">1.7 Préstamo de plaza entre residentes</h4>
+<ul>
+<li><strong>Hoy:</strong> Se puede prestar una plaza <strong>libre</strong> por 12 o 24 horas. No se puede prestar la de una persona alojada que está ausente, que es lo que pasa durante un permiso.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Una plaza cuyo titular está con permiso de salida (o ausente) se ofrece como <strong>prestable</strong>.</li>
+<li>El operador elige a quién se la presta, entre los residentes de la institución, y por cuánto: 12 o 24 horas.</li>
+<li>La persona que recibe la plaza figura en ella durante el préstamo; <strong>el titular conserva su vínculo</strong> con la plaza.</li>
+<li>Al vencer el préstamo, o cuando el titular vuelve, la plaza vuelve a él y se avisa a quien la tenía prestada.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>El titular nunca pierde su plaza por un préstamo.</li>
+<li>Un préstamo vencido sin devolución avisa; no desaloja a nadie por sí solo.</li>
+<li>Solo se presta en los tipos que lo permiten.</li>
+<li>La plaza prestada se ve como tal en el mapa, con titular y prestatario, y queda en la bitácora.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> si el préstamo es de 12 o de 24 horas, y si la plaza prestada cuenta como disponible.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e1-p6.html">préstamo entre residentes</a></em></p>
+<h4 id="18-reglas-por-tipo-de-institucion">1.8 Reglas por tipo de institución</h4>
+<ul>
+<li><strong>Hoy:</strong> Cada tipo ya define qué tipos de plaza admite, si exige plaza al ingresar y sus umbrales de ocupación. Los motivos de egreso son una lista única para todos los tipos, y las demás reglas (autorización previa, préstamo, límite de permanencia) no existen.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>El Ministerio abre un tipo de institución en la configuración y completa sus reglas: si <strong>exige autorización previa</strong>, si <strong>permite préstamo</strong>, si admite <strong>seguimiento ambulatorio</strong>, el <strong>límite de permanencia</strong> y los <strong>motivos de egreso</strong> propios.</li>
+<li>Desde ese momento, las pantallas de todas las instituciones de ese tipo se comportan según esas reglas.</li>
+<li>Cambiar una regla alcanza a lo que se registre desde entonces; lo anterior no se reescribe.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Sin desarrollo: todo se cambia desde la pantalla de configuración del tipo.</li>
+<li>El límite de permanencia, por ejemplo las 48 horas de UPI y ECA cuando el ingreso viene de una medida judicial, <strong>avisa</strong> al llegar; no egresa a nadie.</li>
+<li>Los motivos de egreso del tipo reemplazan a la lista general; un motivo ya usado no se borra, se da de baja.</li>
+<li>Cada cambio de regla queda con quién y cuándo.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> qué tipos exigen autorización previa y por cuánto vale; la regla del préstamo.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e1-p7.html">reglas del tipo de institución</a></em></p>
+<h4 id="19-separacion-de-funciones">1.9 Separación de funciones</h4>
+<ul>
+<li><strong>Hoy:</strong> No existe para los movimientos de las personas. Existe la capacidad de validar una institución recién creada, y ningún movimiento tiene un paso de validación.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Los movimientos que el Ministerio defina como validables —por ejemplo, un ingreso excepcional o un traslado— quedan <strong>pendientes de validación</strong> al registrarse.</li>
+<li>Otra persona, con la capacidad de validar, los revisa y los <strong>valida o los observa</strong>.</li>
+<li>Al validar, el movimiento queda firme; al observar, vuelve a quien lo registró con el comentario.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li><strong>Quien registra un movimiento no puede validarlo.</strong> Lo rechaza el sistema, no depende del criterio de nadie; el botón se ve desactivado y dice por qué.</li>
+<li>Lo pendiente de validar cuenta y se ve; no frena la operación de la persona.</li>
+<li>Se registran quién registró, quién validó y cuándo.</li>
+</ul>
+</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e1-p8.html">validación de movimientos</a></em></p>
+<h3 id="etapa-2-formularios-informacion-sensible-y-turno-108-h">Etapa 2 · Formularios, información sensible y turno — 108 h</h3>
+<p>Cuando esta etapa está funcionando, los formularios que el Ministerio arma se piden solos en cada momento del circuito, la información delicada de las personas la lee solo quien corresponde y queda registrado quién la leyó, y el cambio de turno deja de ser un cuaderno: se entrega, se recibe y queda constancia.</p>
+<h4 id="21-formularios-conectados-a-todo-el-circuito">2.1 Formularios conectados a todo el circuito</h4>
+<ul>
+<li><strong>Hoy:</strong> El configurador ya permite armar el formulario de la asignación de plaza, el de las novedades del turno y el del traslado, además de los propios. Se piden solos el de <strong>ingreso</strong> y el de <strong>egreso</strong>; los otros se pueden armar pero ninguna acción los llama.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>El Ministerio arma el formulario de un momento en la configuración del tipo, como hoy.</li>
+<li>Cuando el operador <strong>asigna o cambia una plaza</strong>, el sistema pide el formulario de asignación de plaza antes de confirmar.</li>
+<li>Cuando <strong>carga una novedad del turno</strong> o <strong>cierra el turno</strong>, pide el formulario de novedades.</li>
+<li>Cuando <strong>traslada</strong> a una persona, pide el formulario de traslado.</li>
+<li>Lo respondido queda en la ficha de la persona, con la versión del formulario que se usó, y se ve en la solapa correspondiente.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Si el tipo no armó el formulario de un momento, la acción sigue como hasta ahora, sin pedir nada.</li>
+<li>Los campos obligatorios bloquean la acción; los opcionales no.</li>
+<li>Cambiar el formulario después no reescribe lo ya respondido: cada respuesta guarda la versión con la que se cargó.</li>
+<li>Un formulario propio, sin momento asignado, se completa desde la ficha de la persona.</li>
+</ul>
+</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e2-p1.html">traslado y asignación de plaza con su formulario</a></em></p>
+<h4 id="22-niveles-de-sensibilidad-por-seccion">2.2 Niveles de sensibilidad por sección</h4>
+<ul>
+<li><strong>Hoy:</strong> No existe. Todo el que ve la estadía de una persona ve todas sus secciones, sin distinción.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Al armar un formulario, el Ministerio marca cada sección con un nivel: <strong>general, social, salud, psicosocial o judicial</strong>.</li>
+<li>En cada rol se tilda qué niveles puede leer, como cualquier otra capacidad.</li>
+<li>Quien <strong>no tiene el nivel</strong> ve que la sección existe, cuánto está completa y qué equipo la completa, pero no su contenido.</li>
+<li>Quien <strong>sí lo tiene</strong> debe confirmar la lectura al abrir la sección, y esa confirmación se registra.</li>
+<li>Dentro de las secciones sensibles, el copiado y la exportación quedan bloqueados y el contenido lleva una marca de agua con el usuario y la hora.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Ocultar no alcanza: la verificación se hace en cada pantalla y en cada pedido al sistema.</li>
+<li>El registro de lectura guarda quién, qué sección, de qué persona y cuándo, <strong>cada vez</strong> que se abre.</li>
+<li>Una captura de pantalla no se puede impedir en ningún sistema web; la protección es el permiso, el aviso, el bloqueo de copia, la marca de agua y la auditoría.</li>
+<li>La sensibilidad es independiente del alcance: ver una institución no da acceso a lo sensible de sus personas.</li>
+<li>Una sección sin nivel declarado es general.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> qué roles ven cada nivel y qué secciones de cada formulario corresponden a cada nivel.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e2-p2.html">niveles por sección</a> · <a href="../../mockups/dispositivos-v3/v3/e2-p3.html">sección bloqueada y aviso de lectura</a></em></p>
+<h4 id="23-lectura-impresion-y-exportacion-de-los-formularios">2.3 Lectura, impresión y exportación de los formularios</h4>
+<ul>
+<li><strong>Hoy:</strong> La ficha de la estadía muestra lo respondido en los formularios de ingreso y egreso. No se puede imprimir ni exportar un formulario, y no hay distinción por sensibilidad.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Desde la ficha de la persona, el operador elige <strong>Imprimir</strong> o <strong>Exportar</strong>.</li>
+<li>El sistema arma el documento con las secciones que el rol puede leer; las otras se listan como «no incluida: requiere nivel salud».</li>
+<li>Cada página lleva la marca de agua con el usuario, la fecha y la hora.</li>
+<li>La salida queda registrada: quién la sacó, de qué persona, qué secciones y cuándo.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Las secciones sensibles solo salen con el nivel correspondiente; sin él, no hay forma de exportarlas.</li>
+<li>Imprimir o exportar una sección sensible repite la confirmación de lectura.</li>
+<li>El documento no incluye lo que el rol no ve, ni siquiera como encabezado vacío con datos.</li>
+</ul>
+</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e2-p4.html">impresión y exportación de la ficha</a></em></p>
+<h4 id="24-pase-de-guardia">2.4 Pase de guardia</h4>
+<ul>
+<li><strong>Hoy:</strong> La bitácora tiene turnos, novedades que se agregan y no se pisan, y el censo calculado. No existe el acto de entregar el turno: la bitácora no sabe quién entregó ni quién recibió.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Al terminar el turno, el responsable elige <strong>Cerrar turno</strong>.</li>
+<li>El sistema le muestra el <strong>censo</strong> del turno y le pide su <strong>resumen</strong> y lo <strong>pendiente</strong> para el que sigue.</li>
+<li>Al confirmar, el turno queda cerrado y el pase queda como una entrada de la bitácora.</li>
+<li>El responsable del turno siguiente ve el pase <strong>como primera cosa</strong> al entrar y lo <strong>recibe</strong>.</li>
+<li>Queda constancia de quién entregó, quién recibió y a qué hora.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Los tipos de novedad que el Ministerio defina como obligatorios deben estar cargados para poder cerrar.</li>
+<li>Un turno sin cerrar al terminar su horario avisa; no se cierra solo.</li>
+<li>Un turno cerrado no se reabre: lo que falte se carga como novedad nueva en el turno siguiente o se regulariza (ver 2.5).</li>
+<li>Lo pendiente de un pase sin recibir sigue a la vista del responsable de la institución.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> qué tipos de novedad son obligatorios en el pase de guardia.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e2-p5.html">cierre del turno y recepción del pase</a></em></p>
+<h4 id="25-regularizacion-de-dias-anteriores">2.5 Regularización de días anteriores</h4>
+<ul>
+<li><strong>Hoy:</strong> Solo se puede cargar o corregir una novedad dentro del turno en curso. Lo que pasó en un turno anterior no se puede cargar.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Quien tiene la capacidad de regularizar elige un día anterior dentro de la <strong>ventana configurable</strong> y el turno que corresponda.</li>
+<li>Carga la novedad como cualquier otra, con la fecha y el turno en que ocurrió.</li>
+<li>La novedad queda marcada <strong>«cargada fuera de término»</strong>, con quién la cargó y cuándo.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Pasada la ventana, no se puede cargar; hay que pedirle al programa central que lo resuelva.</li>
+<li>La marca de fuera de término no se saca y se ve en la bitácora, en el censo y en la línea de tiempo.</li>
+<li>La regularización agrega, no pisa: lo ya cargado de ese turno se conserva.</li>
+<li>Cargar fuera de término es una capacidad aparte de cargar novedades.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> cuántos días se aceptan para regularizar.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e2-p6.html">regularización de un día anterior</a></em></p>
+<h4 id="26-tipos-de-novedad-configurables">2.6 Tipos de novedad configurables</h4>
+<ul>
+<li><strong>Hoy:</strong> Los tipos de novedad son una lista fija: general, incidente, visita, salud, alimentos, limpieza y mantenimiento. Cambiarla requiere desarrollo.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>El Ministerio abre el tipo de institución y entra en el catálogo de tipos de novedad.</li>
+<li>Agrega, renombra, ordena o da de baja tipos, y marca cuáles son <strong>obligatorios en el pase de guardia</strong>.</li>
+<li>Las instituciones de ese tipo ven la lista nueva al cargar la próxima novedad.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Un tipo con novedades cargadas no se borra: se da de baja y deja de ofrecerse.</li>
+<li>Los tipos que genera el sistema —ingreso, egreso, movimiento, permiso y pase— no se pueden quitar ni renombrar.</li>
+<li>Cada tipo puede tener su propio color para distinguirlo en la bitácora.</li>
+<li>Los cambios quedan con quién y cuándo.</li>
+</ul>
+</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e2-p7.html">catálogo de tipos de novedad</a></em></p>
+<h4 id="27-alcance-por-subsecretaria">2.7 Alcance por subsecretaría</h4>
+<ul>
+<li><strong>Hoy:</strong> El acceso a una institución se da por Equipo (el rol se asigna a una o varias instituciones, o a algunos de sus edificios) o por la capacidad de ver todas en solo lectura. Cada institución ya tiene cargada su subsecretaría, pero no se usa para dar acceso.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Al armar un rol, se elige el nivel de alcance: <strong>institución</strong>, <strong>subsecretaría</strong> o <strong>total</strong>.</li>
+<li>Con alcance de subsecretaría se elige cuál. El rol ve desde ese momento todas las instituciones de ella y ninguna de otra.</li>
+<li>Si una institución se crea o cambia de subsecretaría, el acceso se actualiza solo.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>El programa central sigue con alcance por institución, con las que se le asignen, aunque sean de subsecretarías distintas.</li>
+<li>El alcance por subsecretaría no da acceso a lo sensible: eso lo da el nivel (ver 2.2).</li>
+<li>Un rol con capacidades operativas sin alcance cargado no ve ninguna institución.</li>
+</ul>
+</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e2-p8.html">rol con alcance por subsecretaría</a></em></p>
+<h3 id="etapa-3-la-red-y-la-conduccion-97-h">Etapa 3 · La red y la conducción — 97 h</h3>
+<p>Con esta etapa, quien conduce el programa deja de armar la foto de la red llamando institución por institución: ve dónde hay plazas, quién espera, qué derivaciones están trabadas y qué se está venciendo, todo acotado a lo que le corresponde ver, y puede sacarlo en un archivo.</p>
+<h4 id="31-lista-de-espera-de-cada-institucion">3.1 Lista de espera de cada institución</h4>
+<ul>
+<li><strong>Hoy:</strong> No existe: el sistema no tiene espera para Dispositivos. Cuando una institución no tiene plaza, la persona queda fuera del sistema o anotada en un papel.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>El equipo de la institución anota a la persona en la espera: motivo, origen (ingreso directo, derivación, traslado) y, si corresponde, la medida judicial.</li>
+<li>El sistema le calcula la prioridad con los criterios que el Ministerio configuró (medida judicial, edad, riesgo) y la ubica en la lista. Ejemplo: una adolescente de 15 años con medida judicial pasa adelante de un adulto sin ella en la UPI.</li>
+<li>Cuando se libera una plaza, el sistema <strong>sugiere</strong> a quién le toca y avisa al responsable de la institución.</li>
+<li>Una persona del equipo revisa la sugerencia y <strong>promueve</strong>, o elige a otra y deja el motivo.</li>
+<li>Al promover, se abre el ingreso normal con la plaza reservada para esa persona.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>El sistema nunca promueve solo: sugerir es una cosa y decidir es otra, y la decisión queda con nombre y fecha.</li>
+<li>Si el equipo saltea a quien el sistema sugirió, tiene que escribir el motivo.</li>
+<li>Una persona no puede esperar dos veces en la misma institución, y si ya está alojada en la red el sistema lo avisa al anotarla.</li>
+<li>Cada cambio de posición, cada promoción y cada baja de la espera quedan en el historial de la persona.</li>
+<li>Cada institución ve solo su espera; quien conduce la red ve la de todas las que tiene a su alcance.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> el peso de cada criterio y su orden (por ejemplo, si la medida judicial siempre pasa por encima de la edad), y desde cuántos días de espera se considera «prolongada».</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e3-p1.html">lista de espera</a> · <a href="../../mockups/dispositivos-v3/v3/e3-p2.html">criterios de prioridad</a></em></p>
+<h4 id="32-derivaciones-entre-instituciones-y-a-organismos-externos">3.2 Derivaciones entre instituciones y a organismos externos</h4>
+<ul>
+<li><strong>Hoy:</strong> Existe solo para Emergencia: la mesa deriva a una familia a una institución, que acepta, rechaza con motivo o deja vencer. Entre instituciones, o hacia un hospital o un juzgado, no hay derivación: se resuelve fuera del sistema.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Quien deriva elige el destino —otra institución del programa o un organismo externo—, escribe el motivo y marca la urgencia. Antes de elegir ve dónde hay plazas (punto 3.3).</li>
+<li>La derivación le llega a la institución de destino con un plazo para responder. Ejemplo: CIS N.º 3 deriva a un adulto al Parador Nocturno con 48 horas de plazo.</li>
+<li>El destino <strong>acepta</strong>, o <strong>rechaza escribiendo el motivo</strong>. Si no responde, vence.</li>
+<li>Si acepta, se abre sola la solicitud de ingreso o la estadía que corresponda al tipo de institución, con los datos ya cargados.</li>
+<li>Si rechaza o vence, quien derivó recibe el aviso y decide el paso siguiente.</li>
+<li>En un organismo externo, quien deriva registra la respuesta que le comunican y cierra la derivación.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Derivar no reserva plaza: la reserva el destino al aceptar, y la plaza reservada tiene su propio vencimiento.</li>
+<li>Una persona tiene una sola derivación abierta a la vez.</li>
+<li>Rechazar sin motivo no se puede; el motivo lo ve quien derivó y quien conduce la red.</li>
+<li>Los avisos de «por vencer» y «vencida» le llegan a las dos puntas.</li>
+<li>Todo el recorrido queda en el historial de la persona, con quién hizo cada paso y cuándo.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> si la derivación a un organismo externo (hospital, juzgado) se registra como destino de egreso o como una derivación con seguimiento (pendiente 11 de la reunión de arranque), y el plazo de respuesta por tipo de institución.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e3-p3.html">derivaciones recibidas</a> · <a href="../../mockups/dispositivos-v3/v3/e3-f1.html">circuito de la derivación</a></em></p>
+<h4 id="33-plazas-disponibles-en-la-red">3.3 Plazas disponibles en la red</h4>
+<ul>
+<li><strong>Hoy:</strong> Cada institución muestra sus plazas libres en su propio mapa. No hay una vista que junte las de toda la red; Emergencia sí muestra las camas cercanas, pero solo a su mesa.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Quien va a derivar o a decidir una espera abre «Dónde hay plazas».</li>
+<li>Filtra por tipo de institución, sector (por ejemplo, mujeres o niñez) y localidad.</li>
+<li>El sistema lista las instituciones con plazas disponibles ahora, cuántas hay y de qué tipo.</li>
+<li>Desde cada fila puede iniciar la derivación o anotar a la persona en la espera de esa institución.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Cuenta como disponible la plaza operativa que no está ocupada ni reservada; las prestadas se muestran aparte.</li>
+<li>Es solo lectura: ver las plazas de otra institución no permite ver a quién aloja.</li>
+<li>Las plazas libres se ven en toda la red, para poder derivar; todo lo demás se limita al alcance de quien mira.</li>
+<li>Las cifras salen del mismo cálculo que usa el tablero, así que no pueden diferir.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> si las plazas prestadas cuentan como disponibles (pendiente 4 de la reunión de arranque).</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e3-p4.html">dónde hay plazas</a></em></p>
+<h4 id="34-tablero-de-la-red">3.4 Tablero de la red</h4>
+<ul>
+<li><strong>Hoy:</strong> No existe: no hay una pantalla de conducción. El sistema calcula la ocupación y la disponibilidad de cada institución y las muestra en su detalle, pero nadie las ve juntas.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>El director, la supervisora o el administrador entran al tablero y ven su alcance: una institución, una subsecretaría o toda la red.</li>
+<li>Arriba ven la capacidad, la ocupación, lo disponible y los avisos activos; abajo, la ocupación por institución con su estado (normal, exigida o crítica).</li>
+<li>Filtran por subsecretaría, tipo, localidad y período.</li>
+<li>Ven también los ingresos y egresos del período, la permanencia promedio y los alojados por sector.</li>
+<li>Exportan lo que están viendo, con los filtros aplicados.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Las instituciones sin plazas, como Mírame/Vedia, muestran las personas en seguimiento y no un porcentaje de ocupación.</li>
+<li>Los números se calculan en el momento a partir de las estadías y las plazas: nadie los carga a mano.</li>
+<li>Cada persona ve solo lo que está dentro de su alcance, y los totales se recalculan sobre ese recorte.</li>
+<li>Los estados usan el vocabulario operativo (normal, exigida, crítica) y no el nombre del color.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> los términos del vocabulario de ocupación, que el área de Salud tiene que confirmar (pendiente 12 de la reunión de arranque).</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e3-p5.html">tablero de la red</a></em></p>
+<h4 id="35-avisos-configurables-por-regla">3.5 Avisos configurables por regla</h4>
+<ul>
+<li><strong>Hoy:</strong> Hay seis avisos que se calculan solos y se ven en el detalle de la institución: préstamo o reserva vencida, reserva abierta hace más de siete días, plazas fuera de servicio, edificio crítico, relevamiento vencido e institución sin turnos. Los plazos vienen fijos; nadie los puede cambiar.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>El Ministerio abre la configuración de avisos y ve la lista de reglas: permanencia excedida, turno sin cerrar, traslado vencido, documentación vencida, formulario incompleto y espera prolongada, además de las seis que ya existen.</li>
+<li>Para cada regla define el plazo, la severidad y a quién avisa. Ejemplo: permanencia mayor a 48 horas en UPI y ECA, avisa a la supervisora y al coordinador.</li>
+<li>Puede apagar una regla o ajustarla por tipo de institución.</li>
+<li>El aviso aparece en el detalle de la institución y en el tablero, con el enlace a la pantalla donde se resuelve.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Los avisos informan y nunca bloquean: una institución con todos los avisos encendidos sigue ingresando y egresando personas.</li>
+<li>Un aviso desaparece solo cuando se resuelve en su origen; no se cierra a mano.</li>
+<li>Ver el aviso es de todos los que ven la institución; el enlace para resolverlo solo aparece a quien tiene permiso.</li>
+<li>Cambiar una regla queda registrado: quién, cuándo y de qué valor a qué valor.</li>
+<li>Cada regla nueva funciona cuando existe el dato que mira: traslado vencido, turno sin cerrar y documentación vencida dependen de las etapas 1, 2 y 4.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> los plazos iniciales de cada regla y quién recibe cada aviso.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e3-p6.html">avisos configurables</a></em></p>
+<h4 id="36-reportes-exportables">3.6 Reportes exportables</h4>
+<ul>
+<li><strong>Hoy:</strong> Solo se exporta el padrón de instituciones, en CSV o Excel, con los mismos filtros del listado.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Quien necesita un reporte entra a Reportes y elige uno: ocupación, movimientos, censo diario, bitácora, lista de espera o derivaciones.</li>
+<li>Elige el período y los filtros (institución, tipo, localidad).</li>
+<li>El sistema muestra una vista previa con las primeras filas y el alcance aplicado.</li>
+<li>Descarga el archivo en CSV o Excel.</li>
+<li>Queda registrado quién exportó qué, cuándo y con qué filtros.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Cada reporte sale acotado al alcance de quien lo pide: dos personas con alcances distintos descargan archivos distintos.</li>
+<li>Los datos sensibles de las personas (salud, judicial) salen solo si quien lo pide tiene el nivel correspondiente; si no, la columna sale vacía y marcada.</li>
+<li>Los reportes grandes se arman por tandas, para que no se corten.</li>
+<li>Ningún reporte permite cambiar datos.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> qué roles pueden exportar listados con nombre de persona y cuáles solo cifras agregadas.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e3-p7.html">reportes exportables</a></em></p>
+<h4 id="37-importador-con-pantalla-propia">3.7 Importador con pantalla propia</h4>
+<ul>
+<li><strong>Hoy:</strong> Existe un importador de instituciones por línea de comandos, que lo corre el equipo técnico con un archivo normalizado. No carga sectores, plazas ni personas, y no tiene pantalla.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>El administrador baja la plantilla, la completa con instituciones, sectores, plazas y, si quiere, las personas alojadas hoy, y la sube.</li>
+<li>El sistema revisa el archivo <strong>sin guardar nada</strong> y muestra el resultado: cuántas filas están bien, cuáles tienen error y cuáles repiten una institución ya cargada.</li>
+<li>El administrador corrige el archivo o decide qué hacer con las repetidas.</li>
+<li>Confirma, y recién entonces se carga todo junto.</li>
+<li>Lo cargado queda con el nivel de confianza «migrado», con la fuente, la fecha y quien lo cargó. El equipo territorial lo verifica en campo y pasa a «verificado».</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Si hay errores, el sistema explica fila por fila qué falta; no carga una parte y deja la otra.</li>
+<li>Una institución con un código que ya existe no se pisa: se marca y se decide.</li>
+<li>Las personas alojadas se buscan por documento en el legajo ciudadano; la que no está se informa, no se crea sola.</li>
+<li>La carga se puede deshacer completa mientras no se haya trabajado sobre lo cargado.</li>
+<li>Quedan registrados el archivo, quién lo subió y el resultado.</li>
+</ul>
+</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e3-p8.html">carga del archivo</a> · <a href="../../mockups/dispositivos-v3/v3/e3-p9.html">resultado de la revisión</a></em></p>
+<h4 id="38-exportacion-de-la-auditoria">3.8 Exportación de la auditoría</h4>
+<ul>
+<li><strong>Hoy:</strong> Cada institución guarda un historial inmutable de lo actuado, que se lee en pantalla en la solapa Historial. No se puede sacar en un archivo ni ver el de toda la red junto.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Una persona autorizada del Ministerio entra a la auditoría del programa.</li>
+<li>Filtra por período, institución, tipo de acción (ingreso, egreso, traslado, cambio de formulario, exportación) o usuario.</li>
+<li>Ve cada registro con su antes y su después, escrito para que lo entienda un operador y no un técnico.</li>
+<li>Exporta el resultado en CSV o Excel.</li>
+<li>La exportación misma queda registrada en la auditoría.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>El historial no se edita ni se borra, ni siquiera por quien administra el programa.</li>
+<li>Solo la ven los roles con permiso explícito sobre la auditoría.</li>
+<li>El contenido de las secciones sensibles no aparece: el registro dice que se leyó o se cambió, no qué decía.</li>
+<li>El archivo lleva en el encabezado quién lo pidió, cuándo y con qué filtros.</li>
+</ul>
+</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e3-p10.html">auditoría del programa</a></em></p>
+<h3 id="etapa-4-la-institucion-y-el-edificio-114-h">Etapa 4 · La institución y el edificio — 114 h</h3>
+<p>Cuando esta etapa está funcionando, el legajo de cada institución dice qué papeles tiene en regla y de dónde salió cada dato, y el edificio deja de ser solo una dirección: se sabe de quién es, qué servicios tiene, cuándo se lo relevó y qué se paga por él. Los vencimientos avisan solos y escalan cuando nadie actúa.</p>
+<h4 id="41-documentacion-de-la-institucion-con-vigencia">4.1 Documentación de la institución con vigencia</h4>
+<ul>
+<li><strong>Hoy:</strong> el legajo tiene las solapas Datos, Estadías, Equipo e Historial. Se pueden adjuntar archivos en el formulario del alta, pero no hay una solapa de documentación, ni fecha de vigencia, ni aviso.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>El responsable institucional o el coordinador abre la solapa <strong>Documentación</strong> del legajo y sube cada documento (habilitación, personería, contrato, seguro, informe bromatológico).</li>
+<li>Indica de qué tipo es y hasta cuándo vale.</li>
+<li>El sistema muestra cada documento como <strong>vigente</strong>, <strong>por vencer</strong> (30 días antes) o <strong>vencido</strong>.</li>
+<li>A los 30 días del vencimiento avisa al responsable y al coordinador, dentro del sistema y por correo.</li>
+<li>Cuando se sube la renovación, el documento anterior queda en el historial y el aviso se apaga.</li>
+<li><strong>Reglas:</strong></li>
+<li>Los tipos de documento que se piden los define el Ministerio para cada tipo de institución.</li>
+<li>Un documento vencido <strong>avisa y queda marcado en el legajo; no bloquea</strong> el ingreso de personas.</li>
+<li>Nunca se borra un documento: se reemplaza y el anterior queda con su fecha.</li>
+<li>Cada carga, reemplazo y baja deja constancia de quién y cuándo.</li>
+<li>Un documento sin fecha de vigencia se acepta solo si el tipo lo permite (por ejemplo, una escritura).</li>
+<li><strong>Queda para definir:</strong> qué documentos exige cada tipo de institución y con cuántos días de anticipación se avisa en cada caso.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e4-p1.html">solapa Documentación</a></em></p>
+<h4 id="42-inauguracion-pendiente-y-suspension-con-reactivacion">4.2 Inauguración pendiente y suspensión, con reactivación</h4>
+<ul>
+<li><strong>Hoy:</strong> una institución pasa por Borrador, Pendiente de validación, Activo, Observado o Rechazado, y después puede inactivarse o cerrarse. Cerrar se rechaza si hay personas alojadas, reservas o derivaciones en curso; inactivar se rechaza con personas alojadas, derivaciones en curso o reservas de derivación, y libera las reservas comunes y los préstamos. No existe un estado para la institución que está lista pero todavía no abrió, ni uno que suspenda los ingresos y conserve a quienes ya están adentro.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>Una institución validada que todavía no abrió queda en <strong>inauguración pendiente</strong>: tiene legajo, edificio y plazas, pero no admite ingresos ni aparece como disponible para derivaciones.</li>
+<li>El día que abre, el coordinador la pasa a <strong>activa</strong> indicando la fecha de apertura real.</li>
+<li>Para <strong>suspender</strong>, el coordinador elige el motivo (refacción, falta de personal, orden judicial, otro) y, si lo sabe, la fecha prevista de vuelta.</li>
+<li>Mientras está suspendida <strong>no admite ingresos nuevos, pero conserva a las personas alojadas</strong>, que siguen con su estadía, su bitácora y sus plazas.</li>
+<li>Para <strong>reactivar</strong>, el coordinador confirma y la institución vuelve a admitir ingresos.</li>
+<li><strong>Reglas:</strong></li>
+<li>Inauguración pendiente y suspendida no cuentan como plazas disponibles en el tablero ni en las derivaciones.</li>
+<li>Suspender no obliga a egresar a nadie; cerrar sí, con el asistente que ya existe.</li>
+<li>La suspensión exige motivo, y reactivar exige confirmación; ambos quedan en el historial.</li>
+<li>Si pasa la fecha prevista de vuelta y la institución sigue suspendida, avisa al coordinador.</li>
+<li>Una institución en inauguración pendiente que lleva más de 90 días sin abrir también avisa.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e4-f1.html">flujo de estados</a> · <a href="../../mockups/dispositivos-v3/v3/e4-p2.html">institución suspendida</a></em></p>
+<h4 id="43-fusion-de-instituciones-repetidas">4.3 Fusión de instituciones repetidas</h4>
+<ul>
+<li><strong>Hoy:</strong> al dar de alta, el sistema avisa si ya hay una institución con el mismo código, un nombre parecido o la misma localidad. Si el duplicado igual se cargó, no hay forma de unir las dos fichas.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>El administrador elige las dos fichas repetidas desde el listado o desde el aviso del alta.</li>
+<li>El sistema las muestra <strong>lado a lado</strong>, campo por campo, y marca las diferencias.</li>
+<li>El administrador elige cuál queda como principal y, para cada dato distinto, cuál valor se conserva.</li>
+<li>El sistema muestra todo lo que se va a mover: personas alojadas, estadías, sectores y plazas, edificios, documentación, equipo e historial.</li>
+<li>Al confirmar, la ficha repetida pasa a «unida a…» y todo queda bajo la principal.</li>
+<li><strong>Reglas:</strong></li>
+<li>Solo el administrador superior puede fusionar.</li>
+<li>Si las dos fichas tienen personas alojadas en la misma plaza o un sector con el mismo nombre, el sistema pide resolverlo antes de unir.</li>
+<li>La ficha repetida <strong>no se borra</strong>: queda consultable y apunta a la principal.</li>
+<li>Una fusión no se deshace desde la pantalla; por eso pide una segunda confirmación.</li>
+<li>Queda constancia de qué se unió, quién lo hizo, cuándo y qué valor se eligió en cada diferencia.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e4-p3.html">fusión de instituciones</a></em></p>
+<h4 id="44-servicios-que-brinda-y-procedencia-del-dato">4.4 Servicios que brinda y procedencia del dato</h4>
+<ul>
+<li><strong>Hoy:</strong> el legajo muestra el tipo de institución y, cuando el dato vino de una carga inicial, la «procedencia del padrón» (fuente, fecha y responsable). No hay un listado de servicios que brinda y no se registra el nivel de confianza.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>En el legajo, el responsable marca <strong>qué servicios brinda</strong> la institución (alojamiento, comida, higiene, atención psicosocial, orientación, otros), con los horarios si corresponde.</li>
+<li>Cada dato importante del legajo —domicilio, responsable, capacidad, servicios— guarda de dónde salió: <strong>fuente, fecha, responsable de la carga y nivel de confianza</strong> (verificado en campo, declarado por la institución, migrado sin verificar).</li>
+<li>Un dato modificado a mano pasa a figurar con la fuente y el responsable de esa edición.</li>
+<li>El legajo muestra una marca junto a cada dato y un resumen de cuántos están verificados.</li>
+<li>Los reportes distinguen lo verificado de lo migrado.</li>
+<li><strong>Reglas:</strong></li>
+<li>Un dato migrado que nadie verificó <strong>nunca se muestra como oficial</strong> en un reporte.</li>
+<li>Verificar un dato lo hace una persona distinta de la que lo cargó.</li>
+<li>Los servicios que brinda alimentan el buscador y los filtros del listado.</li>
+<li>Cambiar la fuente o el nivel de confianza queda en el historial.</li>
+<li>Una institución sin servicios cargados se puede guardar, pero el legajo lo marca como incompleto.</li>
+<li><strong>Queda para definir:</strong> la lista de servicios y los niveles de confianza que quiere usar el Ministerio.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e4-p4.html">servicios y procedencia</a></em></p>
+<h4 id="45-infraestructura-tenencia-servicios-y-plano">4.5 Infraestructura: tenencia, servicios y plano</h4>
+<ul>
+<li><strong>Hoy:</strong> el edificio tiene domicilio, ubicación en el mapa, las instituciones que lo ocupan y sus sectores. El legajo registra de quién es el inmueble (titularidad), pero no <strong>cómo lo usa</strong> la institución (propio, alquilado, comodato…), ni qué servicios tiene, ni el plano.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>En el edificio se abre la solapa <strong>Infraestructura</strong>.</li>
+<li>Se carga la <strong>tenencia</strong>: propio, alquilado, comodato, donado o mixto, con el propietario y el vencimiento del contrato cuando corresponde.</li>
+<li>Se marcan los <strong>servicios disponibles</strong>: luz, agua de red o fuente alternativa (pozo, acarreo, cisterna), internet y señal de celular.</li>
+<li>Se sube el <strong>plano o layout</strong> del edificio y se indica si está <strong>en obra</strong>.</li>
+<li>El sistema guarda quién lo actualizó y cuándo; los datos son del edificio, así que los ven todas las instituciones que lo comparten.</li>
+<li><strong>Reglas:</strong></li>
+<li>Los datos son del edificio, no de cada institución: se cargan una sola vez.</li>
+<li>La tenencia «mixto» exige aclarar qué parte es de cada tipo.</li>
+<li>Marcar un edificio «en obra» acorta el plazo de relevamiento (ver 4.6).</li>
+<li>Cada cambio queda en el historial del edificio, con fecha y responsable.</li>
+<li>Un servicio «no disponible» avisa al coordinador si el tipo de institución lo necesita (por ejemplo, agua en un alojamiento).</li>
+<li><strong>Queda para definir:</strong> si Merenderos usa esta solapa o una versión reducida, porque su marco edilicio es distinto.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e4-p5.html">solapa Infraestructura del edificio</a></em></p>
+<h4 id="46-vencimiento-automatico-del-relevamiento-y-relevar-ya">4.6 Vencimiento automático del relevamiento y «Relevar ya»</h4>
+<ul>
+<li><strong>Hoy:</strong> el coordinador fija el vencimiento al crear cada relevamiento. El aviso «Relevamiento edilicio vencido» se ve dentro del sistema y no bloquea nada. No hay plazo automático, ni aviso por correo, ni forma de forzar un relevamiento.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>El plazo corre desde el último relevamiento realizado: <strong>seis meses</strong> en condiciones normales, <strong>un mes</strong> si el edificio está en obra.</li>
+<li>Treinta días antes del vencimiento el edificio figura «por vencer» y el sistema avisa al coordinador por correo y en pantalla.</li>
+<li>Si el plazo vence sin relevamiento, el aviso se repite y el edificio pasa a «vencido».</li>
+<li>El administrador superior puede apretar <strong>«Relevar ya»</strong> para forzar un relevamiento inmediato ante un reclamo puntual, sin esperar el plazo.</li>
+<li>«Relevar ya» abre el alta del relevamiento con el edificio cargado; el coordinador solo elige el agente externo.</li>
+<li><strong>Reglas:</strong></li>
+<li>El sistema <strong>avisa y registra; nunca bloquea</strong> la operación del edificio.</li>
+<li>Un edificio sin ningún relevamiento previo se considera vencido desde que se carga.</li>
+<li>El agente sigue siendo externo a la institución relevada.</li>
+<li>«Relevar ya» exige un motivo, que queda en la trazabilidad.</li>
+<li>Un relevamiento ya en curso no se duplica: el botón lo muestra en lugar de crear otro.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e4-p6.html">vencimientos y «Relevar ya»</a></em></p>
+<h4 id="47-informe-oficial-del-relevamiento">4.7 Informe oficial del relevamiento</h4>
+<ul>
+<li><strong>Hoy:</strong> el relevamiento realizado se consulta en pantalla, con su criticidad, observaciones y fotos. No se genera un documento ni queda vinculado al legajo.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>El agente termina de cargar el relevamiento y el coordinador lo marca como <strong>revisado</strong>.</li>
+<li>Al revisarlo, el sistema genera el <strong>informe oficial</strong>: edificio, fecha, agente, criticidad, estado de cada rubro, observaciones y fotos, con un número correlativo.</li>
+<li>El informe queda guardado en el legajo de <strong>cada institución</strong> que ocupa el edificio, en la solapa Documentación.</li>
+<li>Se puede descargar en PDF para presentar ante otros organismos.</li>
+<li>Si el coordinador corrige algo después, se genera una versión nueva y la anterior queda visible.</li>
+<li><strong>Reglas:</strong></li>
+<li>El informe solo se genera de un relevamiento revisado, y lo revisa una persona distinta de la que lo cargó.</li>
+<li>Un informe emitido no se edita: se reemplaza por una versión nueva.</li>
+<li>Cada versión muestra quién la generó y cuándo.</li>
+<li>Las fotos del informe son las del relevamiento; no se agregan otras.</li>
+<li>Quien ve el legajo de la institución ve el informe, sin pedir permiso aparte.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e4-p7.html">informe oficial</a></em></p>
+<h4 id="48-consumos-y-contratos">4.8 Consumos y contratos</h4>
+<ul>
+<li><strong>Hoy:</strong> no existe: no se registra el alquiler, la luz, el agua ni internet de una institución.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>En el legajo se abre la solapa <strong>Consumos y contratos</strong>.</li>
+<li>El responsable carga cada ítem —alquiler, luz, agua, internet— con el proveedor, el importe, el vencimiento y la periodicidad.</li>
+<li>Cuando se paga, registra el pago con la fecha y <strong>adjunta el comprobante</strong>.</li>
+<li><strong>Siete días antes</strong> del vencimiento el sistema avisa al responsable y al coordinador.</li>
+<li>Si el plazo vence sin pago registrado, <strong>escala a la autoridad superior</strong> del área de la que depende la institución.</li>
+<li><strong>Reglas:</strong></li>
+<li>Registrar el pago exige el comprobante; sin él, el ítem no pasa a «al día».</li>
+<li>El sistema <strong>avisa y escala; nunca bloquea</strong> el funcionamiento de la institución.</li>
+<li>Un ítem no se borra: se da de baja con motivo y queda en el historial.</li>
+<li>Cada aviso y cada escalada queda registrado con fecha y destinatario.</li>
+<li>Cuando el edificio lo ocupan varias instituciones, el ítem se asigna a la que lo paga.</li>
+<li><strong>Queda para definir:</strong> quién es la «autoridad superior» en cada tipo de institución.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e4-p8.html">consumos y contratos</a></em></p>
+<h3 id="etapa-5-tableros-por-rol-42-h">Etapa 5 · Tableros por rol — 42 h</h3>
+<p>Con esta etapa, cada responsable abre el sistema y encuentra primero lo que necesita para su trabajo, dentro de lo que le toca ver, y puede dejarse avisos propios para las fechas que el sistema no conoce.</p>
+<h4 id="51-tableros-configurables-para-el-administrador-y-el-director-o-coordinador">5.1 Tableros configurables para el Administrador y el Director o Coordinador</h4>
+<ul>
+<li><strong>Hoy:</strong> No existe. El Dashboard del sistema muestra cifras generales del organismo —personas, inscripciones, alertas— iguales para todos y sin datos del programa Dispositivos. Nadie puede elegir qué ver.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>El Administrador abre la configuración del Dashboard y elige un rol: Administrador o Director/Coordinador.</li>
+<li>Marca los indicadores que quiere para ese rol, agrupados por tema: ocupación y capacidad, movimiento, infraestructura, consumos y contratos. Ejemplo: ocupación de la red, plazas disponibles ahora, tránsitos abiertos y relevamientos vencidos.</li>
+<li>Mira la vista previa y guarda.</li>
+<li>Cada persona de ese rol ve su Dashboard armado así, y puede ocultar o reordenar los indicadores para ella.</li>
+<li>Si hace falta, el Administrador restablece el armado inicial.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Todos los indicadores se calculan con datos que el sistema ya tiene; no se cargan a mano ni agregan pantallas de carga.</li>
+<li>Cada persona ve los indicadores recortados a su alcance (su institución, su subsecretaría o toda la red). El alcance no se configura dos veces.</li>
+<li>El agente territorial no accede: no ve el Dashboard y el ítem no aparece en su menú. Si prueba la dirección a mano, el sistema se la niega.</li>
+<li>Los indicadores de infraestructura y de consumos aparecen cuando existen esos datos (etapa 4).</li>
+<li>Quién cambió el armado de un rol y cuándo queda registrado.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> la lista final de indicadores que ofrece cada tema y quién más, además del Administrador, puede armar el tablero de un rol. La jerarquía fina (ministro, subsecretario, director) se ajusta cuando llegue el organigrama oficial.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e5-p1.html">armado del tablero por rol</a> · <a href="../../mockups/dispositivos-v3/v3/e5-p2.html">tablero del Director</a></em></p>
+<h4 id="52-recordatorios-personalizados-por-institucion">5.2 Recordatorios personalizados por institución</h4>
+<ul>
+<li><strong>Hoy:</strong> No existe. El sistema avisa de lo que sabe calcular (reservas vencidas, relevamientos vencidos, edificio crítico), pero no hay dónde anotar una fecha propia, como la renovación de la habilitación de bomberos.</li>
+<li><strong>Cómo funciona:</strong><ol>
+<li>Quien tiene a cargo una institución crea un recordatorio: qué es, de qué institución (o de varias), la fecha y si se repite (no repite, trimestral o anual).</li>
+<li>Elige a quién avisa —por ejemplo, el responsable institucional y el coordinador— y el canal: plataforma, correo o los dos.</li>
+<li>El sistema avisa unos días antes y el día de la fecha. Ejemplo: «Renovación de habilitación de bomberos · CIS N.º 3 · 14/11».</li>
+<li>Cuando se cumple, la persona lo marca como hecho y, si se repite, el sistema agenda el siguiente.</li>
+<li>Un recordatorio sin cumplir pasa a figurar vencido en el Dashboard de quien corresponde.</li>
+</ol>
+</li>
+<li><strong>Reglas:</strong><ul>
+<li>Un recordatorio no bloquea nada: avisa, igual que los avisos automáticos.</li>
+<li>Cada persona crea recordatorios solo para instituciones de su alcance, y solo quienes los crearon o tienen mayor alcance los editan.</li>
+<li>No reemplaza a los vencimientos que el sistema ya controla (relevamientos, documentación, contratos): está pensado para lo que ellos no cubren.</li>
+<li>Quien recibe el aviso ve quién lo creó y puede marcarlo como hecho.</li>
+<li>Crear, editar, cumplir y borrar un recordatorio quedan registrados.</li>
+</ul>
+</li>
+<li><strong>Queda para definir:</strong> con cuántos días de anticipación avisa por defecto, y si los recordatorios llegan solo a la plataforma o también por correo.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e5-p3.html">recordatorios</a></em></p>
+<h3 id="etapa-6-merenderos-66-h">Etapa 6 · Merenderos — 66 h</h3>
+<p>Cuando esta etapa está funcionando, cada merendero tiene su legajo, sus papeles con vigencia, los kits que recibió y las raciones que sirvió cada mes, y el Ministerio puede ver si lo que entrega alcanza para lo que se sirve. Merenderos sigue siendo un programa propio, con su grupo en el menú, y comparte con Dispositivos el legajo institucional y las alertas.</p>
+<h4 id="61-legajo-del-merendero">6.1 Legajo del merendero</h4>
+<ul>
+<li><strong>Hoy:</strong> no existe: el programa Merenderos se retiró del sistema en noviembre porque no tenía datos cargados, así que esta etapa lo vuelve a armar sobre el legajo institucional que ya usa Dispositivos.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>El área de merenderos da de alta el merendero con el mismo legajo que una institución: identidad, encuadre, ubicación en el mapa, responsable, <strong>servicios que brinda</strong> (desayuno, almuerzo, merienda, cena) y <strong>días de funcionamiento</strong>.</li>
+<li>Pasa por validación, y lo valida una persona distinta de la que lo cargó.</li>
+<li>En el menú, el grupo <strong>Merenderos</strong> tiene su propio tablero y listado, con la misma navegación que Dispositivos.</li>
+<li>En el legajo, la solapa <strong>Documentación</strong> guarda habilitación, personería y demás papeles, cada uno con su fecha de vigencia y su aviso de vencimiento (igual que en la etapa 4).</li>
+<li>Cada edición del legajo agrega una entrada al <strong>historial</strong> con qué cambió, quién y cuándo.</li>
+<li><strong>Reglas:</strong></li>
+<li>La capacidad declarada se carga en raciones por día y es la que usa la cobertura (6.5).</li>
+<li>Un documento vencido <strong>bloquea las entregas nuevas</strong> (ver 6.3) y avisa; no cierra el merendero.</li>
+<li>Los estados son los del legajo institucional: activo, suspendido, inactivo y cerrado.</li>
+<li>Los datos guardan su fuente y su fecha, como en el resto de las instituciones.</li>
+<li>Un merendero no se borra: se cierra o se inactiva.</li>
+<li><strong>Queda para definir:</strong> si los servicios se configuran por cada merendero o son los mismos para todos, y qué documentos son obligatorios.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e6-p1.html">legajo del merendero</a></em></p>
+<h4 id="62-catalogo-de-insumos-y-kits">6.2 Catálogo de insumos y kits</h4>
+<ul>
+<li><strong>Hoy:</strong> no existe para Merenderos. El programa de Emergencia ya tiene un catálogo de kits y entregas con remito, y se reutiliza su mecanismo.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>El área de merenderos abre <strong>Catálogo</strong> dentro del grupo Merenderos.</li>
+<li>Carga los <strong>insumos</strong> (leche, cacao, pan, azúcar, harina) con su unidad.</li>
+<li>Arma cada <strong>kit</strong> indicando qué insumos lleva y en qué cantidad.</li>
+<li>Indica a <strong>cuántas raciones equivale</strong> el kit, y de qué servicio (desayuno, merienda).</li>
+<li>El kit activo queda disponible para las entregas; uno que ya no se usa se desactiva.</li>
+<li><strong>Reglas:</strong></li>
+<li>La equivalencia en raciones la cargan las personas autorizadas del área y cada cambio queda en el historial.</li>
+<li>Un kit <strong>no se borra</strong>: se desactiva, porque las entregas anteriores lo referencian.</li>
+<li>Cambiar el contenido de un kit <strong>no modifica las entregas ya hechas</strong>: guardan lo que llevaban ese día.</li>
+<li>El nombre de un insumo no se repite.</li>
+<li>La equivalencia en raciones tiene que ser mayor que cero.</li>
+<li><strong>Queda para definir:</strong> si el Ministerio ya tiene un catálogo con contenido y equivalencias, o lo armamos juntos en la reunión de arranque.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e6-p2.html">catálogo de insumos y kits</a></em></p>
+<h4 id="63-entregas">6.3 Entregas</h4>
+<ul>
+<li><strong>Hoy:</strong> no existe para Merenderos. En Emergencia, la entrega ya tiene remito adjunto, estados y recepción con diferencias.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>Desde el legajo del merendero, el área elige <strong>Registrar entrega</strong>.</li>
+<li>Selecciona el kit del catálogo y la cantidad; el sistema calcula las raciones que equivale.</li>
+<li>Indica <strong>quién recibe</strong> (nombre y DNI de la persona del merendero) y adjunta el <strong>remito</strong>.</li>
+<li>Si el merendero tiene un documento vencido, el sistema <strong>no deja registrar la entrega</strong> y muestra cuál falta.</li>
+<li>Si una entrega se cargó por error, el área la <strong>anula con motivo</strong>: queda visible, tachada, y deja de contar.</li>
+<li><strong>Reglas:</strong></li>
+<li>El bloqueo por documentación aplica solo a entregas nuevas; las ya hechas no cambian.</li>
+<li>El remito es obligatorio y se ve solo con el permiso del programa.</li>
+<li>Una entrega anulada no se borra ni se edita: queda con el motivo, quién anuló y cuándo.</li>
+<li>Anular una entrega descuenta sus raciones de la cobertura.</li>
+<li>Se avisa cuando se registra una entrega muy superior a la capacidad declarada, sin bloquearla.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e6-p3.html">nueva entrega con bloqueo</a></em></p>
+<h4 id="64-prestacion-mensual">6.4 Prestación mensual</h4>
+<ul>
+<li><strong>Hoy:</strong> no existe para Merenderos.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>Cada mes, el merendero o el área abre la <strong>prestación mensual</strong>: una grilla con los <strong>servicios</strong> y los <strong>días de funcionamiento</strong> del legajo; los días que no funciona no se piden.</li>
+<li>Se cargan las raciones servidas por día y servicio, con una observación si hace falta.</li>
+<li>El sistema calcula los <strong>totales</strong> por día, por servicio y del mes; nadie los escribe.</li>
+<li>Cuando el mes está completo, <strong>otro rol</strong> —no quien cargó— lo <strong>cierra</strong>.</li>
+<li>Un mes cerrado se puede <strong>reabrir con motivo</strong>, para corregirlo.</li>
+<li><strong>Reglas:</strong></li>
+<li>Quien carga no cierra: el cierre lo hace una persona distinta, como en el resto del sistema.</li>
+<li>Las raciones son números enteros, no negativos.</li>
+<li>Un mes cerrado no se edita; reabrirlo exige motivo y queda en la trazabilidad con quién y cuándo.</li>
+<li>No se puede cargar un día futuro.</li>
+<li>Si cambia el legajo (servicios o días) a mitad de mes, la grilla respeta lo que valía cada día.</li>
+<li><strong>Queda para definir:</strong> si la prestación se carga en raciones o como una marca por servicio (sirvió / no sirvió).</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e6-p4.html">prestación mensual</a></em></p>
+<h4 id="65-cobertura-alimentaria">6.5 Cobertura alimentaria</h4>
+<ul>
+<li><strong>Hoy:</strong> no existe: no hay forma de comparar lo que un merendero sirve con lo que recibió.</li>
+<li><strong>Cómo funciona:</strong></li>
+<li>El sistema suma las <strong>raciones servidas</strong> del mes, tomadas de la prestación mensual.</li>
+<li>Suma las <strong>raciones entregadas</strong>, que salen de los kits entregados y sus equivalencias.</li>
+<li>Las compara contra la <strong>capacidad declarada</strong> del merendero.</li>
+<li>En el legajo muestra la cobertura del merendero; en el tablero, la de todos, ordenados de menor a mayor.</li>
+<li>Avisa cuando <strong>la demanda supera la entrega</strong>.</li>
+<li><strong>Reglas:</strong></li>
+<li>La cobertura se calcula sola; no admite carga manual.</li>
+<li>Un mes sin cerrar se muestra como «parcial».</li>
+<li>El aviso va al área de merenderos, y no bloquea nada.</li>
+<li>Las entregas anuladas no cuentan.</li>
+<li>Si faltan datos (sin prestación o sin entregas), el tablero lo dice en lugar de mostrar 0 %.</li>
+</ul>
+<p><em>Ver: <a href="../../mockups/dispositivos-v3/v3/e6-p5.html">cobertura alimentaria</a></em></p>
+<hr />
+<h2 id="3-esfuerzo-y-plazos">3. Esfuerzo y plazos</h2>
+<table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>Qué queda funcionando</th>
+<th style="text-align: right;">Horas</th>
+<th>Duración</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td>El circuito completo de la persona</td>
+<td style="text-align: right;">130</td>
+<td>2,5 semanas</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>Formularios, información sensible y turno</td>
+<td style="text-align: right;">108</td>
+<td>2 semanas</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>La red y la conducción</td>
+<td style="text-align: right;">97</td>
+<td>2 semanas</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>La institución y el edificio</td>
+<td style="text-align: right;">114</td>
+<td>2 semanas</td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td>Tableros por rol</td>
+<td style="text-align: right;">42</td>
+<td>1 semana</td>
+</tr>
+<tr>
+<td><strong>6</strong></td>
+<td>Merenderos</td>
+<td style="text-align: right;">66</td>
+<td>1,5 semanas</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>557</strong></td>
+<td><strong>11 semanas</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Cada etapa se puede usar por sí misma. El Ministerio puede aprobarlas por separado y detenerse al final de cualquiera. La etapa 2 aprovecha la 1 (formularios del traslado y de la asignación); el resto no depende de las demás.</p>
+<h3 id="como-se-compone">Cómo se compone</h3>
+<table>
+<thead>
+<tr>
+<th>Concepto</th>
+<th style="text-align: right;">Horas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Desarrollo backend y frontend</td>
+<td style="text-align: right;">421</td>
+</tr>
+<tr>
+<td>Pruebas funcionales y QA</td>
+<td style="text-align: right;">65</td>
+</tr>
+<tr>
+<td>Diseño UX/UI</td>
+<td style="text-align: right;">26</td>
+</tr>
+<tr>
+<td>Análisis funcional y definiciones con el Ministerio</td>
+<td style="text-align: right;">22</td>
+</tr>
+<tr>
+<td>Capacitación</td>
+<td style="text-align: right;">12</td>
+</tr>
+<tr>
+<td>Despliegue al ambiente de pruebas</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>557</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Las horas de desarrollo salen de la <a href="../estimacion-programa-dispositivos/#114-detalle-por-modulo">estimación de la Versión 2</a>, módulo por módulo, descontando lo ya construido. Análisis, pruebas, diseño, despliegue y capacitación mantienen la misma proporción que en la Versión 2. Las horas son de esfuerzo técnico neto: no incluyen reuniones de seguimiento ni gestión del proyecto.</p>
+<div class="admonition info">
+<p class="admonition-title">Por qué no son 827 − 700</p>
+<p>Las 700 horas del MVP no fueron un recorte de las 827: incluyeron piezas que la Versión 2 no tenía, como el funcionamiento sin conexión de la aplicación y la criticidad del relevamiento, y además adelantaron otras que sí estaban en la Versión 2. Por eso lo que queda se estimó de nuevo sobre el sistema real.</p>
+</div>
+<hr />
+<h2 id="4-lo-que-necesitamos-del-ministerio">4. Lo que necesitamos del Ministerio</h2>
+<p>Las definiciones que la Versión 2 dejó para la reunión de arranque siguen abiertas, y varias bloquean una etapa:</p>
+<table>
+<thead>
+<tr>
+<th>Definición</th>
+<th>Etapa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qué tipos de institución exigen autorización previa, quién la otorga y por cuánto tiempo vale</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Quién autoriza un ingreso sobre la capacidad, y hasta qué límite</td>
+<td>1</td>
+</tr>
+<tr>
+<td>La regla del préstamo de plaza: 12 o 24 horas, y si la plaza prestada cuenta como disponible</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Qué roles ven cada nivel de información sensible, y qué secciones de cada formulario corresponden a cada nivel</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Qué tipos de novedad son obligatorios en el pase de guardia y cuántos días se aceptan para regularizar</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Si las derivaciones a hospital o juzgado son un destino de egreso o una derivación con seguimiento</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Merenderos: si la prestación se carga en raciones o como marca por servicio, y si existe un catálogo de kits del Ministerio</td>
+<td>6</td>
+</tr>
+</tbody>
+</table>
+<p>Siguen pendientes, además, los formularios de CDI, ECA, Residencia Universitaria y Fortalecimiento Familiar. No bloquean ninguna etapa: con el configurador, se cargan cuando lleguen.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Mkdir-arg/Chaco" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.expand", "navigation.indexes", "navigation.tracking", "search.highlight", "search.suggest", "toc.follow", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
