@@ -9,8 +9,8 @@
 | **Estado** | **Construido** (octubre y noviembre de 2026). Lo integrado hasta mediados de noviembre está **en producción**; lo posterior está **publicado en el ambiente de pruebas del organismo**, a la espera de validación. El stock de insumos y el equipo por edificio en la aplicación siguen como frentes propios de la [Versión 003](../versiones/version-003.md) |
 | **Esfuerzo** | 700 h · aproximadamente 14 semanas |
 | **Entrega** | Construido durante octubre y noviembre de 2026 |
-| **Relación con la Versión 2** | Primer tramo de la [propuesta funcional completa](propuesta-dispositivos-v2.md), estimada en 827 h: las 700 h de este MVP son el primer recorte. Lo que queda de la Versión 2 se estimó de nuevo en la [propuesta de la Versión 3](propuesta-dispositivos-v3.md) (557 h), a aprobar por el Ministerio |
-| **Última actualización** | 2026-12-02 |
+| **Relación con la Versión 2** | Primer tramo de la [propuesta funcional completa](propuesta-dispositivos-v2.md), estimada en 827 h: las 700 h de este MVP fueron el primer tramo, con piezas que la Versión 2 no tenía ([por qué no son 827 − 700](propuesta-dispositivos-v3.md#3-esfuerzo-y-plazos)). Lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h), a aprobar por el Ministerio |
+| **Última actualización** | 2026-12-10 |
 
 !!! warning "Para qué sirve este documento"
     El alcance que definió el Ministerio está escrito en cuatro párrafos breves. Acá se abre en detalle **qué se entrega y qué no**, para que no haya sorpresas al momento de la entrega. Si algo de lo que figura acá no coincide con lo que el Ministerio tenía en mente, **es el momento de corregirlo**: una vez acordado, esto es lo que se construye.
@@ -84,7 +84,7 @@ Aparte de la Versión 2, el **stock de insumos por edificio** y el **equipo por 
 
 ## 3. Qué no se entrega
 
-Nada de esto se descarta: está definido y estimado en la [propuesta de la Versión 2](propuesta-dispositivos-v2.md) y se retoma después. Lo que el MVP terminó adelantando figura en la sección anterior, en «Lo que se sumó durante la construcción».
+Nada de esto se descarta: está definido en la [propuesta de la Versión 2](propuesta-dispositivos-v2.md) y lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h), se retoma cuando el Ministerio la apruebe. Lo que el MVP terminó adelantando figura en la sección anterior, en «Lo que se sumó durante la construcción».
 
 ### Del legajo de la institución
 
