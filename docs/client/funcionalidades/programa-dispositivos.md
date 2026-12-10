@@ -8,7 +8,7 @@
 | **Módulo** | Programas |
 | **Estado** | **Versión 1 desarrollada** (legajo institucional, admisiones, camas, registro diario y reportes, entregados en la [Versión 001](../versiones/version-001.md)) · **[MVP de la Versión 2](mvp-dispositivos-v2.md) construido** · lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h, a aprobar) |
 | **Programas** | Dispositivos y Merenderos (sobre la base de Programas, después de Becas) |
-| **Última actualización** | 2026-09-09 |
+| **Última actualización** | 2026-12-10 |
 
 !!! info "Novedad — Versión 2 del programa (09/09/2026)"
     Todo lo que sigue en esta página describe la **Versión 1**, la que está desarrollada. El
@@ -21,8 +21,8 @@
     depender de desarrollo.
 
     Su alcance y sus horas están en la
-    [estimación del programa](estimacion-programa-dispositivos.md), sección 11. Esta página se
-    reescribe cuando el Ministerio valide esa versión.
+    [estimación del programa](estimacion-programa-dispositivos.md), sección 11. El primer tramo se
+    construyó como [MVP](mvp-dispositivos-v2.md) y lo que queda está en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md).
 
 !!! success "Novedad — Conformidad del Ministerio (01/07/2026)"
     El Ministerio revisó la propuesta y **confirmó su conformidad para avanzar con el desarrollo**, con estas definiciones:
@@ -267,3 +267,5 @@ El módulo ofrece indicadores con semáforo para la gestión:
 ## Documentos relacionados
 
 - [Estimación de horas — Programa Dispositivos y Merenderos](estimacion-programa-dispositivos.md)
+- [MVP de la Versión 2](mvp-dispositivos-v2.md)
+- [Propuesta de la Versión 3 de Dispositivos](propuesta-dispositivos-v3.md)
