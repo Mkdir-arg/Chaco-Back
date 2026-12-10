@@ -165,11 +165,17 @@ def _constantes_del_repo(arboles):
 
     Se arma global y no por archivo a propósito: `CAP_SEGMENTO_EDITAR` se define
     en `programas/views/configuracion.py` y se importa desde varios módulos.
-    Dos pasadas, porque una constante se arma con otra (`CAPS_ENTRADA_ABM_ROLES`).
+    Se repasa el repo entero hasta que nada cambie, porque una constante se arma con otra
+    (`CAPS_ENTRADA_ABM_ROLES`), a veces de otro archivo (`CAPACIDADES_DE_STOCK` en
+    `services/stock_legajo.py` usa `CAP_STOCK_INGRESAR` de `services/dispositivos.py`).
+    Las pasadas por archivo dependían del orden de `rglob`, que en el ext4 del CI no es
+    alfabético: con `stock_legajo.py` antes que `dispositivos.py` el conjunto quedaba vacío (#1462).
     """
     constantes = {}
-    for _ruta, arbol in arboles:
-        for _ in range(2):
+    cambio = True
+    while cambio:
+        cambio = False
+        for _ruta, arbol in arboles:
             for nodo in arbol.body:
                 if not isinstance(nodo, ast.Assign):
                     continue
@@ -178,7 +184,10 @@ def _constantes_del_repo(arboles):
                     continue
                 for destino in nodo.targets:
                     if isinstance(destino, ast.Name):
-                        constantes.setdefault(destino.id, set()).update(codigos)
+                        actuales = constantes.setdefault(destino.id, set())
+                        if not codigos <= actuales:
+                            actuales.update(codigos)
+                            cambio = True
     return constantes
 
 
