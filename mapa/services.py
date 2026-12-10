@@ -14,19 +14,18 @@ Las coordenadas viajan como float; un registro sin las dos no se dibuja y se cue
 """
 
 from django.conf import settings
-from django.db.models import Exists, OuterRef
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.timesince import timesince
 
 from core import rbac
 from mapa.models import Punto
-from programas.models import CasoEmergencia, Dispositivo
+from programas.models import CasoEmergencia
 from programas.selectors.edificios import edificios_visibles
 from programas.services.dispositivos import TONOS_ESTADO, dispositivos_visibles
 from programas.services.emergencia import estado_visible_de_caso, prioridad_visible
 from programas.services.emergencia_programa import puede_operar_la_mesa
-from programas.services.ubicacion_reservada import q_sin_ubicacion_reservada
+from programas.services.ubicacion_reservada import exists_edificio_reservado, q_sin_ubicacion_reservada
 
 CAPA_DISPOSITIVOS = "dispositivo"
 CAPA_EDIFICIOS = "edificio"
@@ -185,11 +184,7 @@ def capas_del_mapa(user):
     edificios = edificios_visibles(user)
     if edificios.exists():
         # Un predio compartido con un refugio también se oculta entero (RN-009-13): marcarlo lo ubicaría.
-        con_reservado = Exists(
-            Dispositivo.edificios.through.objects.filter(edificio_id=OuterRef("pk")).exclude(
-                q_sin_ubicacion_reservada("dispositivo__")
-            )
-        )
+        con_reservado = exists_edificio_reservado("pk")
         publicables = edificios.filter(~con_reservado)
         ubicados = list(publicables.filter(**_CON_COORDENADAS).order_by("nombre", "pk"))
         sin_ubicacion = publicables.exclude(**_CON_COORDENADAS).count()
