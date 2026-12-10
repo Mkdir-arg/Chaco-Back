@@ -30,7 +30,7 @@
 
 ## :material-lightbulb-on-outline: Propuestas analizadas, a aprobar
 
-Tres funcionalidades nuevas, analizadas y estimadas, que el Ministerio tiene para aprobar. Cada análisis cuenta el problema de hoy, qué se propone, las pantallas, las horas y las decisiones que tiene que tomar el Ministerio.
+Cuatro propuestas, analizadas y estimadas, que el Ministerio tiene para aprobar. Cada análisis cuenta el problema de hoy, qué se propone, las pantallas, las horas y las decisiones que tiene que tomar el Ministerio.
 
 <div class="grid cards" markdown>
 
@@ -63,6 +63,16 @@ Tres funcionalidades nuevas, analizadas y estimadas, que el Ministerio tiene par
     :material-clock-outline: **102 h** a aprobar (86 h sistema web + 16 h app) · Transversal
 
     [:octicons-arrow-right-16: Ver análisis](../funcionalidades/propuesta-novedades-de-version.md) · [Ver pantallas](../mockups/analisis-011-013.html#novedades)
+
+-   :material-home-city-outline: **Programa Dispositivos — Versión 3**
+
+    ---
+
+    Lo que la Versión 2 definió y el MVP no construyó: el circuito completo de la persona, los formularios con información sensible, el pase de guardia, la mirada de red, lo que falta del edificio y el programa Merenderos.
+
+    :material-clock-outline: **557 h** a aprobar · seis etapas que se aprueban por separado · Dispositivos
+
+    [:octicons-arrow-right-16: Ver análisis](../funcionalidades/propuesta-dispositivos-v3.md) · [Ver pantallas](../mockups/dispositivos-v3/v3/index.html)
 
 </div>
 
