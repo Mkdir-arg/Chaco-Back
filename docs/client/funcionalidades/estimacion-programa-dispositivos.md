@@ -4,7 +4,7 @@
 **Fecha de la estimación base:** 2026-07-02 · **Fecha de la Versión 2:** 2026-09-09
 **Versión:** 2.0
 **Alcance estimado:** **Versión 1** — definición funcional del Programa Dispositivos y Programa Merenderos aprobada el 01/07/2026, ya desarrollada. **Versión 2** — las funcionalidades que identificó el relevamiento de campo realizado en el Albergue Madre Teresa de Calcuta, CIS N.º 3, Dirección de Abordaje Psicosocial (Programa Mírame/Vedia) y Parador Nocturno.
-**Estado:** Versión 1 aprobada y desarrollada · Versión 2: primer tramo construido como [MVP](mvp-dispositivos-v2.md) (700 h) · lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h, a aprobar). Las 827 h de este documento son la estimación original de la Versión 2 y se conservan como referencia.
+**Estado:** Versión 1 aprobada y desarrollada · Versión 2: primer tramo construido como [MVP](mvp-dispositivos-v2.md) (700 h) ([por qué no son 827 − 700](propuesta-dispositivos-v3.md#3-esfuerzo-y-plazos)) · lo que queda, reestimado en la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md) (557 h, a aprobar). Las 827 h de este documento son la estimación original de la Versión 2 y se conservan como referencia.
 
 > **Base de la estimación:** la definición funcional publicada en [Programa Dispositivos](programa-dispositivos.md), con la conformidad del Ministerio sobre el alcance base, y el documento funcional del Sistema de Gestión Operativa Integral. El relevamiento confirma la necesidad de un legajo digital único, trazabilidad por turnos, ocupación calculada y permisos diferenciados. Esta etapa continúa siendo **100% backoffice** y reutiliza el motor de roles, la validación RENAPER, los formularios configurables y las solapas del legajo ciudadano ya construidos.
 
@@ -456,7 +456,7 @@ aprobarlas por separado y detenerse al final de cualquiera de ellas.
 **Equipo:** 1 desarrollador backend y 1 desarrollador frontend a tiempo completo, con análisis
 funcional, diseño y QA en paralelo a tiempo parcial.
 **Supuesto:** 8 horas por día y por persona.
-**Inicio:** esta propuesta de etapas quedó como referencia: el primer tramo se construyó como [MVP](mvp-dispositivos-v2.md) y lo que queda se aprueba por las etapas de la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md).
+**Plan de etapas:** quedó como referencia. El primer tramo se construyó como [MVP](mvp-dispositivos-v2.md) y lo que queda se aprueba por las etapas de la [Versión 3 de Dispositivos](propuesta-dispositivos-v3.md).
 
 !!! note "Si hubiera que elegir una sola etapa (referencia de la estimación original)"
     La **etapa 1** es la que más cambia la operación: resuelve ocho de los catorce cambios solicitados,
