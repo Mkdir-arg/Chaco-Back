@@ -9,7 +9,7 @@
 | **Estado** | **Construido** (octubre y noviembre de 2026). Lo integrado hasta mediados de noviembre está **en producción**; lo posterior está **publicado en el ambiente de pruebas del organismo**, a la espera de validación. El stock de insumos y el equipo por edificio en la aplicación siguen como frentes propios de la [Versión 003](../versiones/version-003.md) |
 | **Esfuerzo** | 700 h · aproximadamente 14 semanas |
 | **Entrega** | Construido durante octubre y noviembre de 2026 |
-| **Relación con la Versión 2** | Primer tramo de la [propuesta funcional completa](propuesta-dispositivos-v2.md), estimada en 827 h: las 700 h de este MVP son el primer recorte y el resto de la Versión 2 sigue en validación del Ministerio |
+| **Relación con la Versión 2** | Primer tramo de la [propuesta funcional completa](propuesta-dispositivos-v2.md), estimada en 827 h: las 700 h de este MVP son el primer recorte. Lo que queda de la Versión 2 se estimó de nuevo en la [propuesta de la Versión 3](propuesta-dispositivos-v3.md) (557 h), a aprobar por el Ministerio |
 | **Última actualización** | 2026-12-02 |
 
 !!! warning "Para qué sirve este documento"
