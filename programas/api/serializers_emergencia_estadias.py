@@ -6,6 +6,8 @@ obligatorio, fechas, plaza libre— son de ``programas.services.estadias``, las 
 
 from rest_framework import serializers
 
+from programas.api.serializers_emergencia_ingreso import FormularioEnvioSerializer
+
 
 class MotivoEgresoSerializer(serializers.Serializer):
     id = serializers.IntegerField()
@@ -20,6 +22,8 @@ class EgresarEnvioSerializer(serializers.Serializer):
     pertenencias_devueltas = serializers.BooleanField(required=False, default=False)
     observaciones = serializers.CharField(required=False, allow_blank=True, default="")
     fecha_egreso = serializers.DateTimeField(required=False, allow_null=True, default=None)
+    #: Lo respondido del formulario de egreso del tipo (``{version, respuestas}``); sin él, un tipo que lo pide da 409.
+    formulario = FormularioEnvioSerializer(required=False, allow_null=True, default=None)
 
 
 class CambiarPlazaEnvioSerializer(serializers.Serializer):

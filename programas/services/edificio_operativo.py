@@ -442,7 +442,7 @@ def q_estadias_del_edificio(edificio):
     return Q(plaza__sector__edificio_id=edificio.pk)
 
 
-def estadias_del_edificio(user, dispositivo, edificio, estado, sector, pagina, origen=""):
+def estadias_del_edificio(user, dispositivo, edificio, estado, sector, pagina, origen="", buscar=""):
     """La solapa Estadías (Cambio 566): las personas alojadas **de esta institución en este edificio**.
 
     La estadía no guarda el edificio: se deriva de su plaza (``q_estadias_del_edificio``), el mismo criterio del
@@ -450,6 +450,7 @@ def estadias_del_edificio(user, dispositivo, edificio, estado, sector, pagina, o
     institución). Devuelve la página, las píldoras de filtro, si hay filtros activos y lo que el usuario puede hacer
     sobre **este** edificio (cambiar plaza, egresar, ver a la persona). ``mapa_de_ingreso`` es una función que arma, una
     sola vez y solo si hace falta, el mapa de plazas libres. Constante en consultas: sectores (1), COUNT y página (2).
+    ``buscar`` es el buscador de la app (la web no lo pasa); la guarda de ``ciudadano.ver`` es de quien llama.
     """
 
     sectores = list(
@@ -474,6 +475,7 @@ def estadias_del_edificio(user, dispositivo, edificio, estado, sector, pagina, o
             pagina=pagina,
             q_alcance=q_estadias_del_edificio(edificio),
             origen=origen,
+            buscar=buscar,
         ),
         "pildoras": pildoras_de_estadias(estado, sector, sectores, origen=origen),
         "hay_filtros": bool(estado or sector or origen),

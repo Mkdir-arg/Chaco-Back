@@ -126,6 +126,7 @@ from programas.services.dispositivos import (
 )
 from programas.services.movimientos import plaza_ocupada_despues_de, registrar_movimiento, ultimo_momento
 from programas.services.nombre_plaza import nombre_de_plaza, plaza_con_sector
+from programas.services.respuestas_dispositivo import guardar_respuestas_egreso
 
 CAP_ADMITIR = "dispositivo.admitir"
 CAP_EGRESAR = "dispositivo.egresar"
@@ -677,6 +678,42 @@ def egresar_persona(
     # `send` y no `send_robust`: si un receptor falla, el egreso se deshace. Ver `programas.senales`.
     estadia_egresada.send(sender=Estadia, estadia=estadia, usuario=usuario)
     return estadia
+
+
+def egresar_con_formulario(
+    *,
+    estadia,
+    usuario,
+    fecha_egreso=None,
+    motivo="",
+    motivo_egreso=None,
+    destino="",
+    pertenencias_devueltas=False,
+    formulario=None,
+):
+    """El egreso y, si el tipo lo pide, sus respuestas: **una** transacción (la app de campo la usa).
+
+    ``formulario`` es un ``FormularioDeIngreso`` (``programas.services.ingreso``: diseño, foto, respuestas ya
+    validadas y archivos) o ``None``. Si guardar las respuestas falla, la estadía sigue activa. Deja pasar lo que
+    deja pasar :func:`egresar_persona`; el borrado de un archivo ya escrito es de quien llama
+    (``archivos_atomicos``). La web hace lo mismo en ``EgresoEstadiaView._egresar``.
+    """
+
+    with transaction.atomic():
+        egresada = egresar_persona(
+            estadia=estadia,
+            usuario=usuario,
+            fecha_egreso=fecha_egreso,
+            motivo=motivo,
+            motivo_egreso=motivo_egreso,
+            destino=destino,
+            pertenencias_devueltas=pertenencias_devueltas,
+        )
+        if formulario is not None:
+            guardar_respuestas_egreso(
+                estadia, formulario.diseno, formulario.foto, formulario.respuestas, formulario.archivos, usuario
+            )
+    return egresada
 
 
 @transaction.atomic

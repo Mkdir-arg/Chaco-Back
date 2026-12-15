@@ -26,12 +26,18 @@ class RespuestasInvalidas(ValidationError):
         self.por_clave = dict(por_clave)
 
 
-def requiere_archivo(foto):
+def requiere_archivo(foto, *, firma_bloquea=True):
     """¿La foto tiene un campo de archivo o firma **obligatorio**? Ese formulario no se completa desde la app.
 
-    La usa solo el formulario de ingreso de la app, pero se queda acá (junto a ``RespuestasInvalidas``): es una
+    ``firma_bloquea=False`` (el egreso, Cambio 637) deja afuera las FIRMA: la app las manda como una imagen en la
+    respuesta, así que solo un ARCHIVO obligatorio la frena.
+
+    La usa solo el formulario de la app, pero se queda acá (junto a ``RespuestasInvalidas``): es una
     pregunta sobre la foto del formulario, no sobre el ingreso."""
-    return any(campo.get("obligatorio") and es_adjunto(campo) for campo in campos_de(foto))
+    return any(
+        campo.get("obligatorio") and (es_adjunto(campo) if firma_bloquea else campo.get("tipo") == TipoCampo.ARCHIVO)
+        for campo in campos_de(foto)
+    )
 
 
 def _es_fecha_iso(valor):
