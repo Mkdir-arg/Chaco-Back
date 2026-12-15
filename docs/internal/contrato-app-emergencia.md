@@ -49,7 +49,8 @@ Roles, pantallas del backoffice, flujo de punta a punta y casos de prueba del m�
 | `POST /api/emergencia/dispositivos/{id}/ingreso-directo/` | llegadas | «Ingresar igual» (multipart, idempotente, se encola) (§13.10) |
 | `POST /api/emergencia/dispositivos/{id}/avisar-mesa/` | llegadas | «Avisar a la mesa» (multipart, idempotente) (§13.10) |
 | `GET /api/emergencia/motivos-egreso/` | módulo | Motivos de egreso vigentes (§15) |
-| `POST /api/emergencia/estadias/{id}/egresar/` | `dispositivo.egresar` | Egreso de una persona (§15) |
+| `GET /api/emergencia/estadias/{id}/egreso/formulario/` | `dispositivo.egresar` | El formulario de egreso del tipo, o `null` (§15) |
+| `POST /api/emergencia/estadias/{id}/egresar/` | `dispositivo.egresar` | Egreso de una persona, con el formulario del tipo si lo pide (§15) |
 | `GET /api/emergencia/estadias/{id}/plazas-para-cambio/` | `dispositivo.admitir` | Plazas libres del dispositivo (§15) |
 | `POST /api/emergencia/estadias/{id}/cambiar-plaza/` | `dispositivo.admitir` | Cambio de plaza de una estadía (§15) |
 | `POST /api/emergencia/plazas/{id}/reservar/` | módulo | Reservar una cama (§16) |
@@ -146,7 +147,8 @@ El token no abre nada por sí solo: un usuario de Becas recibe 403 `SIN_MODULO` 
 | 400 | `VALIDACION` + `persona_registrada` | El DNI ya está registrado como otra persona (§6, «DNI ya registrado») | Preguntar «¿Es esa persona?» con las tres salidas; **no** reintentar solo desde la cola |
 | 409 | `UUID_EN_USO` | Ese `uuid_cliente` ya creó un caso de **otro** usuario, o ya es el de la recepción de **otra** entrega | No reintentar con ese identificador |
 | 409 | — (trae `estado_actual`) | La entrega ya fue recibida o la mesa la canceló (§12); el caso ya no está como la acción necesita: otra guardia actuó desde su teléfono o el backoffice, la mesa canceló, el cron venció (§13) | Mostrar `detail` y recargar con `estado_actual` (§13.1) |
-| 409 | `EGRESO_CON_FORMULARIO` | El tipo del dispositivo pide formulario de egreso (§15) | Mostrar `detail`: el egreso se registra desde el backoffice |
+| 409 | `EGRESO_CON_FORMULARIO` | El tipo pide formulario de egreso y no vino (app vieja), o tiene un archivo o firma obligatorios (§15) | Mostrar `detail`: el egreso se registra desde el backoffice |
+| 409 | `FORMULARIO_CAMBIO` | La versión del formulario (de ingreso, §18, o de egreso, §15) ya no es la vigente | Volver a pedir el formulario, conservar lo escrito y reenviar |
 | 404 | — | El dispositivo, la entrega, la derivación o el caso no existen, o no son del usuario | Recargar «mis dispositivos» |
 | 429 | — | Tope de consultas de identidad (§4, que también cuenta cada rechazo «DNI ya registrado» de §6) o de búsquedas por DNI (§13.2). Trae `Retry-After` | Identidad: seguir con carga manual del nombre. Búsqueda: esperar `Retry-After` y volver a buscar |
 
@@ -1182,7 +1184,7 @@ un edificio con `dispositivo.ver` en su alcance. Las demás claves no cambian.
 |---|---|
 | `GET /api/emergencia/edificios/` | Un ítem por par institución-edificio en alcance, por nombre de edificio, sin paginar |
 | `GET /api/emergencia/dispositivos/{d}/edificios/{e}/mapa/` | El mapa de camas del edificio con las acciones que el usuario puede ejercer |
-| `GET /api/emergencia/dispositivos/{d}/edificios/{e}/estadias/?estado=&sector=&page=` | Las estadías de la institución en ese edificio, paginadas de a 25 |
+| `GET /api/emergencia/dispositivos/{d}/edificios/{e}/estadias/?estado=&sector=&q=&page=` | Las estadías de la institución en ese edificio, paginadas de a 25; `q` busca por DNI o nombre (§14) |
 
 ```json
 // edificios/
@@ -1223,12 +1225,36 @@ un edificio con `dispositivo.ver` en su alcance. Las demás claves no cambian.
 `origen` es `emergencia` (con `emergencia.caso_numero`) o `dispositivo` (con `emergencia: null`). Solo
 aparecen las estadías con plaza en este edificio. Una página fuera de rango devuelve la última.
 
+**Buscador `?q=`** (Cambio 637, **aditivo**; la app vieja no lo manda y no cambia nada). Se combina con `estado` y
+`sector`, pagina igual y no agrega consultas por fila.
+
+- `q` se recorta; con **menos de 2 caracteres útiles** se ignora (como si no viniera).
+- Si `q`, sin puntos, espacios ni guiones, son **solo dígitos**, busca por DNI (contiene): `"30.111"` encuentra
+  a `30111222`.
+- Si no, **cada palabra** tiene que estar en el nombre **o** en el apellido (sin importar mayúsculas ni el orden,
+  AND entre palabras): `"ramirez lucas"` encuentra a «Ramirez, Lucas».
+- **Sin `ciudadano.ver`, `q` se ignora** y la lista viene sin filtrar: la fila no muestra a la persona, y buscar
+  por DNI permitiría enumerar quién está alojado.
+- Sin coincidencias, la página viene vacía (`count: 0`).
+
 ## 15. Egreso y cambio de plaza de una estadía (Cambio 597)
 
 Vale para **cualquier** dispositivo y edificio, con el alcance de la web: una estadía de un edificio que el usuario no ve (o que no existe) es **404**; verla pero no tener la capacidad de la acción es **403** `{"detail", "code": "SIN_PERMISO"}`. Egresar pide `dispositivo.egresar`; cambiar de plaza, `dispositivo.admitir`. Las reglas son las de `estadias.egresar_persona` / `cambiar_plaza`.
 
 - `GET motivos-egreso/` → `[{"id", "nombre"}]` (solo activos).
-- `POST estadias/{id}/egresar/` body `{"motivo_egreso_id", "destino", "pertenencias_devueltas": bool, "observaciones": "", "fecha_egreso": iso|null}` → 200 `{"ok": true, "mapa": {…}}`. Motivo ausente o inactivo, destino vacío, fecha futura o estadía ya cerrada: 400 `VALIDACION` con el campo (`motivo`, `destino`, `fecha_egreso`, `estado`). Si el tipo del dispositivo pide un formulario de egreso: 409 `{"detail": "Este egreso se registra desde el backoffice.", "code": "EGRESO_CON_FORMULARIO"}`. El 403 `SIN_PERMISO` va antes que el 409.
+- `GET estadias/{id}/egreso/formulario/` (Cambio 637): el formulario de **Egreso** vigente del tipo del dispositivo, con el mismo formato que el del ingreso (§18.2): `{"formulario": null}` si el tipo no pide ninguno, si no `{"formulario": {"definicion": {…foto vigente…}, "version": 3, "requiere_archivo": false}}`. `requiere_archivo` es `true` solo si tiene un campo **ARCHIVO** obligatorio y visible (el egreso se registra en el backoffice); un campo **FIRMA** no bloquea, se manda en la respuesta (abajo). Lo ve quien puede egresar a esa persona: estadía ajena o inexistente 404, sin `dispositivo.egresar` 403 `SIN_PERMISO`.
+- `POST estadias/{id}/egresar/` body `{"motivo_egreso_id", "destino", "pertenencias_devueltas": bool, "observaciones": "", "fecha_egreso": iso|null, "formulario": {"version": 3, "respuestas": {"c9": "…"}}}` (`formulario` es opcional, **aditivo**) → 200 `{"ok": true, "mapa": {…}}`. Motivo ausente o inactivo, destino vacío, fecha futura o estadía ya cerrada: 400 `VALIDACION` con el campo (`motivo`, `destino`, `fecha_egreso`, `estado`). Orden de las respuestas:
+  1. Estadía ajena 404; sin la capacidad 403 `SIN_PERMISO`.
+  2. El tipo pide formulario de egreso y el cuerpo **no** trae `formulario`: 409 `{"detail": "Este egreso se registra desde el backoffice.", "code": "EGRESO_CON_FORMULARIO"}` (la app vieja sigue mostrando su aviso).
+  3. Cuerpo inválido: 400 `VALIDACION`.
+  4. `formulario.version` distinta de la vigente, o se mandó `formulario` y el tipo ya no pide ninguno: 409 `{"detail": "El formulario de egreso cambió. Volvé a cargarlo.", "code": "FORMULARIO_CAMBIO"}`. La app vuelve a pedir `egreso/formulario/`, conserva lo escrito y reenvía.
+  5. Falta un campo **ARCHIVO** obligatorio visible: 409 `EGRESO_CON_FORMULARIO` (mismo `detail` del punto 2). Los ARCHIVO **opcionales** se descartan (la app no los sube). Las FIRMA no entran acá: ver «Campo FIRMA».
+  6. Respuestas inválidas: 400 `{"code": "VALIDACION", "detail": "<primer error>", "respuestas": [...], "claves": {"c9": "texto"}}`, idéntico al ingreso (§18.3).
+  7. Todo bien: el egreso y las respuestas se guardan en **una** transacción (si guardar las respuestas falla, la estadía sigue activa) → 200.
+
+  Ninguna rama de error escribe nada.
+
+  **Campo FIRMA** (aditivo; el ingreso, §18, no cambia). El valor de un campo FIRMA en `formulario.respuestas` es `{"firma": "data:image/png;base64,<…>", "firmante": {"nombre": "Ana Gómez", "dni": "30.111.222"}}`. El servidor decodifica el PNG y lo valida con las mismas reglas que la web (PNG real, hasta 1 MB, contenido) y valida al firmante (nombre y DNI de 7 u 8 números; el DNI puede traer puntos). Lo guardado queda igual que en la web: `{"nombre", "dni", "firmado": <fecha del servidor>, "archivo": "firma-<clave>.png"}` más el adjunto de la imagen; el nombre del archivo lo genera el sistema. Una firma inválida (formato, tamaño o imagen) o un firmante inválido es 400 `VALIDACION` con `claves[<clave>]` = el texto del error; una FIRMA obligatoria visible sin firma también es 400 con `claves` (no 409). Si algo falla después de escribir la imagen, el egreso no queda y el archivo se borra. El cuerpo JSON con la firma (≤ ~1,4 MB en base64) entra holgado en `DATA_UPLOAD_MAX_MEMORY_SIZE` (5 MB). Una firma mandada en un campo que no es FIRMA se ignora.
 - `GET estadias/{id}/plazas-para-cambio/` → `{"sectores": [{"id", "nombre", "plazas": [{"id", "codigo", "tipo"}]}]}`: las libres del mismo dispositivo (sin la plaza actual ni sectores sin libres).
 - `POST estadias/{id}/cambiar-plaza/` body `{"plaza_id", "motivo"}` → 200 `{"ok": true, "mapa": {…}}`. Plaza ocupada, de otro dispositivo o de un tipo que el dispositivo no admite, o motivo vacío: 400. Si la estadía no tenía plaza, se le asigna (motivo opcional), como la web.
 

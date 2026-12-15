@@ -265,6 +265,7 @@ URLS_DE_LLEGADAS_DEL_BARRIDO = [
 URLS_DE_ESTADIAS_DEL_BARRIDO = [
     "/api/emergencia/estadias/1/cambiar-plaza/",
     "/api/emergencia/estadias/1/egresar/",
+    "/api/emergencia/estadias/1/egreso/formulario/",  # Cambio 637
     "/api/emergencia/estadias/1/plazas-para-cambio/",
     "/api/emergencia/motivos-egreso/",
 ]

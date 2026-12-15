@@ -483,6 +483,76 @@ class EstadiasDelEdificioTests(BasePlazasApp):
     def test_edificio_de_otra_institucion_es_404(self):
         self.assertEqual(self._estadias(self.jefa, edificio=self.edificio_ajeno).status_code, 404)
 
+    def _ids(self, respuesta):
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        return sorted(f["id"] for f in respuesta.json()["results"])
+
+    def test_busca_por_dni_con_puntos_y_por_parte_del_dni(self):
+        lucas = self._alojar(self._plaza(self.sector_a1, 0), self._persona("Ramirez", "Lucas"))
+        self._alojar(self._plaza(self.sector_a1, 1), self._persona("Benítez", "Rosa"))
+        dni = lucas.ciudadano.dni
+        con_puntos = f"{dni[:2]}.{dni[2:5]}.{dni[5:]}"
+
+        self.assertEqual(self._ids(self._estadias(self.jefa, q=con_puntos)), [lucas.pk])
+        self.assertEqual(self._ids(self._estadias(self.jefa, q=dni[-4:])), [lucas.pk])
+
+    def test_busca_por_apellido_y_nombre_en_cualquier_orden_sin_importar_mayusculas(self):
+        lucas = self._alojar(self._plaza(self.sector_a1, 0), self._persona("Ramirez", "Lucas"))
+        self._alojar(self._plaza(self.sector_a1, 1), self._persona("Ramirez", "Marta"))
+        self._alojar(self._plaza(self.sector_a1, 2), self._persona("Benítez", "Rosa"))
+
+        self.assertEqual(self._ids(self._estadias(self.jefa, q="ramirez lucas")), [lucas.pk])
+        self.assertEqual(self._ids(self._estadias(self.jefa, q="LUCAS ramirez")), [lucas.pk])
+        self.assertEqual(len(self._ids(self._estadias(self.jefa, q="  ramirez  "))), 2)
+
+    def test_la_busqueda_se_combina_con_estado_y_sector(self):
+        a1 = self._alojar(self._plaza(self.sector_a1, 0), self._persona("Ramirez", "Lucas"))
+        self._alojar(self._plaza(self.sector_a2, 0), self._persona("Ramirez", "Marta"))
+        egresada = self._egresada(self._plaza(self.sector_a1, 1), self._persona("Ramirez", "Jorge"))
+
+        self.assertEqual(self._ids(self._estadias(self.jefa, q="ramirez", sector=self.sector_a1.pk)), [a1.pk])
+        self.assertEqual(self._ids(self._estadias(self.jefa, q="ramirez", estado="egresada")), [egresada.pk])
+        self.assertEqual(self._estadias(self.jefa, q="ramirez").json()["count"], 2)
+
+    def test_una_busqueda_de_un_caracter_se_ignora(self):
+        self._alojar(self._plaza(self.sector_a1, 0), self._persona("Ramirez", "Lucas"))
+        self._alojar(self._plaza(self.sector_a1, 1), self._persona("Benítez", "Rosa"))
+        self.assertEqual(self._estadias(self.jefa, q="z").json()["count"], 2)
+        self.assertEqual(self._estadias(self.jefa, q=" a ").json()["count"], 2)
+        self.assertEqual(self._estadias(self.jefa, q="  ").json()["count"], 2)
+
+    def test_sin_coincidencias_la_pagina_viene_vacia(self):
+        self._alojar(self._plaza(self.sector_a1, 0))
+        cuerpo = self._estadias(self.jefa, q="zzzz").json()
+        self.assertEqual((cuerpo["count"], cuerpo["results"]), (0, []))
+
+    def test_sin_ciudadano_ver_se_ignora_q(self):
+        """Mutación: sin la guarda de ``ciudadano.ver`` en ``estadias_de_la_app`` este test da 1 en vez de 2 (se
+        enumera por DNI quién está alojado aunque la fila no muestre a la persona)."""
+        lucas = self._alojar(self._plaza(self.sector_a1, 0), self._persona("Ramirez", "Lucas"))
+        self._alojar(self._plaza(self.sector_a1, 1), self._persona("Benítez", "Rosa"))
+        lector = self._guardia("lector_q", [VER, ADMITIR], [self.sede])
+
+        for q in (lucas.ciudadano.dni, "ramirez", "zzzz"):
+            cuerpo = self._estadias(lector, q=q).json()
+            self.assertEqual(cuerpo["count"], 2, q)
+            self.assertTrue(all(f["persona"] is None for f in cuerpo["results"]))
+
+    @tag("performance")
+    def test_las_consultas_no_crecen_con_las_estadias_buscando(self):
+        def consultas():
+            with CaptureQueriesContext(connection) as capturadas:
+                self.assertEqual(self._estadias(self.jefa, q="ramirez").status_code, 200)
+            return len(capturadas)
+
+        self._alojar(self._plaza(self.sector_a1, 0), self._persona("Ramirez", "Lucas"))
+        consultas()
+        base = consultas()
+        for indice in range(1, 4):
+            self._alojar(self._plaza(self.sector_a1, indice), self._persona("Ramirez", f"Hijo{indice}"))
+
+        self.assertEqual(consultas(), base)
+
     @tag("performance")
     def test_las_consultas_no_crecen_con_las_estadias(self):
         def consultas():
