@@ -20,6 +20,7 @@ from programas.api.views_emergencia import (
 from programas.api.views_emergencia_estadias import (
     CambiarPlazaEstadiaView,
     EgresarEstadiaView,
+    EgresoFormularioView,
     MotivosEgresoView,
     PlazasParaCambioView,
 )
@@ -131,6 +132,7 @@ urlpatterns = [
     # Egreso por persona y cambio de plaza (Cambio 597): cualquier dispositivo, con el alcance de la web.
     path("motivos-egreso/", MotivosEgresoView.as_view(), name="motivos-egreso"),
     path("estadias/<int:pk>/egresar/", EgresarEstadiaView.as_view(), name="estadia-egresar"),
+    path("estadias/<int:pk>/egreso/formulario/", EgresoFormularioView.as_view(), name="estadia-egreso-formulario"),
     path("estadias/<int:pk>/plazas-para-cambio/", PlazasParaCambioView.as_view(), name="estadia-plazas-para-cambio"),
     path("estadias/<int:pk>/cambiar-plaza/", CambiarPlazaEstadiaView.as_view(), name="estadia-cambiar-plaza"),
     # Acciones de cama (Cambio 598): reservar, prestar, liberar, sacar de servicio y volver a servicio.

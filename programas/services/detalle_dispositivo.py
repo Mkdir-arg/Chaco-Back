@@ -35,6 +35,7 @@ from core.rbac import puede
 from core.services.vencimientos import avisos
 from programas.models import Dispositivo, Edificio, Estadia, FotoInspeccion, InspeccionEdificio, Sector
 from programas.selectors.auditoria_dispositivo import auditoria_del_dispositivo
+from programas.selectors.buscar_estadias import q_buscar_estadias
 from programas.selectors.capacidad_dispositivo import instituciones_del_predio, sectores_por_edificio
 from programas.selectors.estadia_origen_emergencia import q_estadias_de_emergencia
 from programas.selectors.vencimiento_inspecciones import tiene_relevamiento_vencido
@@ -232,7 +233,9 @@ def pildoras_de_estadias(estado, sector, sectores, origen=None):
     return pildoras
 
 
-def estadias_del_dispositivo(dispositivo, *, estado=FILTRO_ALOJADAS, sector=None, pagina=1, q_alcance=None, origen=""):
+def estadias_del_dispositivo(
+    dispositivo, *, estado=FILTRO_ALOJADAS, sector=None, pagina=1, q_alcance=None, origen="", buscar=""
+):
     """La página de estadías del dispositivo, lista para dibujar.
 
     Trae a la persona y a la plaza con su sector en la misma consulta y solo las columnas
@@ -268,6 +271,9 @@ def estadias_del_dispositivo(dispositivo, *, estado=FILTRO_ALOJADAS, sector=None
         consulta = consulta.filter(plaza__sector_id=sector)
     if origen == FILTRO_ORIGEN_EMERGENCIA:
         consulta = consulta.filter(q_estadias_de_emergencia())
+    busqueda = q_buscar_estadias(buscar)
+    if busqueda is not None:
+        consulta = consulta.filter(busqueda)
     pagina_de_estadias = Paginator(consulta, POR_PAGINA_ESTADIAS).get_page(pagina)
     # Recorrer el `Page` lo materializa en una lista, así que los atributos llegan al template.
     for estadia in pagina_de_estadias:

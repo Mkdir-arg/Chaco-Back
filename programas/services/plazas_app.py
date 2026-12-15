@@ -352,12 +352,16 @@ def mapa_del_edificio(user, dispositivo, edificio):
 # ---------------------------------------------------------------------------------------
 
 
-def estadias_de_la_app(user, dispositivo, edificio, estado, sector, pagina):
+def estadias_de_la_app(user, dispositivo, edificio, estado, sector, pagina, buscar=""):
     """La página de estadías del edificio (``?estado=activa|egresada&sector=<id>``) y sus filas para la app.
 
     Reusa :func:`~programas.services.edificio_operativo.estadias_del_edificio`, la misma de la solapa de la web:
     ``estado`` desconocido es «activa» y un sector ajeno se ignora. Devuelve ``(página, filas)``; las filas ya
     traen la marca de Emergencia (una consulta fija) y las acciones que el usuario puede ejercer sobre cada una.
+
+    ``buscar`` (``?q=``, Cambio 637) filtra por DNI o por nombre y apellido, y **solo** con ``ciudadano.ver``: sin
+    esa capacidad la fila no muestra a la persona y buscar por DNI permitiría enumerar quién está alojado, así que
+    el texto se ignora.
     """
 
     datos = estadias_del_edificio(
@@ -367,6 +371,7 @@ def estadias_de_la_app(user, dispositivo, edificio, estado, sector, pagina):
         FILTRO_EGRESADAS if estado == ESTADO_ESTADIA_EGRESADA else FILTRO_ALOJADAS,
         sector,
         pagina,
+        buscar=buscar if puede(user, CAP_VER_CIUDADANO) else "",
     )
     pagina_de_estadias = datos["estadias"]
     ver_personas = datos["puede_ver_ciudadano"]

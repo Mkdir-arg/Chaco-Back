@@ -84,6 +84,15 @@ class EstadiasDelEdificioView(_VistaDeUnEdificio):
         parameters=[
             OpenApiParameter("estado", str, description="`activa` (por defecto) o `egresada`."),
             OpenApiParameter("sector", int, description="Solo las de ese sector; uno ajeno se ignora."),
+            OpenApiParameter(
+                "q",
+                str,
+                description=(
+                    "Buscador (mínimo 2 caracteres, si no se ignora): solo dígitos = DNI (contiene, sin puntos); "
+                    "si no, cada palabra en el nombre o el apellido. Solo con `ciudadano.ver`: sin esa capacidad "
+                    "se ignora."
+                ),
+            ),
             OpenApiParameter("page", int, description="Página (25 por página)."),
         ],
         responses={
@@ -108,6 +117,7 @@ class EstadiasDelEdificioView(_VistaDeUnEdificio):
             consulta.get("estado", ""),
             consulta.get("sector", ""),
             consulta.get("page"),
+            consulta.get("q", ""),
         )
         url = request.build_absolute_uri()
         return Response(
