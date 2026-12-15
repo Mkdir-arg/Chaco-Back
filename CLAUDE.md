@@ -348,7 +348,7 @@ en la skill [`gates-ci`](.claude/skills/gates-ci/SKILL.md).
 
 ## Gotchas
 
-- **Django local ≠ Django del CI.** `requirements.txt` y el CI usan Django 5.2.17
+- **Django local ≠ Django del CI.** `requirements.txt` y el CI usan Django 5.2.20
   sobre Python 3.12; el `.venv/` de esta máquina puede estar en Django 4.2 y Python
   3.14. De ahí salen diferencias de errores de test y de presupuestos de queries.
   Receta para alinearlo: [`docs/internal/venv-setup.md`](docs/internal/venv-setup.md).

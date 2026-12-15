@@ -23,7 +23,7 @@
 # `requirements-ci.txt`, pineadas (RED-85).
 
 # Django Core
-Django==5.2.17
+Django==5.2.20
 djangorestframework==3.18.3
 # Hash de contraseñas del login (PASSWORD_HASHERS): Argon2id cuesta ~90 ms por
 # verificación contra ~1 s del PBKDF2 por defecto de Django 5.2.
