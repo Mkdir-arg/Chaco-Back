@@ -683,6 +683,12 @@ AUTH_FALLIDOS_MAX_POR_IP = int(os.getenv("AUTH_FALLIDOS_MAX_POR_IP", "300"))
 # Versión mínima de la app de campo (semver). El login la informa en `app.version_minima`
 # y la app que la entiende se bloquea por debajo de ella. Vacía = sin chequeo.
 APP_CAMPO_VERSION_MINIMA = os.getenv("APP_CAMPO_VERSION_MINIMA", "").strip() or None
+
+# Grupo repetible del constructor (#1491, RN-L12). Apagado, nadie puede marcar un grupo
+# como repetible; los diseños que ya lo tengan se siguen sirviendo y leyendo igual. Se
+# prende recién cuando la app que entiende los loops ya salió y APP_CAMPO_VERSION_MINIMA
+# la exige: una app vieja que baje un loop lo vería como un grupo común.
+CONSTRUCTOR_GRUPOS_REPETIBLES = os.getenv("CONSTRUCTOR_GRUPOS_REPETIBLES", "False") == "True"
 AUTH_FALLIDOS_VENTANA_SEGUNDOS = int(os.getenv("AUTH_FALLIDOS_VENTANA_SEGUNDOS", "600"))
 
 # Techos de carga. **Ojo con lo que cada uno limita de verdad** (SIIS-16: el

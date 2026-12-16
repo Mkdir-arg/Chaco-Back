@@ -53,6 +53,10 @@ def validar_condicion_json(valor):
             continue
         if not isinstance(regla.get("fuente"), str) or not regla.get("fuente"):
             errores.append(f"Regla {numero}: la fuente tiene que ser la clave de otro ítem.")
+        if "filas" in regla and regla.get("filas") not in condiciones.CUANTIFICADORES:
+            # Grupo repetible (#1493): un cuantificador desconocido haría que la regla mire
+            # una fila suelta que no existe y el ítem quede oculto para siempre.
+            errores.append(f"Regla {numero}: «filas» tiene que ser alguna, ninguna o todas.")
         op = regla.get("op")
         if not isinstance(op, str) or op not in operadores:
             # Es el hallazgo de RED-40: un operador que el motor no conoce no

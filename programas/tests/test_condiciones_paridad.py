@@ -81,9 +81,12 @@ class ServidorTests(SimpleTestCase):
         hoy = date.fromisoformat(tabla["hoy"])
         for id_, caso, variante in _variantes(tabla):
             with self.subTest(variante=id_, nota=variante.get("nota", "")):
-                visibles, ocultos, _ = aplicar(caso["items"], variante["respuestas"], hoy)
+                visibles, ocultos, efectivas = aplicar(caso["items"], variante["respuestas"], hoy)
                 self.assertEqual(visibles | ocultos, {item["clave"] for item in caso["items"]})
                 self.assertEqual(ocultos, set(variante["ocultos"]))
+                if "efectivas" in variante:
+                    # Grupo repetible (#1493): lo que se guarda de cada fila también es contrato.
+                    self.assertEqual(efectivas, variante["efectivas"])
 
 
 @requiere_node
@@ -109,13 +112,15 @@ class NavegadorTests(SimpleTestCase):
         hoy = date.fromisoformat(tabla["hoy"])
         for id_, caso, variante in _variantes(tabla):
             with self.subTest(variante=id_, nota=variante.get("nota", ""), respuestas=variante["respuestas"]):
-                visibles, ocultos, _ = aplicar(caso["items"], variante["respuestas"], hoy)
+                visibles, ocultos, efectivas = aplicar(caso["items"], variante["respuestas"], hoy)
                 js = self.navegador[id_]
                 self.assertEqual(
                     {"visibles": set(js["visibles"]), "ocultos": set(js["ocultos"])},
                     {"visibles": visibles, "ocultos": ocultos},
                     "el navegador (primero) decide distinto que el servidor (segundo)",
                 )
+                if "efectivas" in variante:
+                    self.assertEqual(js["efectivas"], efectivas, "el navegador guarda otras filas que el servidor")
 
     def test_corre_todas_las_variantes(self):
         self.assertEqual(set(self.navegador), {id_ for id_, _, _ in _variantes(_tabla())})

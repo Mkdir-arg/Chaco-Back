@@ -47,7 +47,9 @@ from django.utils import timezone
 
 from legajos.models import Ciudadano
 from programas.models import AdjuntoFormulario, OrigenRequisito, Relevamiento, TipoCampo
+from programas.services.filas import celdas, problemas_de_forma
 from programas.services.firma import errores_del_firmante, normalizar_firmante
+from programas.services.foto_campos import claves_de_respuesta, repetibles_de
 from programas.services.respuestas import aplicar, campos_de, fecha_de_referencia
 
 #: Lo que el legajo acepta como sexo: F, M y X (no binario).
@@ -221,13 +223,23 @@ def revisar_carga(formulario, relevamiento=None, identidad=None):
 
     observaciones.extend(_observacion_de_version(formulario, definicion))
 
-    _visibles, ocultos, _efectivas = aplicar(definicion, respuestas, hoy=fecha_de_referencia(formulario))
+    hoy = fecha_de_referencia(formulario)
+    _visibles, ocultos, decididas = aplicar(definicion, respuestas, hoy=hoy)
     # Se quitan **solo** las ocultas y no se reemplaza el diccionario por
     # ``efectivas``: una clave que la foto no tenga (un diseño que cambió
     # debajo) no se pierde por el camino.
     efectivas = {clave: valor for clave, valor in respuestas.items() if clave not in ocultos}
+    # Grupo repetible (#1493): de un loop visible se guardan sus filas **efectivas** —sin
+    # lo oculto en cada fila (RN-L6)—; la forma rara se observa y no se rechaza (RN-L5).
+    observaciones.extend(problema for _, problema in problemas_de_forma(definicion, efectivas))
+    for grupo, _ in repetibles_de(definicion):
+        clave_loop = grupo["clave"]
+        if clave_loop in efectivas:
+            efectivas[clave_loop] = decididas.get(clave_loop, [])
+            observaciones.extend(_descartes_en_filas(grupo, respuestas.get(clave_loop), efectivas[clave_loop]))
 
     conocidas = {item.get("clave") for grupo in definicion.get("items", []) for item in grupo.get("items", [])}
+    conocidas |= claves_de_respuesta(definicion)
     for clave in sorted(set(respuestas) - conocidas):
         observaciones.append(f"La respuesta «{clave}» no pertenece a la definición del canal app.")
 
@@ -252,6 +264,7 @@ def revisar_carga(formulario, relevamiento=None, identidad=None):
                 efectivas[clave] = normalizar_firmante(valor)
             elif isinstance(valor, dict):
                 efectivas[clave] = {k: valor[k] for k in ("nombre", "dni") if k in valor}
+    observaciones.extend(_observaciones_de_filas(definicion, efectivas, hoy))
     observaciones.extend(_observaciones_de_catalogo(definicion, efectivas))
 
     sexo = str((identidad or {}).get("sexo") or (identidad or {}).get("genero") or "").strip().upper()
@@ -605,6 +618,39 @@ def guardar_adjunto(formulario, *, archivo, pregunta_global=None, requisito_nati
         ):
             observar_adjunto(formulario, pregunta_global or requisito_nativo)
         return adjunto
+
+
+def _descartes_en_filas(grupo, crudas, efectivas):
+    """«Se descartó …» por cada respuesta de una fila que el motor escondió en esa fila."""
+    from programas.services.condiciones import filas_de
+
+    etiquetas = {campo.get("clave"): campo.get("texto") or campo.get("clave") for campo in grupo.get("items") or []}
+    nombre = (grupo.get("repetible") or {}).get("etiqueta_fila") or "Fila"
+    observaciones = []
+    for numero, (cruda, efectiva) in enumerate(zip(filas_de(crudas), efectivas, strict=False), start=1):
+        for clave in sorted(set(cruda) - set(efectiva) - {"_fila"}):
+            if not _vacio(cruda[clave]):
+                observaciones.append(
+                    f"Se descartó la respuesta a «{etiquetas.get(clave, clave)}» en {nombre} {numero}: "
+                    "no correspondía pedirla."
+                )
+    return observaciones
+
+
+def _observaciones_de_filas(definicion, efectivas, hoy):
+    """Las mismas observaciones que un campo suelto, celda por celda de cada loop: el
+    obligatorio que faltó en una fila donde estaba a la vista y el valor que no cierra."""
+    observaciones = []
+    for celda in celdas(definicion, efectivas, hoy):
+        if not celda.visible:
+            continue
+        campo = {**celda.campo, "texto": celda.texto}
+        if _vacio(celda.valor):
+            if campo.get("obligatorio") and _se_responde_en_el_alta(campo):
+                observaciones.append(f"Falta la respuesta obligatoria «{celda.texto}».")
+            continue
+        observaciones.extend(_problemas_de_valor(campo, celda.valor))
+    return observaciones
 
 
 def _requiere_gps(relevamiento):

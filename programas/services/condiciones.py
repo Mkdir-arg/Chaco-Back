@@ -16,6 +16,19 @@ La fuente es siempre otro ítem **anterior** del mismo formulario (RN-6); una
 fuente vacía no cumple ningún operador salvo ``vacio`` / ``no_adjuntado``; un
 ítem que quedó oculto por su propia condición cuenta como vacío para lo que
 depende de él. Sin anidamiento.
+
+**Grupo repetible** (#1493, épica #1491). Un grupo con ``repetible`` es un loop: su
+respuesta es una lista de filas (``[{"_fila": uuid, <clave>: valor, …}]``) y sus hijos
+se evalúan **fila por fila** (RN-L6): la fuente de una condición de adentro es un campo
+anterior de la misma fila o un ítem anterior de afuera; una fila nunca mira a otra.
+Desde afuera (RN-L7) un ítem posterior mira el loop de dos formas:
+
+* una regla sobre un campo del loop con el cuantificador ``"filas": "alguna" |
+  "ninguna" | "todas"`` —con 0 filas: falso, verdadero, falso—;
+* una regla cuya fuente es el loop mismo, con un operador numérico sobre la
+  **cantidad de filas** (``{"fuente": "g-familia", "op": "ge", "valor": 3}``).
+
+Siempre cuentan las filas efectivas: las de un loop visible, sin lo oculto por fila.
 """
 
 from __future__ import annotations
@@ -90,6 +103,46 @@ ETIQUETAS_OPERADOR = {
 SIN_VALOR = {"vacio", "completo", "adjuntado", "no_adjuntado"}
 # Los que esperan una lista de valores.
 CON_LISTA = {"es_alguno", "incluye_alguno", "edad_entre"}
+
+# Grupo repetible (RN-L7): cómo una regla de afuera mira un campo que está en un loop.
+CUANTIFICADORES = ("alguna", "ninguna", "todas")
+ETIQUETAS_CUANTIFICADOR = {
+    "alguna": "en alguna fila",
+    "ninguna": "en ninguna fila",
+    "todas": "en todas las filas",
+}
+# Los operadores que valen con el loop como fuente: comparan la cantidad de filas.
+OPERADORES_CANTIDAD_FILAS = {"eq", "ne", "lt", "gt", "le", "ge"}
+
+
+class Loops:
+    """Dónde están los loops de un diseño: qué grupos son repetibles y de qué loop es
+    cada campo. Lo arma :func:`loops_de` desde la lista plana; sin loops es vacío y
+    el motor se comporta exactamente como antes."""
+
+    __slots__ = ("grupos", "grupo_de")
+
+    def __init__(self, grupos: set[str] | None = None, grupo_de: dict[str, str] | None = None):
+        self.grupos = grupos or set()
+        self.grupo_de = grupo_de or {}
+
+    def __bool__(self) -> bool:
+        return bool(self.grupos)
+
+
+def loops_de(items: Iterable[Item]) -> Loops:
+    """Los loops de una lista plana (``clave, tipo, padre, repetible``)."""
+    grupos = {item["clave"] for item in items if item.get("tipo") == "grupo" and item.get("repetible")}
+    grupo_de = {item["clave"]: item["padre"] for item in items if item.get("padre") in grupos}
+    return Loops(grupos, grupo_de)
+
+
+def filas_de(valor: Respuesta) -> list[dict[str, Respuesta]]:
+    """Las filas de la respuesta de un loop: solo los objetos, en orden. Cualquier otra
+    cosa (un valor suelto, ``None``) es «sin filas»."""
+    if not isinstance(valor, list):
+        return []
+    return [fila for fila in valor if isinstance(fila, dict)]
 
 
 # ── Utilidades de valor ──────────────────────────────────────────────────────
@@ -184,7 +237,35 @@ def evaluar_regla(regla: Mapping[str, Any], valor: Respuesta, hoy: date | None =
     return False
 
 
-def evaluar(condicion: Mapping[str, Any] | None, respuestas: Mapping[str, Respuesta], hoy: date | None = None) -> bool:
+def _evaluar_regla_en(
+    regla: Mapping[str, Any], respuestas: Mapping[str, Respuesta], hoy: date | None, loops: Loops | None
+) -> bool:
+    """Una regla contra las respuestas, resolviendo si su fuente es un loop o un campo
+    de un loop mirado desde afuera (RN-L7). Sin ``loops`` es ``evaluar_regla`` de siempre."""
+    fuente = str(regla.get("fuente") or "")
+    if loops:
+        if fuente in loops.grupos:
+            if regla.get("op") not in OPERADORES_CANTIDAD_FILAS:
+                return False
+            return evaluar_regla(regla, len(filas_de(respuestas.get(fuente))), hoy)
+        cuantificador = regla.get("filas")
+        grupo = loops.grupo_de.get(fuente)
+        if grupo is not None and cuantificador in CUANTIFICADORES:
+            resultados = [evaluar_regla(regla, fila.get(fuente), hoy) for fila in filas_de(respuestas.get(grupo))]
+            if cuantificador == "alguna":
+                return any(resultados)
+            if cuantificador == "ninguna":
+                return not any(resultados)
+            return bool(resultados) and all(resultados)
+    return evaluar_regla(regla, respuestas.get(fuente), hoy)
+
+
+def evaluar(
+    condicion: Mapping[str, Any] | None,
+    respuestas: Mapping[str, Respuesta],
+    hoy: date | None = None,
+    loops: Loops | None = None,
+) -> bool:
     """¿El ítem con ``condicion`` se muestra, dadas las ``respuestas`` visibles?
     Sin condición (o sin reglas) siempre se muestra."""
     if not condicion:
@@ -193,8 +274,45 @@ def evaluar(condicion: Mapping[str, Any] | None, respuestas: Mapping[str, Respue
     if not reglas:
         return True
     modo = condicion.get("modo") or MODO_TODAS
-    resultados = (evaluar_regla(regla, respuestas.get(regla.get("fuente")), hoy) for regla in reglas)
+    resultados = (_evaluar_regla_en(regla, respuestas, hoy, loops) for regla in reglas)
     return all(resultados) if modo == MODO_TODAS else any(resultados)
+
+
+def aplicar_filas(
+    hijos: Sequence[Item],
+    filas: Respuesta,
+    contexto: Mapping[str, Respuesta],
+    hoy: date | None = None,
+    loops: Loops | None = None,
+) -> list[dict[str, Respuesta]]:
+    """Las filas efectivas de un loop visible (RN-L6): cada fila se evalúa sola, con
+    ``contexto`` (lo efectivo de afuera, anterior al loop) más lo ya decidido en esa
+    misma fila. Lo oculto en una fila sale de esa fila y cuenta como vacío para lo que
+    depende de él adentro de la fila. ``_fila`` se conserva siempre."""
+    return [evaluar_fila(hijos, fila, contexto, hoy, loops)[0] for fila in filas_de(filas)]
+
+
+def evaluar_fila(
+    hijos: Sequence[Item],
+    fila: Mapping[str, Respuesta],
+    contexto: Mapping[str, Respuesta],
+    hoy: date | None = None,
+    loops: Loops | None = None,
+) -> tuple[dict[str, Respuesta], set[str]]:
+    """``(efectiva, visibles)`` de **una** fila: lo que se guarda de ella y qué ítems del
+    loop se le muestran. Quien valida necesita las dos cosas: un obligatorio vacío falta
+    solo si estaba visible en esa fila."""
+    efectiva: dict[str, Respuesta] = {}
+    visibles: set[str] = set()
+    if "_fila" in fila:
+        efectiva["_fila"] = fila["_fila"]
+    for hijo in hijos:
+        clave = hijo["clave"]
+        if evaluar(hijo.get("condicion"), {**contexto, **efectiva}, hoy, loops):
+            visibles.add(clave)
+            if clave in fila and hijo.get("tipo") != "texto":
+                efectiva[clave] = fila[clave]
+    return efectiva, visibles
 
 
 def aplicar(
@@ -211,6 +329,8 @@ def aplicar(
     Un ítem oculto cuenta como vacío para los que dependen de él; un hijo de
     un grupo oculto está oculto.
     """
+    items = list(items)
+    loops = loops_de(items)
     visibles: set[str] = set()
     ocultos: set[str] = set()
     efectivas: dict[str, Respuesta] = {}
@@ -220,9 +340,18 @@ def aplicar(
         if padre is not None and padre in ocultos:
             ocultos.add(clave)
             continue
-        if evaluar(item.get("condicion"), efectivas, hoy):
+        if padre in loops.grupos:
+            # Hijo de un loop visible: la columna existe; qué se muestra en cada fila lo
+            # decidió `aplicar_filas` al pasar por el grupo.
             visibles.add(clave)
-            if clave in respuestas and item.get("tipo") != "grupo":
+            continue
+        if evaluar(item.get("condicion"), efectivas, hoy, loops):
+            visibles.add(clave)
+            if clave in loops.grupos:
+                if clave in respuestas:
+                    hijos = [hijo for hijo in items if hijo.get("padre") == clave]
+                    efectivas[clave] = aplicar_filas(hijos, respuestas[clave], efectivas, hoy, loops)
+            elif clave in respuestas and item.get("tipo") != "grupo":
                 efectivas[clave] = respuestas[clave]
         else:
             ocultos.add(clave)
@@ -260,6 +389,18 @@ def validar_condicion(condicion: Mapping[str, Any] | None, item: Item, anteriore
         if origen is None:
             errores.append(f"Regla {numero}: la fuente «{fuente}» no existe o está después de este ítem.")
             continue
+        problema_loop = _problema_de_loop(regla, item, fuente, origen, anteriores)
+        if problema_loop is not None:
+            errores.append(f"Regla {numero}: {problema_loop}")
+            continue
+        if origen.get("tipo") == "grupo" and origen.get("repetible"):
+            # Cantidad de filas del loop (RN-L7): un número contra un número.
+            op = regla.get("op")
+            if op not in OPERADORES_CANTIDAD_FILAS:
+                errores.append(f"Regla {numero}: sobre la cantidad de filas solo se compara con un número.")
+            elif _numero(regla.get("valor")) is None:
+                errores.append(f"Regla {numero}: la cantidad de filas se compara con un número.")
+            continue
         if origen.get("tipo") != "campo":
             errores.append(f"Regla {numero}: la fuente «{fuente}» no es un campo.")
             continue
@@ -286,8 +427,49 @@ def validar_coherencia(items: Iterable[Item]) -> dict[str, list[str]]:
         problemas = validar_condicion(item.get("condicion"), item, anteriores)
         if problemas:
             errores[item["clave"]] = problemas
-        anteriores[item["clave"]] = {"tipo": item.get("tipo"), "tipo_campo": item.get("tipo_campo")}
+        anteriores[item["clave"]] = {
+            "tipo": item.get("tipo"),
+            "tipo_campo": item.get("tipo_campo"),
+            "padre": item.get("padre"),
+            "repetible": bool(item.get("repetible")),
+        }
     return errores
+
+
+def _loop_de(item: Item, anteriores: Mapping[str, Item]) -> str | None:
+    """La clave del loop que contiene a ``item``, o ``None`` si está afuera."""
+    padre = item.get("padre")
+    if isinstance(padre, str) and (anteriores.get(padre) or {}).get("repetible"):
+        return padre
+    return None
+
+
+def _problema_de_loop(
+    regla: Mapping[str, Any], item: Item, fuente: str, origen: Item, anteriores: Mapping[str, Item]
+) -> str | None:
+    """Lo que está mal en cómo la regla cruza un loop (RN-L6, RN-L7), o ``None``."""
+    cuantificador = regla.get("filas")
+    if cuantificador is not None and cuantificador not in CUANTIFICADORES:
+        return f"«{cuantificador}» no es alguna, ninguna ni todas las filas."
+    loop_del_item = _loop_de(item, anteriores)
+    loop_de_la_fuente = _loop_de({"padre": origen.get("padre")}, anteriores)
+    if origen.get("tipo") == "grupo" and origen.get("repetible"):
+        if fuente == loop_del_item:
+            return "una fila no puede depender de la cantidad de filas de su propio grupo."
+        if cuantificador is not None:
+            return "la cantidad de filas no lleva «alguna / ninguna / todas»."
+        return None
+    if loop_de_la_fuente is None:
+        if cuantificador is not None:
+            return f"«{fuente}» no está en un grupo repetible: la regla no lleva «alguna / ninguna / todas»."
+        return None
+    if loop_de_la_fuente == loop_del_item:
+        if cuantificador is not None:
+            return "adentro de la fila se mira el valor de esa fila: la regla no lleva «alguna / ninguna / todas»."
+        return None
+    if cuantificador is None:
+        return f"«{fuente}» está en un grupo repetible: elegí si se cumple en alguna, en ninguna o en todas las filas."
+    return None
 
 
 def fuentes_fuera_del_canal(items_del_canal: Sequence[Item], etiqueta_canal: str) -> dict[str, list[str]]:

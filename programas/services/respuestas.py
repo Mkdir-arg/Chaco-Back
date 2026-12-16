@@ -26,7 +26,12 @@ from django.utils.dateparse import parse_date
 from core.utils_fechas import fecha_local
 from programas.models import OrigenRequisito, TipoCampo
 from programas.services import condiciones
-from programas.services.foto_campos import _es_campo, campos_de, recorrer  # noqa: F401  (campos_de se reexporta)
+from programas.services.foto_campos import (  # noqa: F401  (campos_de se reexporta)
+    _es_campo,
+    campos_de,
+    es_repetible,
+    recorrer,
+)
 
 # Columna fija del caso ↔ (origen, vínculo) del campo protegido del catálogo.
 COLUMNAS_FIJAS = {
@@ -115,7 +120,10 @@ def planos_de(definicion):
     planos = []
     for item, grupo in recorrer((definicion or {}).get("items")):
         if grupo is None:
-            planos.append({"clave": item["clave"], "tipo": "grupo", "padre": None, "condicion": item.get("condicion")})
+            plano = {"clave": item["clave"], "tipo": "grupo", "padre": None, "condicion": item.get("condicion")}
+            if es_repetible(item):
+                plano["repetible"] = True
+            planos.append(plano)
         elif item.get("tipo") == "texto" and not _es_campo(item):
             planos.append(
                 {"clave": item["clave"], "tipo": "texto", "padre": grupo["clave"], "condicion": item.get("condicion")}

@@ -2,7 +2,19 @@
 
 Vive aparte de ``respuestas`` para que ``becas`` lo use sin importar a ``respuestas``,
 que ya importa de ``becas`` (ciclo medido por ``test_arquitectura``).
+
+**Grupo repetible** (#1493, épica #1491). Un grupo con ``repetible`` es un loop: sus
+preguntas se responden una vez por fila y su respuesta es **una sola clave** —la del
+grupo— con la lista de filas. Por eso :func:`campos_de`, que es lo que leen unos treinta
+lugares (SIIS, el contrato anterior ``data``, la identidad, el dashboard, la validación
+de la app…), **no** devuelve los campos de un loop: todos esos lectores esperan una
+respuesta por campo y un campo de loop tiene N. Quien sí necesita mirar adentro usa
+:func:`repetibles_de` o :func:`todos_los_campos`, y la lista de claves que puede tener
+una respuesta es :func:`claves_de_respuesta`.
 """
+
+#: Tope técnico de filas de un loop (RN-L5). No se configura: protege, no limita.
+MAXIMO_FILAS = 50
 
 
 def recorrer(items):
@@ -14,9 +26,43 @@ def recorrer(items):
             yield hijo, grupo
 
 
+def es_repetible(grupo):
+    """¿El grupo de la foto es un loop?"""
+    return isinstance((grupo or {}).get("repetible"), dict)
+
+
 def campos_de(definicion):
-    """Los campos de la foto, en orden."""
+    """Los campos de la foto que tienen **una** respuesta, en orden: todos menos los de
+    un grupo repetible (ver el docstring del módulo)."""
+    return [
+        item
+        for item, grupo in recorrer((definicion or {}).get("items"))
+        if grupo is not None and not es_repetible(grupo) and _es_campo(item)
+    ]
+
+
+def repetibles_de(definicion):
+    """Los loops de la foto, en orden: ``[(grupo, [campos])]``."""
+    return [
+        (grupo, [item for item in grupo.get("items") or [] if _es_campo(item)])
+        for grupo in (definicion or {}).get("items") or []
+        if es_repetible(grupo)
+    ]
+
+
+def todos_los_campos(definicion):
+    """Todos los campos de la foto, también los de los loops, en orden. Para lo que
+    transforma la definición campo por campo (el tipo de un catálogo, una Localidad
+    sin Provincia), no para leer respuestas."""
     return [item for item, grupo in recorrer((definicion or {}).get("items")) if grupo is not None and _es_campo(item)]
+
+
+def claves_de_respuesta(definicion):
+    """Las claves que puede tener una respuesta a esta foto: la de cada campo suelto y
+    la de cada loop (que guarda la lista de filas)."""
+    return {campo["clave"] for campo in campos_de(definicion)} | {
+        grupo["clave"] for grupo, _ in repetibles_de(definicion)
+    }
 
 
 def _es_campo(item):

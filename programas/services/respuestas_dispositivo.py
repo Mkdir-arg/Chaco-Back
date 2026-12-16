@@ -46,7 +46,9 @@ from programas.models import (
 )
 from programas.services.condiciones import esta_vacio
 from programas.services.diseno import items_vigentes, serializar
+from programas.services.filas import celdas
 from programas.services.firma import texto_del_firmante
+from programas.services.foto_campos import claves_de_respuesta
 from programas.services.respuestas import EXTENSIONES_IMAGEN, aplicar, campos_de, foto_definicion, legible
 
 #: Un modelo de respuestas por momento. El que sume un momento lo agrega acá y la baja
@@ -118,12 +120,20 @@ def faltantes_de(foto, respuestas, hoy=None):
     """Los campos **obligatorios** de la foto que quedaron visibles y sin responder,
     en orden. Un obligatorio oculto por sus condiciones no falta (RN-6)."""
     respuestas = respuestas or {}
-    _, ocultos, _ = aplicar(foto, respuestas, hoy)
-    return [
+    _, ocultos, efectivas = aplicar(foto, respuestas, hoy)
+    faltantes = [
         campo
         for campo in campos_de(foto)
         if campo.get("obligatorio") and campo["clave"] not in ocultos and esta_vacio(respuestas.get(campo["clave"]))
     ]
+    # Grupo repetible (#1493): el obligatorio falta en cada fila donde estaba a la vista y
+    # quedó vacío. Va con el nombre de la fila en el texto y su ``_fila`` aparte.
+    faltantes.extend(
+        {**celda.campo, "texto": celda.texto, "fila": celda.fila}
+        for celda in celdas(foto, efectivas, hoy)
+        if celda.visible and celda.campo.get("obligatorio") and esta_vacio(celda.valor)
+    )
+    return faltantes
 
 
 # ── Lectura y guardado del alta ──────────────────────────────────────────────
@@ -164,7 +174,8 @@ def _guardar_respuestas(modelo, modelo_adjunto, dueno, diseno, foto, respuestas,
     fila = modelo.objects.select_for_update().filter(diseno=diseno, **dueno).first()
     if fila is None:
         fila = modelo(diseno=diseno, respuestas={}, anteriores={}, **dueno)
-    claves_vigentes = {campo["clave"] for campo in campos_de(foto)}
+    # Un loop es una sola clave de respuesta (#1493): sus filas no son «anteriores».
+    claves_vigentes = claves_de_respuesta(foto)
     campos_anteriores = {campo["clave"]: campo for campo in campos_de(fila.definicion)}
     anteriores = dict(fila.anteriores or {})
     conservadas = {}
@@ -340,7 +351,7 @@ def respuestas_de_versiones_anteriores(foto, respuestas, anteriores):
     guardado, y **sin enlace**: la sección plegable compartida (``_ficha_seccion``) no lleva enlaces y en P4
     no hay descarga de ese adjunto.
     """
-    vigentes = {campo["clave"] for campo in campos_de(foto)}
+    vigentes = claves_de_respuesta(foto)
     campos = []
     for clave, entrada in (anteriores or {}).items():
         if clave in vigentes or clave not in respuestas:
@@ -517,7 +528,7 @@ def guardar_respuestas_relevamiento(inspeccion, diseno, foto, respuestas, usuari
     ``anteriores`` dice que dejaron de estar (como ``RespuestasDeFormulario``), y la observación
     las nombra. Devuelve la fila.
     """
-    claves_vigentes = {campo["clave"] for campo in campos_de(foto)}
+    claves_vigentes = claves_de_respuesta(foto)
     observaciones = _observacion_de_version(version_capturada, foto["version"])
     anteriores = {}
     for clave in sorted(set(respuestas) - claves_vigentes):

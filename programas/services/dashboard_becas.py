@@ -809,7 +809,10 @@ def _planos_del_diseno(items):
 
     planos = []
     for grupo in sorted((i for i in items if i.tipo == ItemDiseno.Tipo.GRUPO), key=orden):
-        planos.append({"clave": grupo.clave, "tipo": "grupo", "padre": None, "condicion": grupo.condicion})
+        plano = {"clave": grupo.clave, "tipo": "grupo", "padre": None, "condicion": grupo.condicion}
+        if grupo.es_repetible:
+            plano["repetible"] = True
+        planos.append(plano)
         for hijo in sorted(hijos[grupo.pk], key=orden):
             tipo = "texto" if hijo.tipo == ItemDiseno.Tipo.TEXTO else "campo"
             planos.append({"clave": hijo.clave, "tipo": tipo, "padre": grupo.clave, "condicion": hijo.condicion})
