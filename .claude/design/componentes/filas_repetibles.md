@@ -36,6 +36,26 @@ vez por fila y agrega las que necesite.
   `aplicarEnFilas` (lo oculto no viaja en el POST). Un loop oculto por su condición deshabilita todo,
   también el oculto de las filas.
 
+## Lectura: tabla de filas respondidas (issue 1497)
+
+Lo ya respondido en un loop se lee con `templates/components/_tabla_filas_respondidas.html`
+(`repetible` = `{etiqueta, columnas, filas}` del servicio, `valor_template` = el parcial con que la pantalla
+dibuja el valor de un campo suelto, que recibe la celda como `item` y como `campo`). Es una tabla densa
+canónica (ficha `tabla.md`) de solo lectura y sin columna de acciones: la primera columna es el nombre de la
+fila («Integrante 2»), una columna por pregunta. Una celda que no se pedía en esa fila sale «—» con `title`;
+sin filas, «Sin filas cargadas.».
+
+- **Consumidores:** revisión del caso de Becas
+  (`programas/templates/programas/becas/revision/_detalle/_respuestas.html`, valor
+  `programas/templates/programas/becas/_respuesta_valor.html`), fichas de Dispositivos
+  (`programas/templates/programas/dispositivos/_formulario_respondido.html`, valor
+  `programas/templates/programas/dispositivos/_valor_respondido.html`) e informe del relevamiento
+  (`programas/templates/programas/dispositivos/relevamientos/informe.html`, valor
+  `programas/templates/programas/dispositivos/relevamientos/_valor_informe.html`).
+- **Archivo de una celda:** el servicio lo resuelve por `(clave, fila)` (`_fila` canónico, `id_de_fila`).
+  En la carga web, «Ya cargado» de una celda abre su archivo: la vista pasa la URL como
+  `urls_archivos["<clave>__<fila>"]`.
+
 ## No hacer
 
 - No armar filas repetidas a mano en una pantalla: es este componente o nada.

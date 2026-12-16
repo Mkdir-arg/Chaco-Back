@@ -1,0 +1,27 @@
+{% comment %}
+Lectura de un grupo repetible (loop) ya respondido: una fila por fila y una columna por pregunta (issue 1497). Recibe `repetible` (`{etiqueta, columnas, filas}` armado por el servicio: `respuestas.respuestas_legibles` o `respuestas_dispositivo._secciones`) y `valor_template`, el parcial con que la pantalla dibuja el valor de un campo suelto (lo recibe como `item` y como `campo`). Una celda que no se pedía en esa fila sale con «—», igual que una vacía. Ficha: .claude/design/componentes/filas_repetibles.md
+{% endcomment %}
+{% if repetible.filas %}
+<div class="overflow-x-auto">
+  <table class="w-full border-collapse">
+    <thead>
+      <tr class="nodo-thead-row">
+        <th class="nodo-th" scope="col">{{ repetible.etiqueta }}</th>
+        {% for columna in repetible.columnas %}<th class="nodo-th" scope="col">{{ columna }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for fila in repetible.filas %}
+      <tr class="hover:bg-secondary">
+        <td class="nodo-td text-heading font-medium whitespace-nowrap">{{ fila.etiqueta }}</td>
+        {% for celda in fila.celdas %}
+        <td class="nodo-td">{% if celda.oculto %}<span class="text-body-subtle" title="Sus condiciones no se cumplieron en esta fila: no se pidió">—</span>{% elif not celda.valor and not celda.es_archivo %}<span class="text-body-subtle">—</span>{% else %}{% include valor_template with item=celda campo=celda %}{% endif %}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-sm text-body-subtle">Sin filas cargadas.</p>
+{% endif %}

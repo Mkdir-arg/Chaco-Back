@@ -27,9 +27,11 @@ from core.utils_fechas import fecha_local
 from programas.models import OrigenRequisito, TipoCampo
 from programas.services import condiciones
 from programas.services.foto_campos import (  # noqa: F401  (campos_de se reexporta)
+    ETIQUETA_FILA_DEFECTO,
     _es_campo,
     campos_de,
     es_repetible,
+    etiqueta_de_fila,
     recorrer,
 )
 
@@ -324,49 +326,113 @@ def respuestas_legibles(formulario, definicion=None, adjuntos=None):
     ``valor``, ``es_multiple``, ``es_archivo``, ``adjunto``, ``es_imagen`` y
     ``oculto`` (por sus condiciones: no se muestra como vacío, se marca). Sin
     foto (caso anterior al Cambio 58) devuelve ``None`` y el lector cae al
-    camino viejo por pk."""
-    from pathlib import Path
+    camino viejo por pk.
 
-    from programas.services.firma import texto_del_firmante
+    Un grupo repetible (#1497) trae además ``loop``: ``{columnas, filas}``, una fila por
+    fila respondida con ``etiqueta`` («Integrante 2») y ``celdas`` con la misma forma que
+    un campo suelto, ``oculto`` incluido (lo oculto **en esa fila**). Los adjuntos de las
+    celdas salen por ``(clave, fila)`` de la misma consulta que los del campo suelto."""
+    from programas.services.filas import celdas
 
     definicion = definicion or formulario.definicion
     if not definicion:
         return None
     respuestas = formulario.respuestas or {}
     # BEC-03: a la fecha de carga, no a la de hoy. Ver `fecha_de_referencia`.
-    _, ocultos, _ = aplicar(definicion, respuestas, hoy=fecha_de_referencia(formulario))
-    adjuntos = adjuntos if adjuntos is not None else _adjuntos_por_clave(formulario)
+    hoy = fecha_de_referencia(formulario)
+    _, ocultos, efectivas = aplicar(definicion, respuestas, hoy=hoy)
+    if adjuntos is None:
+        adjuntos, de_filas = _adjuntos_del_caso(formulario)
+    else:
+        de_filas = {}
+    por_loop = {}
+    for celda in celdas(definicion, efectivas, hoy):
+        por_loop.setdefault(celda.grupo["clave"], []).append(celda)
     bloques = []
     for grupo in definicion.get("items") or []:
         bloque = {"grupo": grupo, "oculto": grupo["clave"] in ocultos, "items": []}
         for item in grupo.get("items") or []:
             fila = {"clave": item["clave"], "oculto": item["clave"] in ocultos or bloque["oculto"]}
             if _es_campo(item):
-                valor = respuestas.get(item["clave"])
-                adjunto = adjuntos.get(item["clave"])
-                es_firma = item.get("tipo") == TipoCampo.FIRMA
-                fila.update(
-                    {
-                        "tipo": "campo",
-                        "label": item.get("texto", ""),
-                        "valor": "" if es_firma else legible(item, valor),
-                        "es_multiple": isinstance(valor, list),
-                        "es_archivo": item.get("tipo") in TipoCampo.con_adjunto(),
-                        "es_firma": es_firma,
-                        "firmante": texto_del_firmante(valor) if es_firma else "",
-                        "adjunto": adjunto,
-                        "es_imagen": bool(
-                            adjunto and Path(adjunto.archivo.name or "").suffix.lower() in EXTENSIONES_IMAGEN
-                        ),
-                        "origen": item.get("origen"),
-                        "vinculo": item.get("vinculo", ""),
-                    }
-                )
+                fila.update(_campo_legible(item, respuestas.get(item["clave"]), adjuntos.get(item["clave"])))
             else:
                 fila.update({"tipo": "texto", "texto": item.get("texto", "")})
             bloque["items"].append(fila)
+        if grupo.get("repetible"):
+            bloque["loop"] = _loop_legible(grupo, por_loop.get(grupo["clave"], []), de_filas)
         bloques.append(bloque)
     return bloques
+
+
+def _campo_legible(item, valor, adjunto):
+    """Un campo resuelto para leer: lo comparten el campo suelto y la celda de un loop."""
+    from pathlib import Path
+
+    from programas.services.firma import texto_del_firmante
+
+    es_firma = item.get("tipo") == TipoCampo.FIRMA
+    return {
+        "tipo": "campo",
+        "label": item.get("texto", ""),
+        "valor": "" if es_firma else legible(item, valor),
+        "es_multiple": isinstance(valor, list),
+        "es_archivo": item.get("tipo") in TipoCampo.con_adjunto(),
+        "es_firma": es_firma,
+        "firmante": texto_del_firmante(valor) if es_firma else "",
+        "adjunto": adjunto,
+        "es_imagen": bool(adjunto and Path(adjunto.archivo.name or "").suffix.lower() in EXTENSIONES_IMAGEN),
+        "origen": item.get("origen"),
+        "vinculo": item.get("vinculo", ""),
+    }
+
+
+def _loop_legible(grupo, celdas_del_loop, de_filas):
+    """``{columnas, filas}`` de un loop: una columna por pregunta y una fila por fila
+    respondida, con sus celdas en el orden de las columnas (#1497)."""
+    columnas = [item.get("texto", "") for item in grupo.get("items") or [] if _es_campo(item)]
+    filas = {}
+    for celda in celdas_del_loop:
+        fila = filas.setdefault(
+            celda.numero, {"numero": celda.numero, "etiqueta": etiqueta_de_fila(grupo, celda.numero), "celdas": []}
+        )
+        adjunto = de_filas.get((celda.campo["clave"], id_de_fila(celda.fila)))
+        fila["celdas"].append(
+            {"clave": celda.campo["clave"], "oculto": not celda.visible}
+            | _campo_legible(celda.campo, celda.valor, adjunto)
+        )
+    etiqueta = (grupo.get("repetible") or {}).get("etiqueta_fila") or ETIQUETA_FILA_DEFECTO
+    return {"etiqueta": etiqueta, "columnas": columnas, "filas": list(filas.values())}
+
+
+def id_de_fila(valor):
+    """El ``_fila`` en su forma canónica (uuid con guiones), para cruzar la fila de una
+    respuesta con la ``fila`` de su adjunto aunque uno haya llegado sin guiones."""
+    import uuid
+
+    try:
+        return str(uuid.UUID(str(valor)))
+    except (TypeError, ValueError, AttributeError):
+        return str(valor or "")
+
+
+def _adjuntos_del_caso(formulario):
+    """``({clave: adjunto}, {(clave, fila): adjunto})`` en una sola consulta: el más nuevo
+    de cada campo suelto y de cada celda (G1-07, ver :func:`_adjuntos_por_clave`)."""
+    sueltos, de_filas = {}, {}
+    for adjunto in formulario.adjuntos.order_by("-creado", "-pk"):
+        if adjunto.clave:
+            clave = adjunto.clave
+        elif adjunto.pregunta_global_id:
+            clave = f"pg-{adjunto.pregunta_global_id}"
+        elif adjunto.requisito_nativo_id:
+            clave = f"rn-{adjunto.requisito_nativo_id}"
+        else:
+            continue
+        if adjunto.fila:
+            de_filas.setdefault((clave, id_de_fila(adjunto.fila)), adjunto)
+        else:
+            sueltos.setdefault(clave, adjunto)
+    return sueltos, de_filas
 
 
 def _adjuntos_por_clave(formulario):
@@ -378,16 +444,7 @@ def _adjuntos_por_clave(formulario):
     volvía a sacar la foto porque la primera había salido movida seguía viendo la
     movida en la revisión, y no había forma de corregirla desde el teléfono.
     Desde esta misma ficha no se crean filas nuevas por campo, pero producción ya
-    tiene las que se crearon antes.
+    tiene las que se crearon antes. Los de las celdas de un loop (#1496) no entran:
+    se leen por ``(clave, fila)`` en :func:`_adjuntos_del_caso`.
     """
-    adjuntos = {}
-    for adjunto in formulario.adjuntos.order_by("-creado", "-pk"):
-        if adjunto.fila:
-            continue  # el de una celda de un loop (#1496): se lee por fila, no por clave
-        if adjunto.clave:
-            adjuntos.setdefault(adjunto.clave, adjunto)
-        elif adjunto.pregunta_global_id:
-            adjuntos.setdefault(f"pg-{adjunto.pregunta_global_id}", adjunto)
-        elif adjunto.requisito_nativo_id:
-            adjuntos.setdefault(f"rn-{adjunto.requisito_nativo_id}", adjunto)
-    return adjuntos
+    return _adjuntos_del_caso(formulario)[0]
