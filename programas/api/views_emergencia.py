@@ -81,7 +81,7 @@ from programas.services.emergencia_programa import (
     recibe_kits,
     roles_en_app,
 )
-from programas.services.formulario_app import FormularioCambio, IngresoConArchivo, requiere_archivo_de_la_app
+from programas.services.formulario_app import FormularioCambio, FormularioConArchivo, requiere_archivo_de_la_app
 from programas.services.respuestas_dispositivo import formulario_vigente, foto_vigente
 from programas.services.validacion_relevamiento import RespuestasInvalidas
 
@@ -230,7 +230,7 @@ def _formulario_vigente_de_la_app(tipo_id, momento):
 
 
 def _formulario_o_rechazo(validar, *, mensaje_cambio, con_archivo):
-    """``(FormularioDeIngreso | None, None)`` o ``(None, respuesta)``: valida antes de escribir.
+    """``(FormularioDeLaApp | None, None)`` o ``(None, respuesta)``: valida antes de escribir.
 
     ``validar`` es una función sin argumentos (``formulario_de_*_de_la_app`` ya armada). Traduce los rechazos:
     versión vieja → 409 ``FORMULARIO_CAMBIO``; archivo obligatorio → lo que arme ``con_archivo()``; respuestas
@@ -241,7 +241,7 @@ def _formulario_o_rechazo(validar, *, mensaje_cambio, con_archivo):
         return None, Response(
             {"detail": mensaje_cambio, "code": CODIGO_FORMULARIO_CAMBIO}, status=status.HTTP_409_CONFLICT
         )
-    except IngresoConArchivo:
+    except FormularioConArchivo:
         return None, con_archivo()
     except RespuestasInvalidas as error:
         respuesta = _respuesta_de_validacion({"respuestas": list(error.por_clave.values())})

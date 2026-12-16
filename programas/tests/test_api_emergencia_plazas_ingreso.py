@@ -85,9 +85,9 @@ class BaseIngresoApi(BaseApiEmergencia):
         constructor.mutar(diseno, self.admin, operacion)
         diseno.refresh_from_db()
 
-    def _con_formulario(self, *, constancia=None):
+    def _con_formulario(self, *, constancia=None, firma=None):
         """El formulario de INGRESO del tipo: pertenencias (número, obligatorio), observaciones (texto) y, si se
-        pide, una constancia (archivo) obligatoria (``True``) u opcional (``False``)."""
+        pide, una constancia (archivo) y/o una firma, obligatorias (``True``) u opcionales (``False``)."""
         diseno = crear_formulario(self.club.tipo, MomentoFormulario.INGRESO, self.admin)
         self._mutar(
             diseno,
@@ -99,6 +99,8 @@ class BaseIngresoApi(BaseApiEmergencia):
         campos = [("Cantidad de pertenencias", "INT", True), ("Observaciones", "STRING", False)]
         if constancia is not None:
             campos.append(("Constancia", "ARCHIVO", constancia))
+        if firma is not None:
+            campos.append(("Firma de conformidad", "FIRMA", firma))
         for texto, tipo, obligatorio in campos:
             propio = {"texto": texto, "tipo": tipo, "opciones": [], "presentacion": "LISTA", "obligatorio": obligatorio}
             self._mutar(diseno, lambda: constructor.crear_propio(diseno, grupo, {"propio": propio, "canal": "ambos"}))
@@ -272,6 +274,17 @@ class IngresarTests(BaseIngresoApi):
         self.assertEqual(
             respuesta.json(), {"detail": "Este ingreso se hace desde el backoffice.", "code": "INGRESO_CON_ARCHIVO"}
         )
+        self.assertFalse(Estadia.objects.exists())
+
+    def test_una_firma_obligatoria_manda_el_ingreso_al_backoffice(self):
+        """En el ingreso la firma NO viaja por la app: bloquea igual que un archivo (a diferencia del egreso)."""
+        diseno = self._con_formulario(firma=True)
+        respuesta = self._ingresar(
+            ciudadano_id=self.persona.pk,
+            formulario={"version": diseno.version, "respuestas": {self._clave("Cantidad de pertenencias"): 3}},
+        )
+        self.assertEqual(respuesta.status_code, 409, respuesta.content)
+        self.assertEqual(respuesta.json()["code"], "INGRESO_CON_ARCHIVO")
         self.assertFalse(Estadia.objects.exists())
 
     def test_un_archivo_opcional_se_omite(self):
@@ -545,6 +558,11 @@ class IngresoFormularioTests(BaseIngresoApi):
 
     def test_avisa_si_pide_un_archivo_obligatorio(self):
         self._con_formulario(constancia=True)
+        self.assertTrue(self._formulario_get().json()["formulario"]["requiere_archivo"])
+
+    def test_avisa_si_pide_una_firma_obligatoria(self):
+        """El GET y el POST coinciden: la firma obligatoria del ingreso es `requiere_archivo` y el POST da 409."""
+        self._con_formulario(firma=True)
         self.assertTrue(self._formulario_get().json()["formulario"]["requiere_archivo"])
 
     def test_un_archivo_opcional_no_lo_manda_al_backoffice(self):

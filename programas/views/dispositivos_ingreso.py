@@ -55,8 +55,8 @@ from programas.services.estadias import (
     AlojamientoEnLaRed,
     verificar_alojamiento_en_red,
 )
+from programas.services.formulario_app import FormularioDeLaApp
 from programas.services.ingreso import (
-    FormularioDeIngreso,
     buscar_ciudadano_por_dni,
     buscar_en_registro_de_personas,
     ingresar_con_formulario,
@@ -843,7 +843,7 @@ class IngresoConfirmarView(IngresoBaseView):
             plaza_id=estado.get("plaza_id"),
             fecha_ingreso=form.cleaned_data["fecha_ingreso"],
             formulario=(
-                FormularioDeIngreso(formulario.diseno, formulario.foto, formulario.respuestas(), formulario.archivos())
+                FormularioDeLaApp(formulario.diseno, formulario.foto, formulario.respuestas(), formulario.archivos())
                 if formulario is not None
                 else None
             ),

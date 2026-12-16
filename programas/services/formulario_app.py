@@ -3,7 +3,6 @@
 Se valida **antes** de escribir nada, contra la versión vigente. Los ARCHIVO no viajan por la app; las FIRMA sí
 en los momentos que lo dicen en :func:`firma_viaja_por_la_app` (hoy el egreso). Ese predicado es **el único**
 lugar de la regla: lo usan la validación y el aviso ``requiere_archivo`` del formulario que ve la app.
-``programas.services.ingreso`` reexporta estos nombres por compatibilidad.
 """
 
 from collections.abc import Sequence
@@ -19,7 +18,6 @@ from programas.services.respuestas import aplicar, campos_de
 from programas.services.respuestas_dispositivo import faltantes_de, formulario_vigente, foto_vigente
 from programas.services.validacion_relevamiento import (
     RespuestasInvalidas,
-    requiere_archivo,
     validar_respuestas_con_avisos,
 )
 
@@ -32,20 +30,31 @@ def firma_viaja_por_la_app(momento):
     return momento in MOMENTOS_CON_FIRMA_EN_LA_APP
 
 
+def _bloquea_en_la_app(campo, momento):
+    """¿Este ``campo`` obligatorio frena el formulario del ``momento`` en la app? **Única** copia de la regla.
+
+    Un ARCHIVO siempre bloquea (no viaja por la app); una FIRMA solo si en ese momento no viaja
+    (:func:`firma_viaja_por_la_app`). Lo usan el aviso ``requiere_archivo`` del GET y la validación del POST.
+    """
+    if campo.get("tipo") == TipoCampo.ARCHIVO:
+        return True
+    return es_adjunto(campo) and not firma_viaja_por_la_app(momento)
+
+
 def requiere_archivo_de_la_app(foto, momento):
     """El aviso ``requiere_archivo`` del formulario del ``momento``: ese momento se hace en el backoffice."""
-    return requiere_archivo(foto, firma_bloquea=not firma_viaja_por_la_app(momento))
+    return any(campo.get("obligatorio") and _bloquea_en_la_app(campo, momento) for campo in campos_de(foto))
 
 
 class FormularioCambio(Exception):
     """La versión del formulario (de ingreso o de egreso) que mandó la app ya no es la vigente (o el tipo ya no lo pide)."""
 
 
-class IngresoConArchivo(Exception):
+class FormularioConArchivo(Exception):
     """El formulario (de ingreso o de egreso) pide un archivo o una firma obligatorios y la app no los puede mandar."""
 
 
-class FormularioDeIngreso(NamedTuple):
+class FormularioDeLaApp(NamedTuple):
     """El formulario ya validado: lo que ``ingresar_con_formulario`` / ``egresar_con_formulario`` guardan junto a la estadía."""
 
     diseno: object
@@ -91,13 +100,13 @@ def _firmas_de_la_app(foto, crudas):
 def formulario_de_la_app(tipo_id, envio, momento):
     """El formulario del ``momento`` (ingreso o egreso) que manda la app, validado **antes** de escribir nada.
 
-    ``envio`` es ``{version, respuestas}`` o ``None``. Devuelve un :class:`FormularioDeIngreso` (la misma forma
+    ``envio`` es ``{version, respuestas}`` o ``None``. Devuelve un :class:`FormularioDeLaApp` (la misma forma
     sirve para los dos momentos) o ``None`` si el tipo no pide formulario. Los ARCHIVO no viajan: se descartan.
     Las FIRMA tampoco, salvo en los momentos donde :func:`firma_viaja_por_la_app` (el egreso): entonces llegan
     como imagen en la respuesta y salen en ``archivos`` junto con el valor ya armado (firmante, fecha del
     servidor y nombre del archivo).
 
-    Levanta :class:`FormularioCambio` (la versión ya no es la vigente), :class:`IngresoConArchivo` (un archivo
+    Levanta :class:`FormularioCambio` (la versión ya no es la vigente), :class:`FormularioConArchivo` (un archivo
     obligatorio visible —si la firma viaja por la app, una firma obligatoria no cuenta: falta y es un 400—: el momento se
     hace en el backoffice) o :class:`RespuestasInvalidas` (``por_clave`` con lo que no pasa el motor).
     """
@@ -115,11 +124,9 @@ def formulario_de_la_app(tipo_id, envio, momento):
         firmantes, archivos_de_firma, errores_de_firma = _firmas_de_la_app(foto, crudas)
         respuestas.update(firmantes)
         # Una firma inválida no cuenta como respondida: el error ya lo trae `errores_de_firma`.
-        faltan_archivos = [c for c in faltantes_de(foto, respuestas) if c.get("tipo") == TipoCampo.ARCHIVO]
-    else:
-        faltan_archivos = [c for c in faltantes_de(foto, respuestas) if es_adjunto(c)]
+    faltan_archivos = [c for c in faltantes_de(foto, respuestas) if _bloquea_en_la_app(c, momento)]
     if faltan_archivos:
-        raise IngresoConArchivo
+        raise FormularioConArchivo
     efectivas, errores, _avisos = validar_respuestas_con_avisos(foto, respuestas)
     errores = {**errores, **errores_de_firma}
     if errores:
@@ -129,7 +136,7 @@ def formulario_de_la_app(tipo_id, envio, momento):
         if clave in efectivas:
             efectivas[clave] = valor_de_firma({**firmantes[clave], "archivo": archivos_de_firma[clave]}, clave=clave)
             archivos.append((clave, archivos_de_firma[clave]))
-    return FormularioDeIngreso(diseno, foto, efectivas, archivos)
+    return FormularioDeLaApp(diseno, foto, efectivas, archivos)
 
 
 def formulario_de_ingreso_de_la_app(tipo_id, envio):
