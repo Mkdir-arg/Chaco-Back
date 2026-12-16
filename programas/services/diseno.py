@@ -28,7 +28,7 @@ from programas.models import (
     PreguntaGlobal,
     RequisitoNativo,
 )
-from programas.services.foto_campos import MAXIMO_FILAS
+from programas.services.foto_campos import ETIQUETA_FILA_DEFECTO, MAXIMO_FILAS
 
 GRUPO = ItemDiseno.Tipo.GRUPO
 CAMPO = ItemDiseno.Tipo.CAMPO
@@ -43,7 +43,6 @@ NIVELES = {
 CLAVE_GENERALES_SUELTAS = "g-generales"
 
 # Grupo repetible (#1493): lo que se muestra si quien diseña no lo cambió.
-ETIQUETA_FILA_DEFECTO = "Fila"
 TEXTO_BOTON_DEFECTO = "Agregar otro"
 
 

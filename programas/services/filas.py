@@ -19,7 +19,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from programas.services import condiciones
-from programas.services.foto_campos import MAXIMO_FILAS, _es_campo, repetibles_de
+from programas.services.foto_campos import MAXIMO_FILAS, etiqueta_de_fila, repetibles_de
+from programas.services.respuestas import planos_de
 
 
 @dataclass(frozen=True)
@@ -36,25 +37,12 @@ class Celda:
     @property
     def etiqueta_fila(self):
         """«Integrante 2»: el nombre de la fila que configuró quien diseñó, y su número."""
-        nombre = (self.grupo.get("repetible") or {}).get("etiqueta_fila") or "Fila"
-        return f"{nombre} {self.numero}"
+        return etiqueta_de_fila(self.grupo, self.numero)
 
     @property
     def texto(self):
         """«Edad (Integrante 2)»: cómo se nombra la celda en una observación o un error."""
         return f"{self.campo.get('texto') or self.campo.get('clave')} ({self.etiqueta_fila})"
-
-
-def _planos_del_loop(grupo):
-    return [
-        {
-            "clave": item["clave"],
-            "tipo": "campo" if _es_campo(item) else "texto",
-            "padre": grupo["clave"],
-            "condicion": item.get("condicion"),
-        }
-        for item in grupo.get("items") or []
-    ]
 
 
 def celdas(definicion, efectivas, hoy=None):
@@ -64,13 +52,12 @@ def celdas(definicion, efectivas, hoy=None):
     puede mirar ítems **anteriores** de afuera (RN-L6, lo valida el constructor), así que
     evaluarla contra todas las efectivas da lo mismo que evaluarla en su momento.
     """
-    from programas.services.respuestas import planos_de
-
     efectivas = efectivas or {}
-    loops = condiciones.loops_de(planos_de(definicion))
+    planos = planos_de(definicion)
+    loops = condiciones.loops_de(planos)
     for grupo, campos in repetibles_de(definicion):
         clave_grupo = grupo["clave"]
-        hijos = _planos_del_loop(grupo)
+        hijos = [plano for plano in planos if plano.get("padre") == clave_grupo]
         contexto = {clave: valor for clave, valor in efectivas.items() if clave != clave_grupo}
         for numero, fila in enumerate(condiciones.filas_de(efectivas.get(clave_grupo)), start=1):
             _, visibles = condiciones.evaluar_fila(hijos, fila, contexto, hoy, loops)
@@ -113,7 +100,7 @@ def problemas_de_forma(definicion, respuestas, tope=True):
         if not isinstance(valor, list):
             problemas.append((clave, f"«{titulo}» tiene que ser una lista de filas."))
             continue
-        filas = [fila for fila in valor if isinstance(fila, dict)]
+        filas = condiciones.filas_de(valor)
         if len(filas) != len(valor):
             problemas.append((clave, f"«{titulo}» trae filas que no son filas."))
         vistos = set()
