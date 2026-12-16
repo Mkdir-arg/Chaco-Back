@@ -20,6 +20,7 @@ from programas.models import AdjuntoFormulario, Formulario, OrigenRequisito, Rel
 from programas.services import campo as servicio_campo
 from programas.services import respuestas as respuestas_servicio
 from programas.services.becas import CAPACIDAD_CATALOGOS, definicion_formulario, definicion_para_cliente
+from programas.services.foto_campos import campos_de_loops
 from programas.services.padron import normalizar_dni
 from programas.services.personas import fecha_iso
 
@@ -480,10 +481,18 @@ class SugerenciasPersonasSerializer(serializers.Serializer):
 
 
 class AdjuntoFormularioSerializer(serializers.ModelSerializer):
+    # Grupo repetible (#1496): el ``_fila`` de la celda; vacío para un campo suelto.
+    fila = serializers.UUIDField(required=False, allow_null=True, format="hex_verbose")
+
     class Meta:
         model = AdjuntoFormulario
-        fields = ["id", "formulario", "pregunta_global", "requisito_nativo", "clave", "archivo", "creado"]
+        fields = ["id", "formulario", "pregunta_global", "requisito_nativo", "clave", "fila", "archivo", "creado"]
         read_only_fields = ["id", "formulario", "creado"]
+
+    def to_representation(self, instance):
+        datos = super().to_representation(instance)
+        datos["fila"] = instance.fila or None
+        return datos
 
     def validate(self, attrs):
         """Tipo y tamaño del archivo, y a qué campo del formulario pertenece.
@@ -505,16 +514,21 @@ class AdjuntoFormularioSerializer(serializers.ModelSerializer):
         pregunta = attrs.get("pregunta_global")
         requisito = attrs.get("requisito_nativo")
         clave = attrs.get("clave") or ""
+        fila = str(attrs["fila"]) if attrs.get("fila") else ""
+        attrs["fila"] = fila
         if sum(bool(valor) for valor in (pregunta, requisito, clave)) != 1:
             raise serializers.ValidationError("Se requiere exactamente uno: pregunta_global, requisito_nativo o clave.")
         formulario = self.context.get("formulario")
+        if fila and not clave:
+            # La celda de un loop se sube por su clave (#1496): por pk no se sabe de qué loop es.
+            raise serializers.ValidationError("El archivo de una fila se sube con la clave del campo.")
         if clave:
             if formulario is None:
                 raise serializers.ValidationError("Se requiere el formulario para validar la clave.")
-            campos = {
-                campo["clave"]: campo
-                for campo in respuestas_servicio.campos_de(servicio_campo.definicion_del_caso(formulario))
-            }
+            definicion = servicio_campo.definicion_del_caso(formulario)
+            # Con ``fila`` el campo tiene que estar en un loop; sin ``fila``, suelto.
+            lista = campos_de_loops(definicion) if fila else respuestas_servicio.campos_de(definicion)
+            campos = {campo["clave"]: campo for campo in lista}
             campo = campos.get(clave)
             if campo is None or campo.get("tipo") not in TipoCampo.con_adjunto():
                 raise serializers.ValidationError(servicio_campo.MENSAJE_ADJUNTO_AJENO)

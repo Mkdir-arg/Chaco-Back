@@ -57,11 +57,17 @@ def _valor_de_campo(campo, valor):
     return (limpio.isoformat() if campo.get("tipo") == "DATE" else valor), None
 
 
+def clave_de_adjunto(clave, fila=""):
+    """Cómo se cuenta un archivo recibido: por su clave, y la celda de un loop además por su
+    ``_fila`` (#1496). Un archivo de la fila 1 no tapa el que falta en la fila 2."""
+    return f"{clave}#{fila}" if fila else clave
+
+
 def _avisos_de_archivos(archivos_faltantes, adjuntadas):
     return [
         f"Falta adjuntar «{campo.get('texto') or campo['clave']}», que es obligatorio."
         for campo in archivos_faltantes
-        if campo["clave"] not in adjuntadas
+        if clave_de_adjunto(campo["clave"], campo.get("fila") or "") not in adjuntadas
     ]
 
 

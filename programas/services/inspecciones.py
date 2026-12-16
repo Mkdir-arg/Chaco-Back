@@ -98,6 +98,7 @@ from programas.services.respuestas_dispositivo import (
 from programas.services.validacion_relevamiento import (
     RespuestasInvalidas,
     avisos_de_archivos_obligatorios,
+    clave_de_adjunto,
     validar_respuestas_con_avisos,
 )
 
@@ -565,7 +566,12 @@ def _guardar_foto(inspeccion, usuario, archivo, descripcion="", uuid_cliente=Non
 def _claves_adjuntadas(inspeccion):
     """Las claves de ARCHIVO del formulario que ya tienen un adjunto recibido en este relevamiento."""
 
-    return set(AdjuntoRespuestaRelevamiento.objects.filter(inspeccion=inspeccion).values_list("clave", flat=True))
+    return {
+        clave_de_adjunto(clave, fila)
+        for clave, fila in AdjuntoRespuestaRelevamiento.objects.filter(inspeccion=inspeccion).values_list(
+            "clave", "fila"
+        )
+    }
 
 
 def _avisos_guardados(inspeccion):
@@ -742,7 +748,7 @@ MENSAJE_CLAVE_NO_ES_ARCHIVO = "Esa clave no es un campo de archivo del formulari
 
 @archivos_atomicos
 @transaction.atomic
-def agregar_adjunto_formulario(usuario, inspeccion, clave, archivo, *, uuid_cliente):
+def agregar_adjunto_formulario(usuario, inspeccion, clave, archivo, *, uuid_cliente, fila=""):
     """El archivo de un campo ARCHIVO del formulario «Relevamiento»: en curso o ya realizado,
     porque la app sin conexión lo manda después del resultado.
 
@@ -759,10 +765,11 @@ def agregar_adjunto_formulario(usuario, inspeccion, clave, archivo, *, uuid_clie
     )
     if previa is not None:
         return previa
-    if not clave_de_archivo_valida(inspeccion, clave):
+    if not clave_de_archivo_valida(inspeccion, clave, fila):
         raise _conflicto_clave_de_archivo()
+    # ``fila``: el ``_fila`` de la celda de un loop (#1496); vacío para un campo suelto.
     adjunto = AdjuntoRespuestaRelevamiento(
-        inspeccion=inspeccion, clave=clave, archivo=archivo, cargado_por=usuario, uuid_cliente=uuid_cliente
+        inspeccion=inspeccion, clave=clave, fila=fila, archivo=archivo, cargado_por=usuario, uuid_cliente=uuid_cliente
     )
     adjunto.full_clean(validate_unique=False)
     try:
