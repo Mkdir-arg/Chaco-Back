@@ -2423,8 +2423,36 @@ class ItemGrupoForm(forms.Form):
         widget=forms.Select(attrs={"class": INPUT_CLASS}),
     )
 
+    # Grupo repetible (#1494, épica #1491): un loop cuyas preguntas se responden una vez
+    # por fila. Si se puede marcar —flag del ambiente, grupo propio— lo decide el
+    # constructor al guardar (`constructor.crear_grupo` / `editar`), que conoce el ítem.
+    repetible = forms.BooleanField(label="Repetible: la persona agrega una fila por cada caso", required=False)
+    etiqueta_fila = forms.CharField(
+        label="Nombre de cada fila",
+        required=False,
+        max_length=60,
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "Ej. Integrante"}),
+    )
+    texto_boton = forms.CharField(
+        label="Texto del botón",
+        required=False,
+        max_length=60,
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "Agregar otro"}),
+    )
+
     def clean_etiqueta(self):
         return (self.cleaned_data.get("etiqueta") or "").strip()
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("repetible"):
+            cleaned["repeticion"] = {
+                "etiqueta_fila": (cleaned.get("etiqueta_fila") or "").strip(),
+                "texto_boton": (cleaned.get("texto_boton") or "").strip(),
+            }
+        else:
+            cleaned["repeticion"] = None
+        return cleaned
 
 
 class ItemTextoForm(forms.Form):
