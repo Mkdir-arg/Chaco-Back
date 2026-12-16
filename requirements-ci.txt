@@ -71,7 +71,7 @@ mkdocs-material==9.7.7
 # `mypy==1.14.1` + `django-stubs==5.1.3` + `djangorestframework-stubs==3.15.2`; esa terna
 # es de la época de Django 5.1 y hoy ni siquiera resuelve (`pip` da `ResolutionImpossible`:
 # drf-stubs 3.17 pide django-stubs 6). Estas son las versiones compatibles con el par que
-# corre el CI, Django 5.2.20 + DRF 3.17.2. Las sube dependabot con el resto.
+# corre el CI, Django 5.2.20 + DRF 3.18.3. Las sube dependabot con el resto.
 mypy==2.1.0
 django-stubs[compatible-mypy]==6.1.2
 djangorestframework-stubs[compatible-mypy]==3.17.0
