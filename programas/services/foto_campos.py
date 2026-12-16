@@ -15,6 +15,14 @@ una respuesta es :func:`claves_de_respuesta`.
 
 #: Tope técnico de filas de un loop (RN-L5). No se configura: protege, no limita.
 MAXIMO_FILAS = 50
+#: El nombre de cada fila de un loop si quien diseñó no puso otro («Fila 2»).
+ETIQUETA_FILA_DEFECTO = "Fila"
+
+
+def etiqueta_de_fila(grupo, numero):
+    """«Integrante 2»: el nombre de la fila del loop de la foto y su número (1, 2…)."""
+    nombre = ((grupo or {}).get("repetible") or {}).get("etiqueta_fila") or ETIQUETA_FILA_DEFECTO
+    return f"{nombre} {numero}"
 
 
 def recorrer(items):

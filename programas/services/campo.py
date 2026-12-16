@@ -47,9 +47,10 @@ from django.utils import timezone
 
 from legajos.models import Ciudadano
 from programas.models import AdjuntoFormulario, OrigenRequisito, Relevamiento, TipoCampo
+from programas.services.condiciones import filas_de
 from programas.services.filas import celdas, problemas_de_forma
 from programas.services.firma import errores_del_firmante, normalizar_firmante
-from programas.services.foto_campos import claves_de_respuesta, repetibles_de
+from programas.services.foto_campos import claves_de_respuesta, es_repetible, etiqueta_de_fila, repetibles_de
 from programas.services.respuestas import aplicar, campos_de, fecha_de_referencia
 
 #: Lo que el legajo acepta como sexo: F, M y X (no binario).
@@ -238,7 +239,14 @@ def revisar_carga(formulario, relevamiento=None, identidad=None):
             efectivas[clave_loop] = decididas.get(clave_loop, [])
             observaciones.extend(_descartes_en_filas(grupo, respuestas.get(clave_loop), efectivas[clave_loop]))
 
-    conocidas = {item.get("clave") for grupo in definicion.get("items", []) for item in grupo.get("items", [])}
+    # Los hijos de un loop no son claves de primer nivel: su respuesta vive en las filas, y
+    # una suelta (una app que no entiende loops) se observa como ajena (#1493).
+    conocidas = {
+        item.get("clave")
+        for grupo in definicion.get("items", [])
+        if not es_repetible(grupo)
+        for item in grupo.get("items", [])
+    }
     conocidas |= claves_de_respuesta(definicion)
     for clave in sorted(set(respuestas) - conocidas):
         observaciones.append(f"La respuesta «{clave}» no pertenece a la definición del canal app.")
@@ -622,16 +630,13 @@ def guardar_adjunto(formulario, *, archivo, pregunta_global=None, requisito_nati
 
 def _descartes_en_filas(grupo, crudas, efectivas):
     """«Se descartó …» por cada respuesta de una fila que el motor escondió en esa fila."""
-    from programas.services.condiciones import filas_de
-
     etiquetas = {campo.get("clave"): campo.get("texto") or campo.get("clave") for campo in grupo.get("items") or []}
-    nombre = (grupo.get("repetible") or {}).get("etiqueta_fila") or "Fila"
     observaciones = []
     for numero, (cruda, efectiva) in enumerate(zip(filas_de(crudas), efectivas, strict=False), start=1):
         for clave in sorted(set(cruda) - set(efectiva) - {"_fila"}):
             if not _vacio(cruda[clave]):
                 observaciones.append(
-                    f"Se descartó la respuesta a «{etiquetas.get(clave, clave)}» en {nombre} {numero}: "
+                    f"Se descartó la respuesta a «{etiquetas.get(clave, clave)}» en {etiqueta_de_fila(grupo, numero)}: "
                     "no correspondía pedirla."
                 )
     return observaciones

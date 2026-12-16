@@ -264,6 +264,11 @@ class AltaDeLaAppTests(TestCase):
         self.assertEqual(len(revision.respuestas["g-familia"]), 60)
         self.assertTrue(any("el máximo es 50" in o for o in revision.observaciones))
 
+    def test_una_respuesta_suelta_a_un_campo_del_loop_se_observa(self):
+        """Una app que no entiende loops manda el campo de la fila en el primer nivel."""
+        revision = self._revisar({"cp-edad": "40"})
+        self.assertIn("La respuesta «cp-edad» no pertenece a la definición del canal app.", revision.observaciones)
+
     def test_lo_oculto_en_una_fila_se_descarta_con_aviso(self):
         revision = self._revisar(familia({"_fila": FILA_A, "cp-nombre": "Ana", "cp-edad": "40", "cp-escuela": "X"}))
         self.assertNotIn("cp-escuela", revision.respuestas["g-familia"][0])
@@ -280,14 +285,20 @@ class RelevamientoYDispositivosTests(SimpleTestCase):
         self.assertEqual(errores, {})
         self.assertEqual(efectivas["g-familia"], [{"_fila": FILA_A, "cp-nombre": "Ana", "cp-edad": "40"}])
 
-        _, errores = validar_respuestas_de_campo(foto_familia(), familia({"_fila": FILA_A, "cp-edad": "x"}))
+        _, errores = validar_respuestas_de_campo(
+            foto_familia(), familia({"_fila": FILA_A, "cp-edad": "x"}, {"_fila": FILA_B, "cp-edad": "30"})
+        )
+        # Todo lo del loop va bajo su clave, una frase por celda, con la fila en el texto.
+        self.assertEqual(set(errores), {"g-familia"})
         self.assertIn("Edad (Integrante 1)", errores["g-familia"])
-        self.assertIn("Nombre (Integrante 1)", errores["cp-nombre"])
+        self.assertIn("«Nombre (Integrante 1)» es obligatorio.", errores["g-familia"])
+        self.assertIn("«Nombre (Integrante 2)» es obligatorio.", errores["g-familia"])
 
     def test_faltantes_de_dispositivos_nombra_la_fila(self):
         faltan = faltantes_de(foto_familia(), familia({"_fila": FILA_A, "cp-nombre": "Ana"}))
         self.assertEqual(
-            [(c["clave"], c["texto"], c["fila"]) for c in faltan], [("cp-edad", "Edad (Integrante 1)", FILA_A)]
+            [(c["clave"], c["texto"], c["grupo"], c["fila"]) for c in faltan],
+            [("cp-edad", "Edad (Integrante 1)", "g-familia", FILA_A)],
         )
 
 

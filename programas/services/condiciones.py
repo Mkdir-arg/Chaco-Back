@@ -393,14 +393,8 @@ def validar_condicion(condicion: Mapping[str, Any] | None, item: Item, anteriore
         if problema_loop is not None:
             errores.append(f"Regla {numero}: {problema_loop}")
             continue
-        if origen.get("tipo") == "grupo" and origen.get("repetible"):
-            # Cantidad de filas del loop (RN-L7): un número contra un número.
-            op = regla.get("op")
-            if op not in OPERADORES_CANTIDAD_FILAS:
-                errores.append(f"Regla {numero}: sobre la cantidad de filas solo se compara con un número.")
-            elif _numero(regla.get("valor")) is None:
-                errores.append(f"Regla {numero}: la cantidad de filas se compara con un número.")
-            continue
+        if _es_loop(origen):
+            continue  # cantidad de filas: ya validada por `_problema_de_loop`
         if origen.get("tipo") != "campo":
             errores.append(f"Regla {numero}: la fuente «{fuente}» no es un campo.")
             continue
@@ -436,10 +430,13 @@ def validar_coherencia(items: Iterable[Item]) -> dict[str, list[str]]:
     return errores
 
 
-def _loop_de(item: Item, anteriores: Mapping[str, Item]) -> str | None:
-    """La clave del loop que contiene a ``item``, o ``None`` si está afuera."""
-    padre = item.get("padre")
-    if isinstance(padre, str) and (anteriores.get(padre) or {}).get("repetible"):
+def _es_loop(item: Item) -> bool:
+    return item.get("tipo") == "grupo" and bool(item.get("repetible"))
+
+
+def _loop_de(padre: Any, anteriores: Mapping[str, Item]) -> str | None:
+    """La clave del loop ``padre``, o ``None`` si no es un loop (o no hay padre)."""
+    if isinstance(padre, str) and _es_loop(anteriores.get(padre) or {}):
         return padre
     return None
 
@@ -451,13 +448,18 @@ def _problema_de_loop(
     cuantificador = regla.get("filas")
     if cuantificador is not None and cuantificador not in CUANTIFICADORES:
         return f"«{cuantificador}» no es alguna, ninguna ni todas las filas."
-    loop_del_item = _loop_de(item, anteriores)
-    loop_de_la_fuente = _loop_de({"padre": origen.get("padre")}, anteriores)
-    if origen.get("tipo") == "grupo" and origen.get("repetible"):
+    loop_del_item = _loop_de(item.get("padre"), anteriores)
+    loop_de_la_fuente = _loop_de(origen.get("padre"), anteriores)
+    if _es_loop(origen):
+        # Cantidad de filas del loop (RN-L7): un número contra un número.
         if fuente == loop_del_item:
             return "una fila no puede depender de la cantidad de filas de su propio grupo."
         if cuantificador is not None:
             return "la cantidad de filas no lleva «alguna / ninguna / todas»."
+        if regla.get("op") not in OPERADORES_CANTIDAD_FILAS:
+            return "sobre la cantidad de filas solo se compara con un número."
+        if _numero(regla.get("valor")) is None:
+            return "la cantidad de filas se compara con un número."
         return None
     if loop_de_la_fuente is None:
         if cuantificador is not None:

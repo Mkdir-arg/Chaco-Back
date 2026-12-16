@@ -88,6 +88,12 @@ def validar_respuestas_de_campo(foto, respuestas, hoy=None):
     return efectivas, errores
 
 
+def _sumar_error_de_loop(errores, clave_loop, texto):
+    """Todos los errores de un loop van juntos bajo su clave, uno por celda: la app los
+    muestra en el bloque del loop y cada uno nombra su fila."""
+    errores[clave_loop] = f"{errores[clave_loop]} {texto}" if clave_loop in errores else texto
+
+
 def _validar_filas(foto, decididas, hoy, errores):
     """Las filas efectivas de cada loop con sus valores ya normalizados; los problemas
     de tipo van a ``errores`` con el nombre de la fila. Los ARCHIVO no se validan acá."""
@@ -100,7 +106,7 @@ def _validar_filas(foto, decididas, hoy, errores):
         guardado, problema = _valor_de_campo(celda.campo, celda.valor)
         clave_loop = celda.grupo["clave"]
         if problema:
-            errores.setdefault(clave_loop, f"{celda.texto}: {problema}")
+            _sumar_error_de_loop(errores, clave_loop, f"{celda.texto}: {problema}")
         else:
             filas[clave_loop][celda.numero - 1][celda.campo["clave"]] = guardado
     return filas
@@ -130,7 +136,7 @@ def validar_respuestas_con_avisos(foto, respuestas, hoy=None, adjuntadas=()):
     # Grupo repetible (#1493): la forma se exige (filas con su `_fila`); el exceso de filas
     # no, se guarda igual (RN-L5). Cada celda visible se valida como un campo suelto.
     for clave_loop, problema in problemas_de_forma(foto, respuestas, tope=False):
-        errores.setdefault(clave_loop, problema)
+        _sumar_error_de_loop(errores, clave_loop, problema)
     filas_validadas = _validar_filas(foto, decididas, hoy, errores)
     valores = {}
     for clave, valor in respuestas.items():
@@ -149,6 +155,9 @@ def validar_respuestas_con_avisos(foto, respuestas, hoy=None, adjuntadas=()):
     for campo in faltantes_de(foto, respuestas, hoy):
         if campo.get("tipo") == "ARCHIVO":
             archivos_faltantes.append(campo)
+        elif campo.get("grupo"):
+            # Una celda de un loop: bajo la clave del loop, con la fila en el texto (#1493).
+            _sumar_error_de_loop(errores, campo["grupo"], f"«{campo.get('texto')}» es obligatorio.")
         elif campo["clave"] not in errores:
             errores[campo["clave"]] = f"«{campo.get('texto') or campo['clave']}» es obligatorio."
     efectivas = {
