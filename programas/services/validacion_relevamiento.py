@@ -155,9 +155,9 @@ def validar_respuestas_con_avisos(foto, respuestas, hoy=None, adjuntadas=()):
     for campo in faltantes_de(foto, respuestas, hoy):
         if campo.get("tipo") == "ARCHIVO":
             archivos_faltantes.append(campo)
-        elif campo.get("grupo"):
+        elif campo.get("loop"):
             # Una celda de un loop: bajo la clave del loop, con la fila en el texto (#1493).
-            _sumar_error_de_loop(errores, campo["grupo"], f"«{campo.get('texto')}» es obligatorio.")
+            _sumar_error_de_loop(errores, campo["loop"], f"«{campo.get('texto')}» es obligatorio.")
         elif campo["clave"] not in errores:
             errores[campo["clave"]] = f"«{campo.get('texto') or campo['clave']}» es obligatorio."
     efectivas = {
