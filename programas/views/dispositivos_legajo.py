@@ -135,7 +135,7 @@ from programas.services.ficha_edificios import (
     nota_de_indicadores,
     redireccion_de_solapa_vieja,
 )
-from programas.services.formulario_app import FormularioDeIngreso
+from programas.services.formulario_app import FormularioDeLaApp
 from programas.services.horarios_dispositivo import reemplazar_franjas
 from programas.services.ingreso import maneja_plazas, plazas_para_ingresar
 from programas.services.inspecciones import (
@@ -1168,7 +1168,7 @@ class EstadiaEgresarView(DispositivoProgramaPermissionMixin, View):
             destino=datos["destino"],
             pertenencias_devueltas=datos["pertenencias_devueltas"],
             formulario=(
-                FormularioDeIngreso(formulario.diseno, formulario.foto, formulario.respuestas(), formulario.archivos())
+                FormularioDeLaApp(formulario.diseno, formulario.foto, formulario.respuestas(), formulario.archivos())
                 if formulario is not None
                 else None
             ),

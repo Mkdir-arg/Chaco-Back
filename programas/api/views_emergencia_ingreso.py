@@ -48,10 +48,10 @@ from programas.services.dispositivos import (
     puede_operar_dispositivo,
 )
 from programas.services.estadias import CAP_ADMITIR, CAP_VER_CIUDADANO, verificar_alojamiento_en_red
+from programas.services.formulario_app import formulario_de_ingreso_de_la_app
 from programas.services.ingreso import (
     buscar_ciudadano_por_dni,
     errores_del_alta_manual,
-    formulario_de_ingreso_de_la_app,
     ingresar_con_formulario,
     plaza_reservada_de,
     plazas_para_ingresar,
@@ -295,7 +295,7 @@ class IngresarView(_VistaDeIngreso):
         return plaza.first(), None
 
     def _formulario(self, dispositivo, envio):
-        """``(FormularioDeIngreso | None, None)`` o ``(None, respuesta)``. Valida antes de escribir."""
+        """``(FormularioDeLaApp | None, None)`` o ``(None, respuesta)``. Valida antes de escribir."""
         return _formulario_o_rechazo(
             lambda: formulario_de_ingreso_de_la_app(dispositivo.tipo_id, envio),
             mensaje_cambio=MENSAJE_FORMULARIO_CAMBIO,

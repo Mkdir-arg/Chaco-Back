@@ -17,7 +17,7 @@ Dos reglas que no se pueden perder:
    no queda un legajo huérfano.
 
 El formulario de ingreso que manda la app se valida en ``programas.services.formulario_app`` (compartido con el
-egreso); el :class:`FormularioDeIngreso` resultante lo guarda :func:`ingresar_con_formulario` junto a la estadía.
+egreso); el :class:`FormularioDeLaApp` resultante lo guarda :func:`ingresar_con_formulario` junto a la estadía.
 """
 
 import logging
@@ -38,14 +38,6 @@ from programas.services.estadias import (
     ingresar_persona,
     liberar_reserva,
     reserva_propia_vigente,
-)
-from programas.services.formulario_app import (  # noqa: F401  (reexport: los nombres vivían acá)
-    FormularioCambio,
-    FormularioDeIngreso,
-    IngresoConArchivo,
-    formulario_de_egreso_de_la_app,
-    formulario_de_ingreso_de_la_app,
-    formulario_de_la_app,
 )
 from programas.services.nombre_plaza import clave_natural
 from programas.services.ocupacion import ESTADO_PRESTADA, ESTADO_RESERVADA, estado_de_plazas
@@ -238,7 +230,7 @@ def ingresar_con_formulario(
 ):
     """El ingreso y, si el tipo lo pide, sus respuestas: **una** transacción (la web y la app la comparten).
 
-    ``formulario`` es un :class:`FormularioDeIngreso` o ``None``. Si guardar las respuestas falla se
+    ``formulario`` es un :class:`FormularioDeLaApp` o ``None``. Si guardar las respuestas falla se
     deshace también la estadía y el alta del legajo; el borrado de un archivo ya escrito es de quien llama
     (``archivos_atomicos``). Deja pasar lo que deja pasar :func:`confirmar_ingreso`.
     """

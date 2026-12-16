@@ -9,7 +9,7 @@ from __future__ import annotations
 from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_date
 
-from programas.forms_dinamicos import _field_para_campo, es_adjunto
+from programas.forms_dinamicos import _field_para_campo
 from programas.models import TipoCampo
 from programas.services.condiciones import esta_vacio
 from programas.services.firma import errores_del_firmante, normalizar_firmante
@@ -24,20 +24,6 @@ class RespuestasInvalidas(ValidationError):
     def __init__(self, por_clave):
         super().__init__({"respuestas": list(por_clave.values())})
         self.por_clave = dict(por_clave)
-
-
-def requiere_archivo(foto, *, firma_bloquea=True):
-    """¿La foto tiene un campo de archivo o firma **obligatorio**? Ese formulario no se completa desde la app.
-
-    ``firma_bloquea=False`` (el egreso, Cambio 637) deja afuera las FIRMA: la app las manda como una imagen en la
-    respuesta, así que solo un ARCHIVO obligatorio la frena.
-
-    La usa solo el formulario de la app, pero se queda acá (junto a ``RespuestasInvalidas``): es una
-    pregunta sobre la foto del formulario, no sobre el ingreso."""
-    return any(
-        campo.get("obligatorio") and (es_adjunto(campo) if firma_bloquea else campo.get("tipo") == TipoCampo.ARCHIVO)
-        for campo in campos_de(foto)
-    )
 
 
 def _es_fecha_iso(valor):
