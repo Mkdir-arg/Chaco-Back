@@ -1,0 +1,15 @@
+{% comment %}
+UNA celda de una fila de un grupo repetible del paso 2 (issue 1495): un texto o un campo. En un loop no hay datos
+fijos del paso 1 (RN-L2). Mismo aspecto que un campo suelto del paso 2, con clases de token en vez de estilos en línea.
+  fila  el dict que arma `InscripcionPaso2Form._campo_de_celda`.
+{% endcomment %}
+{% if fila.tipo == "texto" %}
+<p data-item="{{ fila.clave }}" class="text-sm text-body">{{ fila.texto|urlize }}</p>
+{% else %}
+<div data-item="{{ fila.clave }}"{% if fila.es_checks %} class="nodo-checks"{% endif %}>
+  <label for="{{ fila.bound.id_for_label }}" class="block text-sm font-semibold mb-1 text-heading">{{ fila.label }}{% if fila.obligatorio %} <span class="text-fg-danger">*</span>{% endif %}</label>
+  {{ fila.bound }}
+  {% if fila.es_archivo %}<p class="text-xs mt-1 text-body-subtle">JPG, PNG o PDF, hasta 5 MB.</p>{% endif %}
+  {% for error in fila.bound.errors %}<p class="text-xs mt-1 text-fg-danger">{{ error }}</p>{% endfor %}
+</div>
+{% endif %}

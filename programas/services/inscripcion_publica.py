@@ -223,15 +223,20 @@ def _completar_envio(formulario, form):
     el insert por lotes.
     """
     guardados = set(
-        AdjuntoFormulario.objects.filter(formulario=formulario).values_list("pregunta_global_id", "requisito_nativo_id")
+        AdjuntoFormulario.objects.filter(formulario=formulario).values_list(
+            "pregunta_global_id", "requisito_nativo_id", "fila"
+        )
     )
     nuevos = []
-    for clave, item, archivo in form.archivos():
+    for clave, item, archivo, *resto in form.archivos():
         if not (clave.startswith("pg-") or clave.startswith("rn-")):
             continue  # un campo propio no puede ser archivo (lo veta el constructor)
+        # Grupo repetible (#1495): el archivo de una celda queda atado a su ``_fila``.
+        fila = resto[0] if resto else ""
         referencia = (
             item["id"] if clave.startswith("pg-") else None,
             item["id"] if clave.startswith("rn-") else None,
+            fila,
         )
         if referencia in guardados:
             continue
@@ -240,6 +245,7 @@ def _completar_envio(formulario, form):
                 formulario=formulario,
                 pregunta_global_id=referencia[0],
                 requisito_nativo_id=referencia[1],
+                fila=fila,
                 archivo=archivo,
             )
         )

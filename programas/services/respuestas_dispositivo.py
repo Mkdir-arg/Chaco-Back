@@ -197,8 +197,9 @@ def _guardar_respuestas(modelo, modelo_adjunto, dueno, diseno, foto, respuestas,
     fila.anteriores = anteriores
     fila.actualizado_por = usuario
     fila.save()
-    for clave, archivo in archivos:
-        adjunto = modelo_adjunto(respuestas=fila, clave=clave, archivo=archivo)
+    for clave, archivo, *resto in archivos:
+        # Una celda de un loop trae su ``_fila`` (#1495): el archivo queda atado a esa fila.
+        adjunto = modelo_adjunto(respuestas=fila, clave=clave, archivo=archivo, fila=resto[0] if resto else "")
         adjunto.save()
         anotar_archivo_escrito(adjunto.archivo, asignado=archivo)
     return fila

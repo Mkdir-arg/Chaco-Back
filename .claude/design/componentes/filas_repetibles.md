@@ -1,0 +1,42 @@
+# Componente · Filas repetibles (grupo repetible / loop)
+
+**Clasificación:** Canónico reutilizable. Pieza única (grupo repetible del constructor, épica 1491, issue 1495).
+**Evidencia:** `templates/components/_filas_repetibles.html`, `static/custom/js/nodo-filas-repetibles.js`,
+`static/custom/css/nodo-forms.css` (`.nodo-filas-repetibles__*`, `.nodo-fila-repetible*`),
+`programas/forms_dinamicos.py` (`FilasRepetiblesMixin`).
+**Consumidores de referencia:** formulario del tipo de dispositivo
+(`programas/templates/programas/dispositivos/legajo/_formulario_tipo_filas.html`, celda
+`_formulario_tipo_campo.html`) y paso 2 del link público (`portal/templates/portal/inscripcion/paso2.html`,
+celda `portal/templates/portal/inscripcion/_campo_fila.html`).
+
+## Qué dibuja
+
+Un grupo del formulario marcado como repetible en el constructor: la persona responde sus preguntas una
+vez por fila y agrega las que necesite.
+
+- **Fila:** caja `.nodo-fila-repetible` (borde `border-base`, `radius-lg`, fondo `bg-tertiary`) con
+  `.nodo-fila-repetible__cabecera`: «{nombre de la fila} N» a la izquierda y «Quitar» (botón de texto con
+  `fa-xmark`, `aria-label` con el nombre de la fila) a la derecha. Debajo, la grilla de celdas que pasa el
+  consumidor (`grilla`, por defecto una columna).
+- **Celda:** la dibuja el parcial del consumidor (`campo_template`), el mismo que usa para un campo suelto
+  en esa pantalla. Cada celda conserva `data-item="<clave>"`; lo que la distingue es la fila que la contiene.
+- **Agregar:** `btn-nodo btn-secondary btn-sm` con el texto configurado («Agregar integrante»; por
+  defecto «Agregar otro»). Al llegar al máximo (50) se deshabilita y aparece el aviso `.nodo-filas-repetibles__tope`.
+- **Prototipo:** `<template data-loop-prototipo>` con la marca `__FILA__` en nombres, `id`, `for` y
+  `data-geo-provincia`. «Agregar» la reemplaza por un uuid nuevo.
+
+## Contrato con el servidor
+
+- Cada celda es un field `<clave>__<_fila>`. El oculto `[data-loop-filas]` (`<clave del loop>__filas`)
+  lleva los `_fila` en orden: así el servidor sabe qué filas llegaron, aunque se hayan quitado del medio.
+- Sin JS se ven y se envían las filas que trajo el servidor. Con JS, agregar y quitar disparan `change`
+  en el formulario, así se recalculan las condiciones.
+- Condiciones por fila: los motores de cada pantalla (`nodo-formulario.js`, `nodo-formulario-tipo.js`)
+  leen el loop con `NodoFilasRepetibles.respuestasDe` y ocultan y deshabilitan, fila por fila, con
+  `aplicarEnFilas` (lo oculto no viaja en el POST). Un loop oculto por su condición deshabilita todo,
+  también el oculto de las filas.
+
+## No hacer
+
+- No armar filas repetidas a mano en una pantalla: es este componente o nada.
+- No usar la posición de la fila como identificador: los archivos y el servidor usan el `_fila`.

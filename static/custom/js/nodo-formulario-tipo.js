@@ -59,15 +59,28 @@
 
     function aplicar() {
       var items = leerItems(contenedor, itemsId);
+      var motor = global.NodoCondiciones;
+      // Grupo repetible (issue 1495): los hijos de un loop se leen y se ocultan fila por fila.
+      var loops = motor && motor.loopsDe ? motor.loopsDe(items) : { grupos: new Set(), grupoDe: {} };
+      var filas = global.NodoFilasRepetibles;
+      function hijosDe(clave) { return items.filter(function (i) { return i.padre === clave; }); }
+      function leer(caja) { return valorDe(caja, config.archivoGuardado); }
       var cajas = {};
       var respuestas = {};
       items.forEach(function (item) {
+        if (item.padre && loops.grupos.has(item.padre)) { return; }
         cajas[item.clave] = contenedor.querySelector('[data-item="' + item.clave + '"]');
-        if (item.tipo !== 'campo' || !cajas[item.clave]) { return; }
-        var actual = valorDe(cajas[item.clave], config.archivoGuardado);
+        if (!cajas[item.clave]) { return; }
+        if (loops.grupos.has(item.clave) && filas) {
+          respuestas[item.clave] = filas.respuestasDe(cajas[item.clave], hijosDe(item.clave), leer);
+          return;
+        }
+        if (item.tipo !== 'campo') { return; }
+        var actual = leer(cajas[item.clave]);
         if (actual !== null) { respuestas[item.clave] = actual; }
       });
-      var ocultos = global.NodoCondiciones ? global.NodoCondiciones.aplicar(items, respuestas).ocultos : new Set();
+      var resultado = motor ? motor.aplicar(items, respuestas) : { ocultos: new Set(), efectivas: {} };
+      var ocultos = resultado.ocultos;
       var faltantes = [];
       items.forEach(function (item) {
         var caja = cajas[item.clave];
@@ -78,6 +91,25 @@
         if (!oculto && caja.hasAttribute('data-obligatorio') && !Object.prototype.hasOwnProperty.call(respuestas, item.clave)) {
           faltantes.push(caja.dataset.texto);
         }
+      });
+      loops.grupos.forEach(function (clave) {
+        var caja = cajas[clave];
+        if (!caja || !filas) { return; }
+        var contexto = {};
+        Object.keys(resultado.efectivas || {}).forEach(function (k) { if (k !== clave) { contexto[k] = resultado.efectivas[k]; } });
+        var leidas = respuestas[clave] || [];
+        filas.aplicarEnFilas(caja, hijosDe(clave), leidas, contexto, loops, ocultos.has(clave));
+        if (ocultos.has(clave)) { return; }
+        // Los obligatorios de cada fila que quedaron a la vista y sin responder.
+        filas.filas(caja).forEach(function (fila, i) {
+          var etiqueta = (fila.querySelector('[data-loop-numero]') || {}).textContent || '';
+          fila.querySelectorAll('[data-obligatorio]').forEach(function (celda) {
+            var clave_celda = celda.getAttribute('data-item');
+            if (!celda.hidden && !Object.prototype.hasOwnProperty.call(leidas[i] || {}, clave_celda)) {
+              faltantes.push(celda.dataset.texto + (etiqueta ? ' (' + etiqueta.trim() + ')' : ''));
+            }
+          });
+        });
       });
       if (config.alAplicar) { config.alAplicar({ faltantes: faltantes }); }
     }
