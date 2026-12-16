@@ -103,6 +103,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from core import rbac
+from core.archivos import archivos_atomicos
 from legajos.models import Ciudadano
 from programas.models import (
     Dispositivo,
@@ -680,6 +681,8 @@ def egresar_persona(
     return estadia
 
 
+@archivos_atomicos
+@transaction.atomic
 def egresar_con_formulario(
     *,
     estadia,
@@ -691,28 +694,27 @@ def egresar_con_formulario(
     pertenencias_devueltas=False,
     formulario=None,
 ):
-    """El egreso y, si el tipo lo pide, sus respuestas: **una** transacción (la app de campo la usa).
+    """El egreso y, si el tipo lo pide, sus respuestas: **una** transacción (la web y la app de campo la comparten).
 
-    ``formulario`` es un ``FormularioDeIngreso`` (``programas.services.ingreso``: diseño, foto, respuestas ya
-    validadas y archivos) o ``None``. Si guardar las respuestas falla, la estadía sigue activa. Deja pasar lo que
-    deja pasar :func:`egresar_persona`; el borrado de un archivo ya escrito es de quien llama
-    (``archivos_atomicos``). La web hace lo mismo en ``EgresoEstadiaView._egresar``.
+    ``formulario`` es un ``FormularioDeIngreso`` (``programas.services.formulario_app``: diseño, foto, respuestas ya
+    validadas y archivos) o ``None``. Si guardar las respuestas falla la estadía sigue activa, y
+    ``archivos_atomicos`` (por fuera de la transacción) borra el archivo que ya se hubiera escrito. Deja pasar lo
+    que deja pasar :func:`egresar_persona`. La web (``EstadiaEgresarView``) y la app la llaman igual.
     """
 
-    with transaction.atomic():
-        egresada = egresar_persona(
-            estadia=estadia,
-            usuario=usuario,
-            fecha_egreso=fecha_egreso,
-            motivo=motivo,
-            motivo_egreso=motivo_egreso,
-            destino=destino,
-            pertenencias_devueltas=pertenencias_devueltas,
+    egresada = egresar_persona(
+        estadia=estadia,
+        usuario=usuario,
+        fecha_egreso=fecha_egreso,
+        motivo=motivo,
+        motivo_egreso=motivo_egreso,
+        destino=destino,
+        pertenencias_devueltas=pertenencias_devueltas,
+    )
+    if formulario is not None:
+        guardar_respuestas_egreso(
+            estadia, formulario.diseno, formulario.foto, formulario.respuestas, formulario.archivos, usuario
         )
-        if formulario is not None:
-            guardar_respuestas_egreso(
-                estadia, formulario.diseno, formulario.foto, formulario.respuestas, formulario.archivos, usuario
-            )
     return egresada
 
 

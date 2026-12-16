@@ -33,7 +33,14 @@ from programas.api.serializers_emergencia_ingreso import (
     PersonaDelIngresoRespuestaSerializer,
 )
 from programas.api.throttles import ConsultaPersonasThrottle
-from programas.api.views_emergencia import _SIN_TOKEN, _400, _respuesta_de_validacion, _VistaDeCampo
+from programas.api.views_emergencia import (
+    _SIN_TOKEN,
+    _400,
+    _formulario_o_rechazo,
+    _formulario_vigente_de_la_app,
+    _respuesta_de_validacion,
+    _VistaDeCampo,
+)
 from programas.api.views_emergencia_estadias import _mapa_actualizado
 from programas.models import Dispositivo, MomentoFormulario, Plaza
 from programas.services.dispositivos import (
@@ -42,8 +49,6 @@ from programas.services.dispositivos import (
 )
 from programas.services.estadias import CAP_ADMITIR, CAP_VER_CIUDADANO, verificar_alojamiento_en_red
 from programas.services.ingreso import (
-    FormularioCambio,
-    IngresoConArchivo,
     buscar_ciudadano_por_dni,
     errores_del_alta_manual,
     formulario_de_ingreso_de_la_app,
@@ -52,13 +57,10 @@ from programas.services.ingreso import (
     plazas_para_ingresar,
 )
 from programas.services.plazas_app import dispositivos_de_plazas
-from programas.services.respuestas_dispositivo import formulario_vigente, foto_vigente
-from programas.services.validacion_relevamiento import RespuestasInvalidas, requiere_archivo
 
 CAP_CREAR_CIUDADANO = "ciudadano.crear"
 
 CODIGO_SIN_PERMISO = "SIN_PERMISO"
-CODIGO_FORMULARIO_CAMBIO = "FORMULARIO_CAMBIO"
 CODIGO_INGRESO_CON_ARCHIVO = "INGRESO_CON_ARCHIVO"
 MENSAJE_SIN_INGRESAR = "No tenés permiso para ingresar personas en este dispositivo."
 MENSAJE_SIN_ALTA = "No tenés permiso para dar de alta personas en el padrón."
@@ -183,19 +185,7 @@ class IngresoFormularioView(_VistaDeIngreso):
         dispositivo, rechazo = self._dispositivo(request, dispositivo_id)
         if rechazo is not None:
             return rechazo
-        diseno = formulario_vigente(dispositivo.tipo_id, MomentoFormulario.INGRESO)
-        if diseno is None:
-            return Response({"formulario": None})
-        foto = foto_vigente(diseno)
-        return Response(
-            {
-                "formulario": {
-                    "definicion": foto,
-                    "version": diseno.version,
-                    "requiere_archivo": requiere_archivo(foto),
-                }
-            }
-        )
+        return _formulario_vigente_de_la_app(dispositivo.tipo_id, MomentoFormulario.INGRESO)
 
 
 class IngresarView(_VistaDeIngreso):
@@ -306,23 +296,14 @@ class IngresarView(_VistaDeIngreso):
 
     def _formulario(self, dispositivo, envio):
         """``(FormularioDeIngreso | None, None)`` o ``(None, respuesta)``. Valida antes de escribir."""
-        try:
-            validado = formulario_de_ingreso_de_la_app(dispositivo.tipo_id, envio)
-        except FormularioCambio:
-            return None, Response(
-                {"detail": MENSAJE_FORMULARIO_CAMBIO, "code": CODIGO_FORMULARIO_CAMBIO},
-                status=status.HTTP_409_CONFLICT,
-            )
-        except IngresoConArchivo:
-            return None, Response(
+        return _formulario_o_rechazo(
+            lambda: formulario_de_ingreso_de_la_app(dispositivo.tipo_id, envio),
+            mensaje_cambio=MENSAJE_FORMULARIO_CAMBIO,
+            con_archivo=lambda: Response(
                 {"detail": MENSAJE_INGRESO_CON_ARCHIVO, "code": CODIGO_INGRESO_CON_ARCHIVO},
                 status=status.HTTP_409_CONFLICT,
-            )
-        except RespuestasInvalidas as error:
-            respuesta = _respuesta_de_validacion({"respuestas": list(error.por_clave.values())})
-            respuesta.data["claves"] = error.por_clave
-            return None, respuesta
-        return validado, None
+            ),
+        )
 
     def _ingresar(self, request, dispositivo, datos, persona, plaza, formulario):
         """La estadía y sus respuestas en una transacción (el servicio de siempre revalida y toma la cama)."""

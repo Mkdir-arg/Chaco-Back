@@ -121,7 +121,7 @@ from programas.services.estadias import (
     CAP_VER_CIUDADANO,
     asignar_plaza,
     cambiar_plaza,
-    egresar_persona,
+    egresar_con_formulario,
     liberar_reserva,
     reserva_abierta_de,
     reservar_plaza,
@@ -135,6 +135,7 @@ from programas.services.ficha_edificios import (
     nota_de_indicadores,
     redireccion_de_solapa_vieja,
 )
+from programas.services.formulario_app import FormularioDeIngreso
 from programas.services.horarios_dispositivo import reemplazar_franjas
 from programas.services.ingreso import maneja_plazas, plazas_para_ingresar
 from programas.services.inspecciones import (
@@ -149,7 +150,6 @@ from programas.services.respuestas_dispositivo import (
     formularios_de_estadia,
     formularios_respondidos,
     guardar_respuestas_alta,
-    guardar_respuestas_egreso,
 )
 from programas.services.sectores_plazas import (
     se_puede_cambiar_plaza,
@@ -1154,31 +1154,25 @@ class EstadiaEgresarView(DispositivoProgramaPermissionMixin, View):
         return redirect(volver)
 
     @staticmethod
-    @archivos_atomicos
     def _egresar(request, estadia, datos, formulario):
-        """El egreso y, si el tipo lo pide, sus respuestas: **una** transacción. El servicio de siempre no
-        cambia; si guardar las respuestas falla la estadía sigue activa, y `archivos_atomicos` borra el
-        archivo que ya se hubiera escrito."""
+        """El egreso y, si el tipo lo pide, sus respuestas: **una** transacción, la misma del servicio que usa la
+        app (`egresar_con_formulario`: si guardar las respuestas falla la estadía sigue activa y se borra el
+        archivo que ya se hubiera escrito)."""
 
-        with transaction.atomic():
-            egresar_persona(
-                estadia=estadia,
-                usuario=request.user,
-                fecha_egreso=datos["fecha_egreso"],
-                motivo=datos["observaciones"],
-                motivo_egreso=datos["motivo"],
-                destino=datos["destino"],
-                pertenencias_devueltas=datos["pertenencias_devueltas"],
-            )
-            if formulario is not None:
-                guardar_respuestas_egreso(
-                    estadia,
-                    formulario.diseno,
-                    formulario.foto,
-                    formulario.respuestas(),
-                    formulario.archivos(),
-                    request.user,
-                )
+        egresar_con_formulario(
+            estadia=estadia,
+            usuario=request.user,
+            fecha_egreso=datos["fecha_egreso"],
+            motivo=datos["observaciones"],
+            motivo_egreso=datos["motivo"],
+            destino=datos["destino"],
+            pertenencias_devueltas=datos["pertenencias_devueltas"],
+            formulario=(
+                FormularioDeIngreso(formulario.diseno, formulario.foto, formulario.respuestas(), formulario.archivos())
+                if formulario is not None
+                else None
+            ),
+        )
 
     @staticmethod
     def _volver(request, dispositivo, estadia):

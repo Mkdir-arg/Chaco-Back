@@ -582,7 +582,7 @@ class EgresoConFormularioTests(_Base):
         self._nada_escrito()
 
     def test_si_guardar_las_respuestas_explota_la_estadia_sigue_activa(self):
-        with patch("programas.views.dispositivos_legajo.guardar_respuestas_egreso", side_effect=RuntimeError("falla")):
+        with patch("programas.services.estadias.guardar_respuestas_egreso", side_effect=RuntimeError("falla")):
             with self.assertRaises(RuntimeError):
                 self._post(self._datos())
 

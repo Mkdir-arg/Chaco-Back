@@ -16,13 +16,11 @@ Dos reglas que no se pueden perder:
    transacción que la estadía: un paso intermedio nunca escribe, y si el ingreso falla
    no queda un legajo huérfano.
 
-También valida el formulario de ingreso que manda la app (:func:`formulario_de_ingreso_de_la_app`):
-antes de escribir nada, contra la versión vigente y sin archivos; el resultado es un
-:class:`FormularioDeIngreso` que :func:`ingresar_con_formulario` guarda junto a la estadía.
+El formulario de ingreso que manda la app se valida en ``programas.services.formulario_app`` (compartido con el
+egreso); el :class:`FormularioDeIngreso` resultante lo guarda :func:`ingresar_con_formulario` junto a la estadía.
 """
 
 import logging
-from collections.abc import Sequence
 from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
@@ -33,9 +31,7 @@ from core.dni import normalizar_dni
 from legajos.forms import CiudadanoConfirmarForm, CiudadanoManualForm
 from legajos.models import Ciudadano
 from legajos.services import CiudadanosService
-from programas.forms_dinamicos import es_adjunto, imagen_desde_trazo, sin_archivos, valor_de_firma
-from programas.models import MomentoFormulario, Plaza, ReservaPlaza, Sector, TipoCampo
-from programas.services.condiciones import esta_vacio
+from programas.models import Plaza, ReservaPlaza, Sector
 from programas.services.dispositivos import bloquear_instituciones, dispositivos_en_alcance, q_edificios_en_alcance
 from programas.services.estadias import (
     CAP_ADMITIR,
@@ -43,17 +39,19 @@ from programas.services.estadias import (
     liberar_reserva,
     reserva_propia_vigente,
 )
-from programas.services.firma import MENSAJE_FIRMA_FORMATO, errores_del_firmante
+from programas.services.formulario_app import (  # noqa: F401  (reexport: los nombres vivían acá)
+    FormularioCambio,
+    FormularioDeIngreso,
+    IngresoConArchivo,
+    formulario_de_egreso_de_la_app,
+    formulario_de_ingreso_de_la_app,
+    formulario_de_la_app,
+)
 from programas.services.nombre_plaza import clave_natural
 from programas.services.ocupacion import ESTADO_PRESTADA, ESTADO_RESERVADA, estado_de_plazas
-from programas.services.respuestas import aplicar, campos_de
 from programas.services.respuestas_dispositivo import (
-    faltantes_de,
-    formulario_vigente,
-    foto_vigente,
     guardar_respuestas_ingreso,
 )
-from programas.services.validacion_relevamiento import RespuestasInvalidas, validar_respuestas_con_avisos
 
 logger = logging.getLogger(__name__)
 
@@ -225,109 +223,6 @@ def plazas_para_ingresar(dispositivo, *, puede_ver_personas=False, plaza_propia_
             }
         )
     return armados, elegibles
-
-
-class FormularioCambio(Exception):
-    """La versión del formulario de ingreso que mandó la app ya no es la vigente (o el tipo ya no lo pide)."""
-
-
-class IngresoConArchivo(Exception):
-    """El formulario de ingreso pide un archivo o una firma obligatorios y la app no los puede mandar."""
-
-
-class FormularioDeIngreso(NamedTuple):
-    """El formulario de ingreso ya validado: lo que :func:`ingresar_con_formulario` guarda junto a la estadía."""
-
-    diseno: object
-    foto: object
-    respuestas: dict
-    archivos: Sequence[tuple[str, object]]
-
-
-def _firmas_de_la_app(foto, crudas):
-    """Las firmas del envío: ``({clave: firmante}, {clave: archivo}, {clave: error})`` de las FIRMA visibles.
-
-    Cada una llega como ``{"firma": "data:image/png;base64,…", "firmante": {"nombre", "dni"}}``: la imagen se
-    decodifica con las mismas reglas que la web (``imagen_desde_trazo``: formato, tamaño y contenido) y el
-    firmante con ``errores_del_firmante``. El nombre del archivo lo genera el sistema.
-    """
-    campos = {campo["clave"]: campo for campo in campos_de(foto) if campo.get("tipo") == TipoCampo.FIRMA}
-    enviadas = {clave: valor for clave, valor in crudas.items() if clave in campos and not esta_vacio(valor)}
-    if not enviadas:
-        return {}, {}, {}
-    _, ocultos, _ = aplicar(foto, {**sin_archivos(foto, crudas), **enviadas})
-    firmantes, archivos, errores = {}, {}, {}
-    for clave, valor in enviadas.items():
-        if clave in ocultos:
-            continue
-        etiqueta = campos[clave].get("texto") or clave
-        problema = None
-        if not isinstance(valor, dict) or not isinstance(valor.get("firma"), str) or not valor["firma"]:
-            problema = MENSAJE_FIRMA_FORMATO
-        else:
-            problema = (errores_del_firmante(valor.get("firmante")) or [None])[0]
-            if problema is None:
-                try:
-                    archivos[clave] = imagen_desde_trazo(valor["firma"], nombre=f"firma-{clave}.png")
-                except ValidationError as error:
-                    problema = error.messages[0]
-        if problema is None:
-            firmantes[clave] = valor["firmante"]
-        else:
-            errores[clave] = f"«{etiqueta}»: {problema}"
-    return firmantes, archivos, errores
-
-
-def formulario_de_la_app(tipo_id, envio, momento, *, con_firma=False):
-    """El formulario del ``momento`` (ingreso o egreso) que manda la app, validado **antes** de escribir nada.
-
-    ``envio`` es ``{version, respuestas}`` o ``None``. Devuelve un :class:`FormularioDeIngreso` (la misma forma
-    sirve para los dos momentos) o ``None`` si el tipo no pide formulario. Los ARCHIVO no viajan: se descartan.
-    Las FIRMA tampoco, salvo con ``con_firma`` (el egreso): entonces llegan como imagen en la respuesta y salen
-    en ``archivos`` junto con el valor ya armado (firmante, fecha del servidor y nombre del archivo).
-
-    Levanta :class:`FormularioCambio` (la versión ya no es la vigente), :class:`IngresoConArchivo` (un archivo
-    obligatorio visible —con ``con_firma`` una firma obligatoria no cuenta: falta y es un 400—: el momento se
-    hace en el backoffice) o :class:`RespuestasInvalidas` (``por_clave`` con lo que no pasa el motor).
-    """
-    diseno = formulario_vigente(tipo_id, momento)
-    if envio is not None and (diseno is None or envio["version"] != diseno.version):
-        raise FormularioCambio
-    if diseno is None:
-        return None
-    foto = foto_vigente(diseno)
-    crudas = (envio or {}).get("respuestas") or {}
-    respuestas = sin_archivos(foto, crudas)
-    firmantes, archivos_de_firma, errores_de_firma = {}, {}, {}
-    if con_firma:
-        firmantes, archivos_de_firma, errores_de_firma = _firmas_de_la_app(foto, crudas)
-        respuestas.update(firmantes)
-        # Una firma inválida no cuenta como respondida: el error ya lo trae `errores_de_firma`.
-        faltan_archivos = [c for c in faltantes_de(foto, respuestas) if c.get("tipo") == TipoCampo.ARCHIVO]
-    else:
-        faltan_archivos = [c for c in faltantes_de(foto, respuestas) if es_adjunto(c)]
-    if faltan_archivos:
-        raise IngresoConArchivo
-    efectivas, errores, _avisos = validar_respuestas_con_avisos(foto, respuestas)
-    errores = {**errores, **errores_de_firma}
-    if errores:
-        raise RespuestasInvalidas(errores)
-    archivos = []
-    for clave in firmantes:
-        if clave in efectivas:
-            efectivas[clave] = valor_de_firma({**firmantes[clave], "archivo": archivos_de_firma[clave]}, clave=clave)
-            archivos.append((clave, archivos_de_firma[clave]))
-    return FormularioDeIngreso(diseno, foto, efectivas, archivos)
-
-
-def formulario_de_ingreso_de_la_app(tipo_id, envio):
-    """El formulario de **ingreso** que manda la app (:func:`formulario_de_la_app` con ``INGRESO``)."""
-    return formulario_de_la_app(tipo_id, envio, MomentoFormulario.INGRESO)
-
-
-def formulario_de_egreso_de_la_app(tipo_id, envio):
-    """El formulario de **egreso** que manda la app (:func:`formulario_de_la_app` con ``EGRESO``)."""
-    return formulario_de_la_app(tipo_id, envio, MomentoFormulario.EGRESO, con_firma=True)
 
 
 def ingresar_con_formulario(

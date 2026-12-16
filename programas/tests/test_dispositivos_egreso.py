@@ -286,7 +286,7 @@ class EgresoPantallaTests(BaseEgreso):
         otro = Client(enforce_csrf_checks=True)
         otro.force_login(self.operador_parador)
 
-        with mock.patch("programas.views.dispositivos_legajo.egresar_persona") as servicio:
+        with mock.patch("programas.views.dispositivos_legajo.egresar_con_formulario") as servicio:
             respuesta = self._post(cliente=otro)
 
         self.assertEqual(respuesta.status_code, 404)

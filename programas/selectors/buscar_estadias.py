@@ -4,17 +4,15 @@ Solo arma el filtro; quien llama decide si la búsqueda corresponde (sin ``ciuda
 ``programas.services.plazas_app.estadias_de_la_app``).
 """
 
-import re
-
 from django.db.models import Q
+
+from core.dni import dni_bien_escrito, normalizar_dni
 
 #: Menos que esto no es una búsqueda: «a» trae a medio padrón.
 MINIMO_BUSQUEDA = 2
 #: Tope de lo que se mira del texto: palabras y largo (el resto no cambia el resultado).
 MAXIMO_PALABRAS = 5
 MAXIMO_LARGO = 80
-
-_SEPARADORES_DE_DNI = re.compile(r"[.\s-]")
 
 
 def q_buscar_estadias(texto):
@@ -27,8 +25,8 @@ def q_buscar_estadias(texto):
     texto = (texto or "").strip()[:MAXIMO_LARGO]
     if len(texto) < MINIMO_BUSQUEDA:
         return None
-    dni = _SEPARADORES_DE_DNI.sub("", texto)
-    if dni.isdigit():
+    dni = normalizar_dni(texto)
+    if dni and dni_bien_escrito(texto):
         return Q(ciudadano__dni__icontains=dni) if len(dni) >= MINIMO_BUSQUEDA else None
     condicion = Q()
     for palabra in texto.replace(",", " ").split()[:MAXIMO_PALABRAS]:
