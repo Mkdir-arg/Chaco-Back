@@ -15,7 +15,6 @@ from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.response import Response
 
-from core.archivos import archivos_atomicos
 from programas.api.serializers_emergencia_estadias import (
     AccionDeEstadiaSerializer,
     CambiarPlazaEnvioSerializer,
@@ -25,23 +24,26 @@ from programas.api.serializers_emergencia_estadias import (
 )
 from programas.api.serializers_emergencia_ingreso import FormularioDeIngresoRespuestaSerializer
 from programas.api.serializers_emergencia_plazas import MapaDelEdificioSerializer
-from programas.api.views_emergencia import _SIN_MODULO, _SIN_TOKEN, _respuesta_de_validacion, _VistaDeCampo
+from programas.api.views_emergencia import (
+    _SIN_MODULO,
+    _SIN_TOKEN,
+    _formulario_o_rechazo,
+    _formulario_vigente_de_la_app,
+    _respuesta_de_validacion,
+    _VistaDeCampo,
+)
 from programas.models import Estadia, MomentoFormulario, MotivoEgreso, Plaza
 from programas.services.dispositivos import puede_operar_plaza
 from programas.services.estadias import CAP_ADMITIR, CAP_EGRESAR, asignar_plaza, cambiar_plaza, egresar_con_formulario
 from programas.services.ingreso import (
-    FormularioCambio,
-    IngresoConArchivo,
     formulario_de_egreso_de_la_app,
     plazas_para_ingresar,
 )
 from programas.services.plazas_app import edificio_de_plazas, mapa_del_edificio, q_plazas_en_alcance
-from programas.services.respuestas_dispositivo import formulario_vigente, foto_vigente
-from programas.services.validacion_relevamiento import RespuestasInvalidas, requiere_archivo
+from programas.services.respuestas_dispositivo import formulario_vigente
 
 CODIGO_EGRESO_CON_FORMULARIO = "EGRESO_CON_FORMULARIO"
 MENSAJE_EGRESO_CON_FORMULARIO = "Este egreso se registra desde el backoffice."
-CODIGO_FORMULARIO_CAMBIO = "FORMULARIO_CAMBIO"
 MENSAJE_FORMULARIO_CAMBIO = "El formulario de egreso cambió. Volvé a cargarlo."
 MENSAJE_SIN_EGRESAR = "No tenés permiso para registrar egresos en este dispositivo."
 MENSAJE_SIN_CAMBIAR = "No tenés permiso para cambiar de plaza a personas de este dispositivo."
@@ -98,19 +100,7 @@ class EgresoFormularioView(_VistaDeEstadia):
         estadia = self._estadia(request, pk)
         if not puede_operar_plaza(request.user, estadia.dispositivo, estadia.plaza_id, CAP_EGRESAR):
             return self._sin_capacidad(MENSAJE_SIN_EGRESAR)
-        diseno = formulario_vigente(estadia.dispositivo.tipo_id, MomentoFormulario.EGRESO)
-        if diseno is None:
-            return Response({"formulario": None})
-        foto = foto_vigente(diseno)
-        return Response(
-            {
-                "formulario": {
-                    "definicion": foto,
-                    "version": diseno.version,
-                    "requiere_archivo": requiere_archivo(foto, firma_bloquea=False),
-                }
-            }
-        )
+        return _formulario_vigente_de_la_app(estadia.dispositivo.tipo_id, MomentoFormulario.EGRESO)
 
 
 class EgresarEstadiaView(_VistaDeEstadia):
@@ -159,18 +149,16 @@ class EgresarEstadiaView(_VistaDeEstadia):
             MotivoEgreso.objects.filter(pk=datos["motivo_egreso_id"]).first() if datos["motivo_egreso_id"] else None
         )
 
-        # Una firma ya escrita se borra si algo falla después (`archivos_atomicos`, como la web).
-        egresar = archivos_atomicos(
-            lambda: egresar_con_formulario(
-                estadia=estadia,
-                usuario=request.user,
-                fecha_egreso=datos["fecha_egreso"],
-                motivo=datos["observaciones"],
-                motivo_egreso=motivo,
-                destino=datos["destino"],
-                pertenencias_devueltas=datos["pertenencias_devueltas"],
-                formulario=formulario,
-            )
+        # Una firma ya escrita se borra si algo falla después: ya lo hace `egresar_con_formulario`.
+        egresar = lambda: egresar_con_formulario(  # noqa: E731
+            estadia=estadia,
+            usuario=request.user,
+            fecha_egreso=datos["fecha_egreso"],
+            motivo=datos["observaciones"],
+            motivo_egreso=motivo,
+            destino=datos["destino"],
+            pertenencias_devueltas=datos["pertenencias_devueltas"],
+            formulario=formulario,
         )
         _, respuesta = self._ejecutar(egresar, sin_permiso=self._sin_capacidad(MENSAJE_SIN_EGRESAR))
         if respuesta is not None:
@@ -186,19 +174,11 @@ class EgresarEstadiaView(_VistaDeEstadia):
 
     def _formulario(self, estadia, envio):
         """``(FormularioDeIngreso | None, None)`` o ``(None, respuesta)``. Valida antes de escribir."""
-        try:
-            return formulario_de_egreso_de_la_app(estadia.dispositivo.tipo_id, envio), None
-        except FormularioCambio:
-            return None, Response(
-                {"detail": MENSAJE_FORMULARIO_CAMBIO, "code": CODIGO_FORMULARIO_CAMBIO},
-                status=status.HTTP_409_CONFLICT,
-            )
-        except IngresoConArchivo:
-            return None, self._con_formulario()
-        except RespuestasInvalidas as error:
-            respuesta = _respuesta_de_validacion({"respuestas": list(error.por_clave.values())})
-            respuesta.data["claves"] = error.por_clave
-            return None, respuesta
+        return _formulario_o_rechazo(
+            lambda: formulario_de_egreso_de_la_app(estadia.dispositivo.tipo_id, envio),
+            mensaje_cambio=MENSAJE_FORMULARIO_CAMBIO,
+            con_archivo=self._con_formulario,
+        )
 
 
 class PlazasParaCambioView(_VistaDeEstadia):

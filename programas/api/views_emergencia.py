@@ -81,6 +81,9 @@ from programas.services.emergencia_programa import (
     recibe_kits,
     roles_en_app,
 )
+from programas.services.formulario_app import FormularioCambio, IngresoConArchivo, requiere_archivo_de_la_app
+from programas.services.respuestas_dispositivo import formulario_vigente, foto_vigente
+from programas.services.validacion_relevamiento import RespuestasInvalidas
 
 MENSAJE_SIN_MODULO = "El usuario no tiene acceso al módulo Emergencia."
 MENSAJE_SIN_RELEVAR = (
@@ -98,6 +101,7 @@ MENSAJE_SIN_ADMITIR = (
 CODIGO_SIN_MODULO = "SIN_MODULO"
 CODIGO_VALIDACION = "VALIDACION"
 CODIGO_UUID_EN_USO = "UUID_EN_USO"
+CODIGO_FORMULARIO_CAMBIO = "FORMULARIO_CAMBIO"
 
 _AUTENTICACION = [TokenAuthentication, SessionAuthentication]
 
@@ -205,6 +209,44 @@ def _respuesta_de_validacion(errores):
     respuesta = _respuesta_400(errores)
     respuesta.data["code"] = CODIGO_VALIDACION
     return respuesta
+
+
+def _formulario_vigente_de_la_app(tipo_id, momento):
+    """``GET .../formulario/`` del ingreso y del egreso: ``{"formulario": {definicion, version, requiere_archivo}}``
+    con la versión vigente del ``momento``, o ``{"formulario": None}`` si el tipo no pide ninguno."""
+    diseno = formulario_vigente(tipo_id, momento)
+    if diseno is None:
+        return Response({"formulario": None})
+    foto = foto_vigente(diseno)
+    return Response(
+        {
+            "formulario": {
+                "definicion": foto,
+                "version": diseno.version,
+                "requiere_archivo": requiere_archivo_de_la_app(foto, momento),
+            }
+        }
+    )
+
+
+def _formulario_o_rechazo(validar, *, mensaje_cambio, con_archivo):
+    """``(FormularioDeIngreso | None, None)`` o ``(None, respuesta)``: valida antes de escribir.
+
+    ``validar`` es una función sin argumentos (``formulario_de_*_de_la_app`` ya armada). Traduce los rechazos:
+    versión vieja → 409 ``FORMULARIO_CAMBIO``; archivo obligatorio → lo que arme ``con_archivo()``; respuestas
+    que no pasan el motor → 400 ``VALIDACION`` con ``claves``."""
+    try:
+        return validar(), None
+    except FormularioCambio:
+        return None, Response(
+            {"detail": mensaje_cambio, "code": CODIGO_FORMULARIO_CAMBIO}, status=status.HTTP_409_CONFLICT
+        )
+    except IngresoConArchivo:
+        return None, con_archivo()
+    except RespuestasInvalidas as error:
+        respuesta = _respuesta_de_validacion({"respuestas": list(error.por_clave.values())})
+        respuesta.data["claves"] = error.por_clave
+        return None, respuesta
 
 
 def _respuesta_409(cambio):
