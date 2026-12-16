@@ -8,7 +8,7 @@
  * oculto cuenta como vacío para los que dependen de él; el hijo de un grupo
  * oculto está oculto.
  *
- * Grupo repetible (#1493): un grupo con `repetible: true` es un loop; su respuesta
+ * Grupo repetible (issue 1493): un grupo con `repetible: true` es un loop; su respuesta
  * es una lista de filas `[{_fila, <clave>: valor}]` y sus hijos se evalúan fila por
  * fila. Desde afuera, una regla mira un campo del loop con `filas: alguna | ninguna
  * | todas`, o el loop mismo como fuente para comparar la cantidad de filas.
