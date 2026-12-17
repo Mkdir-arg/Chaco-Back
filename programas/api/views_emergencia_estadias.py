@@ -35,10 +35,8 @@ from programas.api.views_emergencia import (
 from programas.models import Estadia, MomentoFormulario, MotivoEgreso, Plaza
 from programas.services.dispositivos import puede_operar_plaza
 from programas.services.estadias import CAP_ADMITIR, CAP_EGRESAR, asignar_plaza, cambiar_plaza, egresar_con_formulario
-from programas.services.ingreso import (
-    formulario_de_egreso_de_la_app,
-    plazas_para_ingresar,
-)
+from programas.services.formulario_app import formulario_de_egreso_de_la_app
+from programas.services.ingreso import plazas_para_ingresar
 from programas.services.plazas_app import edificio_de_plazas, mapa_del_edificio, q_plazas_en_alcance
 from programas.services.respuestas_dispositivo import formulario_vigente
 
@@ -150,17 +148,19 @@ class EgresarEstadiaView(_VistaDeEstadia):
         )
 
         # Una firma ya escrita se borra si algo falla después: ya lo hace `egresar_con_formulario`.
-        egresar = lambda: egresar_con_formulario(  # noqa: E731
-            estadia=estadia,
-            usuario=request.user,
-            fecha_egreso=datos["fecha_egreso"],
-            motivo=datos["observaciones"],
-            motivo_egreso=motivo,
-            destino=datos["destino"],
-            pertenencias_devueltas=datos["pertenencias_devueltas"],
-            formulario=formulario,
+        _, respuesta = self._ejecutar(
+            lambda: egresar_con_formulario(
+                estadia=estadia,
+                usuario=request.user,
+                fecha_egreso=datos["fecha_egreso"],
+                motivo=datos["observaciones"],
+                motivo_egreso=motivo,
+                destino=datos["destino"],
+                pertenencias_devueltas=datos["pertenencias_devueltas"],
+                formulario=formulario,
+            ),
+            sin_permiso=self._sin_capacidad(MENSAJE_SIN_EGRESAR),
         )
-        _, respuesta = self._ejecutar(egresar, sin_permiso=self._sin_capacidad(MENSAJE_SIN_EGRESAR))
         if respuesta is not None:
             return respuesta
         return Response({"ok": True, "mapa": _mapa_actualizado(request, estadia.dispositivo, edificio_id)})
@@ -173,7 +173,7 @@ class EgresarEstadiaView(_VistaDeEstadia):
         )
 
     def _formulario(self, estadia, envio):
-        """``(FormularioDeIngreso | None, None)`` o ``(None, respuesta)``. Valida antes de escribir."""
+        """``(FormularioDeLaApp | None, None)`` o ``(None, respuesta)``. Valida antes de escribir."""
         return _formulario_o_rechazo(
             lambda: formulario_de_egreso_de_la_app(estadia.dispositivo.tipo_id, envio),
             mensaje_cambio=MENSAJE_FORMULARIO_CAMBIO,

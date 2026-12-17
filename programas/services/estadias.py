@@ -696,7 +696,7 @@ def egresar_con_formulario(
 ):
     """El egreso y, si el tipo lo pide, sus respuestas: **una** transacción (la web y la app de campo la comparten).
 
-    ``formulario`` es un ``FormularioDeIngreso`` (``programas.services.formulario_app``: diseño, foto, respuestas ya
+    ``formulario`` es un ``FormularioDeLaApp`` (``programas.services.formulario_app``: diseño, foto, respuestas ya
     validadas y archivos) o ``None``. Si guardar las respuestas falla la estadía sigue activa, y
     ``archivos_atomicos`` (por fuera de la transacción) borra el archivo que ya se hubiera escrito. Deja pasar lo
     que deja pasar :func:`egresar_persona`. La web (``EstadiaEgresarView``) y la app la llaman igual.
