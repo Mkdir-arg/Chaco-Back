@@ -10,6 +10,7 @@ sin importar del portal.
 
 import base64
 import binascii
+import uuid
 from pathlib import Path
 
 from django import forms
@@ -18,6 +19,8 @@ from django.core.files.base import ContentFile
 
 from core.validators import validar_firma
 from programas.models import TipoCampo
+from programas.services.condiciones import filas_de
+from programas.services.filas import celdas, es_id_de_fila
 from programas.services.firma import (
     FIRMA_MAX_BYTES,
     MENSAJE_FIRMA_FORMATO,
@@ -29,7 +32,8 @@ from programas.services.firma import (
     texto_del_firmante,
     validar_imagen_de_firma,
 )
-from programas.services.respuestas import aplicar, campos_de, planos_de
+from programas.services.foto_campos import MAXIMO_FILAS, es_repetible, etiqueta_de_fila, todos_los_campos
+from programas.services.respuestas import aplicar, planos_de
 from programas.services.respuestas_dispositivo import faltantes_de, formulario_vigente, foto_vigente
 
 INPUT_CLASS = "nodo-field w-full"
@@ -266,7 +270,176 @@ def serializar_valor(valor):
     return valor
 
 
-class RespuestasDisenoForm(forms.Form):
+# ── Grupo repetible (#1495, épica #1491) ─────────────────────────────────────
+
+#: Lo que el navegador reemplaza por el id de la fila nueva al clonar el prototipo.
+MARCA_FILA_NUEVA = "__FILA__"
+
+
+class FilasRepetiblesMixin:
+    """Los loops de un formulario armado desde una foto: lo comparten el paso 2 del link
+    (``InscripcionPaso2Form``) y el de un tipo de dispositivo (``RespuestasDisenoForm``).
+
+    Cada celda (fila × campo) es un field nombrado ``<clave>__<_fila>``. Las filas que
+    vienen en el POST las dice el oculto ``<clave del loop>__filas`` (los ``_fila``
+    separados por coma, en orden), así el navegador agrega y quita filas sin que el
+    servidor tenga que adivinar cuántas hay. Sin POST salen las guardadas o, si no hay,
+    una fila vacía. El prototipo (``MARCA_FILA_NUEVA``) se dibuja aparte, para clonar.
+
+    Lo que cada formulario define: ``_campo_de_celda(item, nombre, guardada, prototipo)``,
+    que arma el field (y, si no es prototipo, lo registra en ``self.fields``) y devuelve el
+    dict que dibuja el template, como ``_preparar_campo``.
+    """
+
+    def _iniciar_loops(self):
+        self._celdas = []  # [(clave_loop, _fila, item, nombre)]
+        self._ids_por_loop = {}
+        self._problemas_de_filas = []
+
+    def nombre_de_celda(self, clave, fila):
+        return f"{clave}__{fila}"
+
+    def _ids_de_filas(self, clave_loop, guardadas):
+        """Los ``_fila`` del loop, en orden: los del POST, o los guardados, o uno nuevo."""
+        if self.is_bound:
+            crudo = str(self.data.get(self.add_prefix(f"{clave_loop}__filas"), "") or "")
+            # Se corta apenas se pasa el tope: el POST del link público no tiene login y
+            # puede traer decenas de miles de ids.
+            partes = crudo.split(",", MAXIMO_FILAS * 2 + 1)
+            validos, vistos, mal_armada = [], set(), False
+            for parte in partes:
+                fila = parte.strip()
+                if not fila:
+                    continue
+                if len(fila) > 36 or not es_id_de_fila(fila) or fila in vistos:
+                    mal_armada = True
+                    continue
+                vistos.add(fila)
+                validos.append(fila)
+                if len(validos) > MAXIMO_FILAS:
+                    self._problemas_de_filas.append(f"Se pueden cargar hasta {MAXIMO_FILAS} filas por grupo.")
+                    break
+            if mal_armada:
+                self._problemas_de_filas.append("Una fila del formulario llegó mal armada: recargá la página.")
+            return validos[:MAXIMO_FILAS]
+        ids = [str(fila.get("_fila")) for fila in filas_de(guardadas) if es_id_de_fila(fila.get("_fila"))]
+        return ids or [str(uuid.uuid4())]
+
+    def _preparar_loop(self, grupo, guardadas):
+        """El dict que dibuja ``components/_filas_repetibles.html`` para un loop."""
+        clave = grupo["clave"]
+        por_id = {str(fila.get("_fila")): fila for fila in filas_de(guardadas)}
+        ids = self._ids_de_filas(clave, guardadas)
+        self._ids_por_loop[clave] = ids
+        campos = [item for item in grupo.get("items") or [] if item.get("tipo_item") == "campo"]
+
+        def celdas_de(fila, prototipo=False):
+            salida = []
+            for item in grupo.get("items") or []:
+                if item.get("tipo_item") != "campo":
+                    salida.append({"tipo": "texto", "clave": item["clave"], "texto": item.get("texto", "")})
+                    continue
+                nombre = self.nombre_de_celda(item["clave"], fila)
+                guardada = None if prototipo else (por_id.get(fila) or {}).get(item["clave"])
+                if not prototipo:
+                    self._celdas.append((clave, fila, item, nombre))
+                salida.append(self._campo_de_celda(item, nombre, guardada, prototipo))
+            return salida
+
+        filas = [
+            {"id": fila, "numero": numero, "etiqueta": etiqueta_de_fila(grupo, numero), "items": celdas_de(fila)}
+            for numero, fila in enumerate(ids, start=1)
+        ]
+        return {
+            "tipo": "loop",
+            "clave": clave,
+            "titulo": grupo.get("titulo", ""),
+            "subtitulo": grupo.get("subtitulo", ""),
+            "repetible": grupo.get("repetible") or {},
+            "etiqueta_prototipo": etiqueta_de_fila(grupo, MARCA_FILA_NUEVA),
+            "nombre_filas": self.add_prefix(f"{clave}__filas"),
+            "ids": ",".join(ids),
+            "maximo": MAXIMO_FILAS,
+            "marca": MARCA_FILA_NUEVA,
+            "filas": filas,
+            "prototipo": celdas_de(MARCA_FILA_NUEVA, prototipo=True),
+            "campos": campos,
+        }
+
+    def _filas_de(self, cleaned, serializar, guardadas=None):
+        """``{clave_loop: [fila]}`` con lo respondido en cada celda, antes de las condiciones."""
+        loops = {}
+        guardadas = guardadas or {}
+        for clave_loop, ids in self._ids_por_loop.items():
+            previas = {str(fila.get("_fila")): fila for fila in filas_de(guardadas.get(clave_loop))}
+            loops[clave_loop] = [{"_fila": fila} for fila in ids]
+            indice = {fila: n for n, fila in enumerate(ids)}
+            for clave, fila, item, nombre in self._celdas:
+                if clave != clave_loop:
+                    continue
+                valor = serializar(item, cleaned.get(nombre))
+                if valor is None and es_adjunto(item):
+                    # Sin archivo nuevo vale el que ya estaba en esa fila.
+                    valor = (previas.get(fila) or {}).get(item["clave"])
+                if valor is not None:
+                    loops[clave_loop][indice[fila]][item["clave"]] = valor
+        return loops
+
+    def _limpiar_celdas(self, cleaned, ocultos, efectivas, exigir_obligatorios):
+        """Las celdas ocultas por sus condiciones (o por su loop) no se validan y se
+        descartan; con ``exigir_obligatorios``, una visible obligatoria y vacía es error."""
+        visibles = {
+            (celda.grupo["clave"], celda.fila, celda.campo["clave"])
+            for celda in celdas(self.foto, efectivas)
+            if celda.visible
+        }
+        # Una fila sin ninguna respuesta se descarta al guardar: tampoco se le exige nada.
+        con_datos = {
+            (clave_loop, str(fila.get("_fila")))
+            for clave_loop in {celda[0] for celda in self._celdas}
+            for fila in self._sin_filas_vacias(efectivas.get(clave_loop) or [])
+        }
+        for clave_loop, fila, item, nombre in self._celdas:
+            if clave_loop in ocultos or (clave_loop, fila, item["clave"]) not in visibles:
+                cleaned[nombre] = None
+                self.errors.pop(nombre, None)
+                continue
+            if (
+                exigir_obligatorios
+                and (clave_loop, fila) in con_datos
+                and item.get("obligatorio")
+                and cleaned.get(nombre) in (None, "", [])
+            ):
+                if nombre not in self.errors:
+                    self.add_error(nombre, "Este dato es obligatorio.")
+        for problema in self._problemas_de_filas:
+            self.add_error(None, problema)
+
+    @staticmethod
+    def _sin_filas_vacias(filas):
+        """Una fila sin ninguna respuesta no se guarda (casos límite del análisis #1492)."""
+        return [fila for fila in filas if any(clave != "_fila" for clave in fila)]
+
+    def _archivos_de_celdas(self, ocultos, efectivas):
+        """``[(clave, item, archivo, _fila)]`` de los ARCHIVO visibles de los loops con archivo nuevo."""
+        visibles = {
+            (celda.grupo["clave"], celda.fila, celda.campo["clave"])
+            for celda in celdas(self.foto, efectivas)
+            if celda.visible
+        }
+        subidos = []
+        for clave_loop, fila, item, nombre in self._celdas:
+            if not es_adjunto(item) or clave_loop in ocultos or (clave_loop, fila, item["clave"]) not in visibles:
+                continue
+            archivo = self.cleaned_data.get(nombre)
+            if isinstance(archivo, dict):
+                archivo = archivo.get("archivo")
+            if archivo:
+                subidos.append((item["clave"], item, archivo, fila))
+        return subidos
+
+
+class RespuestasDisenoForm(FilasRepetiblesMixin, forms.Form):
     """Las preguntas de un formulario de tipo de dispositivo (P17), desde su foto.
 
     Mismo intérprete que el link público de Becas: cada campo se nombra por su clave,
@@ -289,7 +462,12 @@ class RespuestasDisenoForm(forms.Form):
         self._campos = []  # [(clave, item)] de los que son fields
         self._grupos = []
         self._ocultos = set()
+        self._efectivas = {}
+        self._iniciar_loops()
         for grupo in foto.get("items") or []:
+            if es_repetible(grupo):
+                self._grupos.append(self._preparar_loop(grupo, self.guardadas.get(grupo["clave"])))
+                continue
             filas = []
             for item in grupo.get("items") or []:
                 if item.get("tipo_item") != "campo":
@@ -307,21 +485,50 @@ class RespuestasDisenoForm(forms.Form):
 
     def _preparar_campo(self, item):
         clave = item["clave"]
+        self._campos.append((clave, item))
+        return self._campo_de_celda(item, clave, self.guardadas.get(clave), False, en_loop=False)
+
+    def _campo_de_celda(self, item, nombre, guardada, prototipo, en_loop=True):
+        """El field de ``item`` con el nombre ``nombre`` (la clave, o la celda de un loop)."""
+        clave = nombre
         field = _field_para_campo(item)
         obligatorio = bool(item.get("obligatorio"))
         es_archivo = es_adjunto(item)
         field.required = False  # lo exige «Enviar a validación», con las condiciones aplicadas
         field.marca_requerido = obligatorio
-        guardada = self.guardadas.get(clave)
         if es_firma(item):
             field.widget.firmante_guardado = texto_del_firmante(guardada)
         elif es_archivo:
             field.help_text = AYUDA_ARCHIVO
-        elif clave in self.guardadas:
-            self.initial[clave] = self.guardadas[clave]
+        elif guardada is not None:
+            self.initial[clave] = guardada
+        if prototipo:
+            return {
+                "tipo": "campo",
+                "clave": item["clave"],
+                "obligatorio": obligatorio,
+                "es_archivo": es_archivo,
+                "es_firma": False,
+                "es_checks": item.get("tipo") == "SELECTOR_MULTIPLE" and not _es_buscador(item),
+                "archivo_guardado": None,
+                "archivo_guardado_url": None,
+                "bound": forms.BoundField(self, field, nombre),
+            }
         self.fields[clave] = field
         self.obligatorios[clave] = obligatorio
-        self._campos.append((clave, item))
+        if en_loop:
+            # La URL del archivo ya guardado de una celda se resuelve por (clave, fila) en #1497.
+            return {
+                "tipo": "campo",
+                "clave": item["clave"],
+                "obligatorio": obligatorio,
+                "es_archivo": es_archivo,
+                "es_firma": False,
+                "es_checks": item.get("tipo") == "SELECTOR_MULTIPLE" and not _es_buscador(item),
+                "archivo_guardado": _nombre_guardado(guardada) if es_archivo else None,
+                "archivo_guardado_url": None,
+                "bound": self[clave],
+            }
         return {
             "tipo": "campo",
             "clave": clave,
@@ -362,17 +569,22 @@ class RespuestasDisenoForm(forms.Form):
                 valor = self.guardadas.get(clave)
             if valor is not None:
                 respuestas[clave] = valor
+        respuestas.update(self._filas_de(cleaned, lambda _item, nuevo: serializar_valor(nuevo), self.guardadas))
         return respuestas
 
     def clean(self):
         cleaned = super().clean()
-        _visibles, ocultos, _efectivas = aplicar(self.foto, self._respuestas_de(cleaned))
+        _visibles, ocultos, efectivas = aplicar(self.foto, self._respuestas_de(cleaned))
         self._ocultos = ocultos
+        self._efectivas = efectivas
         for clave, _item in self._campos:
             if clave in ocultos:
                 # Oculto: no se valida y lo que haya llegado se descarta (D11).
                 cleaned[clave] = None
                 self.errors.pop(clave, None)
+        # Las celdas de los loops: lo oculto en cada fila se descarta; los obligatorios los
+        # exige «Enviar a validación» (`marcar_faltantes`), igual que un campo suelto.
+        self._limpiar_celdas(cleaned, ocultos, efectivas, exigir_obligatorios=False)
         return cleaned
 
     # --- Salidas -----------------------------------------------------------
@@ -380,7 +592,12 @@ class RespuestasDisenoForm(forms.Form):
         """``{clave: valor}`` de lo visible y respondido. Fechas en ISO; un ARCHIVO
         guarda el nombre (el nuevo, o el que ya estaba si no se subió otro)."""
         respuestas = self._respuestas_de(self.cleaned_data)
-        return {clave: valor for clave, valor in respuestas.items() if clave not in self._ocultos}
+        salida = {clave: valor for clave, valor in respuestas.items() if clave not in self._ocultos}
+        for clave_loop in self._ids_por_loop:
+            # De un loop visible se guardan sus filas efectivas: sin lo oculto en cada fila.
+            if clave_loop in salida:
+                salida[clave_loop] = self._sin_filas_vacias(_efectivas(self.foto, respuestas, clave_loop))
+        return salida
 
     def respuestas_sin_archivos(self):
         """Lo de :meth:`respuestas` sin los campos ARCHIVO: lo que se puede conservar entre un intento y
@@ -398,6 +615,11 @@ class RespuestasDisenoForm(forms.Form):
                 archivo = archivo.get("archivo")
             if archivo:
                 subidos.append((clave, archivo))
+        # Los de un loop llevan su fila: ``(clave, archivo, _fila)``.
+        subidos.extend(
+            (clave, archivo, fila)
+            for clave, _item, archivo, fila in self._archivos_de_celdas(self._ocultos, self._efectivas)
+        )
         return subidos
 
     def faltantes(self):
@@ -413,8 +635,9 @@ class RespuestasDisenoForm(forms.Form):
         """Pinta «Este dato es obligatorio.» en cada obligatorio visible sin responder
         (cuando «Enviar a validación» se rechazó por el formulario)."""
         for campo in self.faltantes():
-            if campo["clave"] in self.fields and not self.has_error(campo["clave"]):
-                self.add_error(campo["clave"], "Este dato es obligatorio.")
+            nombre = self.nombre_de_celda(campo["clave"], campo["fila"]) if campo.get("loop") else campo["clave"]
+            if nombre in self.fields and not self.has_error(nombre):
+                self.add_error(nombre, "Este dato es obligatorio.")
 
     def errores_completos(self):
         """Todos los errores de una pantalla que **exige** el formulario (egreso, ingreso, alta del edificio):
@@ -423,6 +646,12 @@ class RespuestasDisenoForm(forms.Form):
         if self.is_valid() and self.faltantes():
             self.marcar_faltantes()
         return dict(self.errors)
+
+
+def _efectivas(foto, respuestas, clave_loop):
+    """Las filas efectivas de un loop según el motor (sin lo oculto en cada fila)."""
+    _, _, efectivas = aplicar(foto, respuestas)
+    return efectivas.get(clave_loop, [])
 
 
 def formulario_del_tipo_cambio(data, formulario):
@@ -447,8 +676,16 @@ def sin_archivos(foto, valores):
     """``valores`` sin las claves de tipo ARCHIVO de la ``foto``: el único punto que las descarta. Un
     archivo **nunca** se conserva entre un intento y el siguiente (un nombre guardado valdría como «ya
     cargado» sin que haya ningún archivo): se vuelve a elegir."""
-    archivos = {campo["clave"] for campo in campos_de(foto) if es_adjunto(campo)}
-    return {clave: valor for clave, valor in (valores or {}).items() if clave not in archivos}
+    archivos = {campo["clave"] for campo in todos_los_campos(foto) if es_adjunto(campo)}
+    salida = {}
+    for clave, valor in (valores or {}).items():
+        if clave in archivos:
+            continue
+        if isinstance(valor, list) and valor and all(isinstance(fila, dict) for fila in valor):
+            # Un loop: cada fila sin sus archivos.
+            valor = [{k: v for k, v in fila.items() if k not in archivos} for fila in valor]
+        salida[clave] = valor
+    return salida
 
 
 def formulario_del_diseno(

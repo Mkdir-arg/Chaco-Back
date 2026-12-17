@@ -9,6 +9,7 @@ from core.dni import validar_dni_ingresado
 from programas.forms_dinamicos import (  # noqa: F401
     ARCHIVO_EXTENSIONES,
     ARCHIVO_MAX_BYTES,
+    FilasRepetiblesMixin,
     _attrs_buscador,
     _es_buscador,
     _field_para_campo,
@@ -18,6 +19,7 @@ from programas.forms_dinamicos import (  # noqa: F401
     valor_de_firma,
 )
 from programas.services.catalogo_geografico import localidad_pertenece
+from programas.services.foto_campos import es_repetible
 from programas.services.personas import fecha_iso
 from programas.services.respuestas import aplicar, foto_definicion, legible, planos_de
 
@@ -57,7 +59,7 @@ class InscripcionPaso1Form(forms.Form):
         return sexo
 
 
-class InscripcionPaso2Form(forms.Form):
+class InscripcionPaso2Form(FilasRepetiblesMixin, forms.Form):
     """Paso 2 del link: el formulario **tal como lo diseñó la convocatoria**
     (Cambio 58, task #345).
 
@@ -91,8 +93,14 @@ class InscripcionPaso2Form(forms.Form):
         self._ocultos = set()
         self._campos = []  # [(clave, item)] de los que son fields
         self._grupos = []
+        self._efectivas = {}
+        self._iniciar_loops()
         datos = identificacion.get("datos") or {}
         for grupo in self.foto["items"]:
+            if es_repetible(grupo):
+                # Grupo repetible (#1495): una fila por integrante; en el link no hay nada guardado.
+                self._grupos.append(self._preparar_loop(grupo, None))
+                continue
             filas = []
             for item in grupo.get("items") or []:
                 if item.get("tipo_item") != "campo":
@@ -154,6 +162,30 @@ class InscripcionPaso2Form(forms.Form):
         fila["obligatorio"] = obligatorio
         fila["bound"] = self[clave]
         return fila
+
+    def _campo_de_celda(self, item, nombre, guardada, prototipo):
+        """Una celda de un loop: en un loop solo van preguntas sin vínculo (RN-L2), así que
+        no hay dato fijo ni control vinculado. La Localidad mira la Provincia de su fila."""
+        field = _field_para_campo(item, self.catalogos)
+        if item.get("fuente_opciones") == "localidad" and item.get("depende_de"):
+            fila = nombre.rsplit("__", 1)[1]
+            field.widget.attrs["data-geo-provincia"] = self.nombre_de_celda(item["depende_de"], fila)
+            if self.is_bound and not prototipo:
+                field.widget.attrs["data-geo-valor"] = self.data.get(nombre) or ""
+        field.required = False  # la obligatoriedad la decide clean(), con las condiciones ya aplicadas
+        if not prototipo:
+            self.fields[nombre] = field
+        return {
+            "tipo": "campo",
+            "clave": item["clave"],
+            "label": item.get("texto", ""),
+            "obligatorio": bool(item.get("obligatorio")),
+            "es_archivo": es_adjunto(item) and not es_firma(item),
+            "es_checks": item.get("tipo") == "SELECTOR_MULTIPLE" and not _es_buscador(item),
+            "fijo": None,
+            "fijo_texto": "",
+            "bound": forms.BoundField(self, field, nombre) if prototipo else self[nombre],
+        }
 
     def _valor_fijo(self, origen, vinculo, datos):
         """Lo que ya sabemos del titular por el paso 1 y no se vuelve a pedir."""
@@ -234,7 +266,11 @@ class InscripcionPaso2Form(forms.Form):
             valor = valor_de_firma(nuevo, clave=clave) if es_firma(item) and nuevo else self._serializar(nuevo)
             if valor is not None:
                 respuestas[clave] = valor
+        respuestas.update(self._filas_de(cleaned, self._valor_de_celda))
         return respuestas
+
+    def _valor_de_celda(self, item, nuevo):
+        return self._serializar(nuevo)
 
     def clean(self):
         cleaned = super().clean()
@@ -244,8 +280,9 @@ class InscripcionPaso2Form(forms.Form):
             self.errors.pop("gps_lat", None)
             self.errors.pop("gps_lng", None)
             cleaned["gps_lat"] = cleaned["gps_lng"] = None
-        _visibles, ocultos, _efectivas = aplicar(self.foto, self._respuestas_de(cleaned))
+        _visibles, ocultos, efectivas = aplicar(self.foto, self._respuestas_de(cleaned))
         self._ocultos = ocultos
+        self._efectivas = efectivas
         for clave, item in self._campos:
             if clave in ocultos:
                 # Oculto: no se exige y lo que haya llegado se descarta (D11).
@@ -261,8 +298,21 @@ class InscripcionPaso2Form(forms.Form):
                     continue
             if self.obligatorios.get(clave) and valor in (None, "", []) and clave not in self.errors:
                 self.add_error(clave, "Este dato es obligatorio.")
+        # Grupo repetible (#1495): cada celda como un campo suelto, fila por fila.
+        self._limpiar_celdas(cleaned, ocultos, efectivas, exigir_obligatorios=True)
         self._validar_localidades(cleaned, ocultos)
+        self._validar_localidades_de_filas(cleaned)
         return cleaned
+
+    def _validar_localidades_de_filas(self, cleaned):
+        """La Localidad de una fila contra la Provincia de **esa** fila (Cambio 418)."""
+        for _clave_loop, fila, item, nombre in self._celdas:
+            if item.get("fuente_opciones") != "localidad" or not item.get("depende_de") or nombre in self.errors:
+                continue
+            localidad = cleaned.get(nombre)
+            provincia = cleaned.get(self.nombre_de_celda(item["depende_de"], fila))
+            if localidad and provincia and not localidad_pertenece(provincia, localidad, self.catalogos):
+                self.add_error(nombre, "Esta localidad no pertenece a la provincia elegida.")
 
     def _validar_localidades(self, cleaned, ocultos):
         """Cambio 418: una Localidad de catálogo tiene que ser de la Provincia
@@ -292,6 +342,10 @@ class InscripcionPaso2Form(forms.Form):
             valor = valor_de_firma(nuevo, clave=clave) if es_firma(_item) and nuevo else self._serializar(nuevo)
             if valor is not None:
                 respuestas[clave] = valor
+        # Un loop visible guarda sus filas efectivas: sin lo oculto en cada fila.
+        for clave_loop in self._ids_por_loop:
+            if clave_loop not in self._ocultos and clave_loop in self._efectivas:
+                respuestas[clave_loop] = self._sin_filas_vacias(self._efectivas[clave_loop])
         return respuestas
 
     def archivos(self):
@@ -305,4 +359,6 @@ class InscripcionPaso2Form(forms.Form):
                 archivo = archivo.get("archivo")
             if archivo:
                 subidos.append((clave, item, archivo))
+        # Los de un loop llevan su fila: ``(clave, item, archivo, _fila)``.
+        subidos.extend(self._archivos_de_celdas(self._ocultos, self._efectivas))
         return subidos
