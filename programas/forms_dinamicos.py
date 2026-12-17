@@ -303,17 +303,25 @@ class FilasRepetiblesMixin:
         """Los ``_fila`` del loop, en orden: los del POST, o los guardados, o uno nuevo."""
         if self.is_bound:
             crudo = str(self.data.get(self.add_prefix(f"{clave_loop}__filas"), "") or "")
-            ids = [parte.strip() for parte in crudo.split(",") if parte.strip()]
-            validos = []
-            for fila in ids:
-                if not es_id_de_fila(fila) or fila in validos:
-                    self._problemas_de_filas.append("Una fila del formulario llegó mal armada: recargá la página.")
+            # Se corta apenas se pasa el tope: el POST del link público no tiene login y
+            # puede traer decenas de miles de ids.
+            partes = crudo.split(",", MAXIMO_FILAS * 2 + 1)
+            validos, vistos, mal_armada = [], set(), False
+            for parte in partes:
+                fila = parte.strip()
+                if not fila:
                     continue
+                if len(fila) > 36 or not es_id_de_fila(fila) or fila in vistos:
+                    mal_armada = True
+                    continue
+                vistos.add(fila)
                 validos.append(fila)
-            if len(validos) > MAXIMO_FILAS:
-                self._problemas_de_filas.append(f"Se pueden cargar hasta {MAXIMO_FILAS} filas por grupo.")
-                validos = validos[:MAXIMO_FILAS]
-            return validos
+                if len(validos) > MAXIMO_FILAS:
+                    self._problemas_de_filas.append(f"Se pueden cargar hasta {MAXIMO_FILAS} filas por grupo.")
+                    break
+            if mal_armada:
+                self._problemas_de_filas.append("Una fila del formulario llegó mal armada: recargá la página.")
+            return validos[:MAXIMO_FILAS]
         ids = [str(fila.get("_fila")) for fila in filas_de(guardadas) if es_id_de_fila(fila.get("_fila"))]
         return ids or [str(uuid.uuid4())]
 
@@ -385,12 +393,23 @@ class FilasRepetiblesMixin:
             for celda in celdas(self.foto, efectivas)
             if celda.visible
         }
+        # Una fila sin ninguna respuesta se descarta al guardar: tampoco se le exige nada.
+        con_datos = {
+            (clave_loop, str(fila.get("_fila")))
+            for clave_loop in {celda[0] for celda in self._celdas}
+            for fila in self._sin_filas_vacias(efectivas.get(clave_loop) or [])
+        }
         for clave_loop, fila, item, nombre in self._celdas:
             if clave_loop in ocultos or (clave_loop, fila, item["clave"]) not in visibles:
                 cleaned[nombre] = None
                 self.errors.pop(nombre, None)
                 continue
-            if exigir_obligatorios and item.get("obligatorio") and cleaned.get(nombre) in (None, "", []):
+            if (
+                exigir_obligatorios
+                and (clave_loop, fila) in con_datos
+                and item.get("obligatorio")
+                and cleaned.get(nombre) in (None, "", [])
+            ):
                 if nombre not in self.errors:
                     self.add_error(nombre, "Este dato es obligatorio.")
         for problema in self._problemas_de_filas:
