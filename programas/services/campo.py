@@ -628,8 +628,10 @@ def guardar_adjunto(formulario, *, archivo, pregunta_global=None, requisito_nati
             if anterior and anterior != existente.archivo.name:
                 transaction.on_commit(lambda: almacenamiento.delete(anterior))
             adjunto = existente
+        # Con `fila` el serializer ya validó la celda del loop; `pertenencia_del_adjunto` no ve los campos de loop.
         if (
             not clave
+            and not fila
             and pertenencia_del_adjunto(formulario, pregunta_global=pregunta_global, requisito_nativo=requisito_nativo)
             == ADJUNTO_YA_NO_SE_PIDE
         ):
