@@ -294,10 +294,20 @@ class RelevamientoYDispositivosTests(SimpleTestCase):
         self.assertIn("«Nombre (Integrante 1)» es obligatorio.", errores["g-familia"])
         self.assertIn("«Nombre (Integrante 2)» es obligatorio.", errores["g-familia"])
 
+    def test_una_pregunta_del_catalogo_con_grupo_sigue_siendo_un_campo_suelto(self):
+        """Auditoría del #1500: el campo del catálogo trae su ``grupo`` del catálogo (un dict). No es la
+        marca del loop: falta como siempre, bajo su clave."""
+        foto = foto_familia()
+        foto["items"][0]["items"].append(
+            _campo("pg-7", "Nivel educativo", obligatorio=True, grupo={"clave": "educacion", "nombre": "Educación"})
+        )
+        _, errores = validar_respuestas_de_campo(foto, {})
+        self.assertEqual(errores["pg-7"], "«Nivel educativo» es obligatorio.")
+
     def test_faltantes_de_dispositivos_nombra_la_fila(self):
         faltan = faltantes_de(foto_familia(), familia({"_fila": FILA_A, "cp-nombre": "Ana"}))
         self.assertEqual(
-            [(c["clave"], c["texto"], c["grupo"], c["fila"]) for c in faltan],
+            [(c["clave"], c["texto"], c["loop"], c["fila"]) for c in faltan],
             [("cp-edad", "Edad (Integrante 1)", "g-familia", FILA_A)],
         )
 

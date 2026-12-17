@@ -68,6 +68,14 @@ tbody[data-sortable-preguntas]:empty { display: block; min-height: 44px; }
 .pv-checks input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--bg-brand); }
 .pv-ayuda { margin: 4px 0 0; font-size: 11px; color: var(--text-body-subtle); }
 .pv-ocultos { margin-top: 8px; padding: 10px 12px; font-size: 12px; color: var(--text-body-subtle); background: var(--bg-secondary); border-radius: var(--radius-lg); }
+/* Grupo repetible (issue 1494): cada fila del loop es una caja con su nombre y «Quitar»;
+   el botón para agregar va al pie del grupo. Solo tokens, como el resto de la vista previa. */
+.pv-fila { border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 12px 14px; background: var(--bg-tertiary); }
+.pv-fila-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; font-weight: var(--font-weight-bold, 700); color: var(--text-heading); }
+.pv-fila-quitar { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--text-body-subtle); background: none; border: 0; padding: 4px 6px; border-radius: var(--radius-md); cursor: pointer; }
+.pv-fila-quitar:hover { color: var(--text-fg-danger); background: var(--bg-secondary); }
+.pv-fila-quitar:focus-visible { outline: 2px solid var(--border-brand); outline-offset: 2px; }
+.pv-agregar { justify-self: start; }
 
 /* Fila de regla del modal de condiciones: 4 columnas fuente/operador/valor/quitar
    desde `sm` (640px). Tailwind no compila el grid-template-columns arbitrario. */

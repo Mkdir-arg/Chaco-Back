@@ -12,6 +12,11 @@
  * Contrato con el servidor: toda mutación devuelve `{ok, target, html, datos,
  * message}`; `html` reemplaza `#constructor-items` y `datos` alimenta la vista
  * previa y los modales.
+ *
+ * Grupo repetible (issue 1494): un grupo con `repetible` es un loop. La vista previa lo
+ * dibuja con sus filas y el botón para agregar; el editor de condiciones ofrece el
+ * loop como fuente (cantidad de filas) y, desde afuera, pide «en alguna / ninguna /
+ * todas las filas» para un campo de adentro (RN-L7).
  */
 (function () {
   'use strict';
@@ -52,6 +57,15 @@
     return null;
   }
   function grupos() { return datos.items.filter(function (i) { return i.tipo === 'grupo'; }); }
+  function esLoop(it) { return !!(it && it.tipo === 'grupo' && it.repetible); }
+  /** La clave del loop que contiene a `it`, o null. */
+  function loopDe(it) {
+    var padre = it && it.padre ? itemPorClave(it.padre) : null;
+    return esLoop(padre) ? padre.clave : null;
+  }
+  function configRepetibles() {
+    return datos.repetibles || { habilitado: false, maximo: 50, etiqueta_fila: 'Fila', texto_boton: 'Agregar otro' };
+  }
 
   /** Canales donde se sirve `it`, con la cascada del padre: un campo «ambos»
    *  dentro de un grupo solo-app no viaja al link. Espejo de `items_planos` del
@@ -79,14 +93,21 @@
       if (r && r.fuente) { usadas[r.fuente] = true; }
     });
     var fuentes = [];
+    var loopDelDestino = loopDe(destino);
     for (var i = 0; i < datos.items.length; i++) {
       var it = datos.items[i];
       if (it.clave === clave) { break; }
-      if (it.tipo !== 'campo') { continue; }
+      // Un loop anterior vale como fuente: su cantidad de filas (RN-L7). El propio, no.
+      var esFuenteLoop = esLoop(it) && it.clave !== loopDelDestino && (!destino || destino.padre !== it.clave);
+      if (it.tipo !== 'campo' && !esFuenteLoop) { continue; }
       var deLaFuente = canalesServidos(it);
       var cubre = servidos.every(function (c) { return deLaFuente.indexOf(c) !== -1; });
-      if (cubre) {
-        fuentes.push(it);
+      if (cubre && esFuenteLoop) {
+        fuentes.push(copiaCon(it, { titulo: 'Cantidad de filas de «' + (it.titulo || it.clave) + '»', es_loop: true }));
+      } else if (cubre) {
+        var loop = loopDe(it);
+        // Un campo de un loop mirado desde afuera pide el cuantificador.
+        fuentes.push(loop && loop !== loopDelDestino ? copiaCon(it, { pide_filas: true }) : it);
       } else if (usadas[it.clave]) {
         var marcada = {};
         for (var k in it) { if (Object.prototype.hasOwnProperty.call(it, k)) { marcada[k] = it[k]; } }
@@ -95,6 +116,13 @@
       }
     }
     return fuentes;
+  }
+
+  function copiaCon(it, extra) {
+    var copia = {};
+    for (var k in it) { if (Object.prototype.hasOwnProperty.call(it, k)) { copia[k] = it[k]; } }
+    for (var j in extra) { if (Object.prototype.hasOwnProperty.call(extra, j)) { copia[j] = extra[j]; } }
+    return copia;
   }
 
   // ── Respuestas del servidor ──────────────────────────────────────────────
@@ -392,24 +420,26 @@
     }).join('');
   }
 
-  function inputDe(item) {
-    var clave = esc(item.clave), v = respuestas[item.clave];
+  function inputDe(item, fila) {
+    var clave = esc(item.clave), v = fila ? fila.valores[item.clave] : respuestas[item.clave];
+    var enFila = fila ? ' data-fila="' + fila.indice + '" data-loop="' + esc(fila.loop) + '"' : '';
+    var attrs = 'data-clave="' + clave + '"' + enFila;
     // Lo que el paso 1 ya sabe del titular no se pide en el paso 2.
     var solo_lectura = item.origen === 'legajo' && (item.vinculo === 'dni' || item.vinculo === 'genero');
     switch (item.tipo_campo) {
       case 'INT':
-        return '<input type="number" class="nodo-field" data-clave="' + clave + '" value="' + esc(v) + '">';
+        return '<input type="number" class="nodo-field" ' + attrs + ' value="' + esc(v) + '">';
       case 'DATE':
-        return '<input type="date" class="nodo-field" data-clave="' + clave + '" value="' + esc(v) + '">';
+        return '<input type="date" class="nodo-field" ' + attrs + ' value="' + esc(v) + '">';
       case 'ARCHIVO':
-        return '<label class="pv-archivo"><input type="checkbox" data-clave="' + clave + '" ' + (v ? 'checked' : '') + '> <span>Simular archivo adjuntado</span></label>';
+        return '<label class="pv-archivo"><input type="checkbox" ' + attrs + ' ' + (v ? 'checked' : '') + '> <span>Simular archivo adjuntado</span></label>';
       case 'FIRMA':
-        return '<label class="pv-archivo"><input type="checkbox" data-clave="' + clave + '" ' + (v ? 'checked' : '') + '> <span>Simular firma (recuadro, nombre y DNI)</span></label>';
+        return '<label class="pv-archivo"><input type="checkbox" ' + attrs + ' ' + (v ? 'checked' : '') + '> <span>Simular firma (recuadro, nombre y DNI)</span></label>';
       case 'SELECTOR': {
         if (solo_lectura) {
-          return '<input type="text" class="nodo-field" data-clave="' + clave + '" value="' + esc(v) + '" readonly placeholder="Se toma de la identificación del paso 1">';
+          return '<input type="text" class="nodo-field" ' + attrs + ' value="' + esc(v) + '" readonly placeholder="Se toma de la identificación del paso 1">';
         }
-        var out = '<select class="nodo-field" data-clave="' + clave + '"><option value="">Elegí…</option>';
+        var out = '<select class="nodo-field" ' + attrs + '><option value="">Elegí…</option>';
         // El sexo se elige con nombre, como lo rinde el portal (F/M es el valor).
         var etiquetas = item.vinculo === 'genero' ? { F: 'Femenino', M: 'Masculino' } : {};
         (item.opciones || []).forEach(function (o) {
@@ -421,16 +451,57 @@
         var marcados = Array.isArray(v) ? v : [];
         var html = '<div class="pv-checks" data-clave-grupo="' + clave + '">';
         (item.opciones || []).forEach(function (o) {
-          html += '<label><input type="checkbox" data-clave="' + clave + '" data-multiple="1" value="' + esc(o) + '"' + (marcados.indexOf(o) !== -1 ? ' checked' : '') + '> <span>' + esc(o) + '</span></label>';
+          html += '<label><input type="checkbox" ' + attrs + ' data-multiple="1" value="' + esc(o) + '"' + (marcados.indexOf(o) !== -1 ? ' checked' : '') + '> <span>' + esc(o) + '</span></label>';
         });
         return html + '</div>' + (item.presentacion === 'BUSCADOR' ? '<p class="pv-ayuda">Se muestra como buscador con píldoras.</p>' : '');
       }
       default:
         if (solo_lectura) {
-          return '<input type="text" class="nodo-field" data-clave="' + clave + '" value="' + esc(v) + '" readonly placeholder="Se toma de la identificación del paso 1">';
+          return '<input type="text" class="nodo-field" ' + attrs + ' value="' + esc(v) + '" readonly placeholder="Se toma de la identificación del paso 1">';
         }
-        return '<input type="text" class="nodo-field" data-clave="' + clave + '" value="' + esc(v) + '">';
+        return '<input type="text" class="nodo-field" ' + attrs + ' value="' + esc(v) + '">';
     }
+  }
+
+  /** Las filas de la vista previa de un loop: una vacía si todavía no hay ninguna. */
+  function filasPreview(loop) {
+    if (!Array.isArray(respuestas[loop])) { respuestas[loop] = [{ _fila: 'pv-1' }]; }
+    return respuestas[loop];
+  }
+
+  function campoHtml(it, fila) {
+    return '<div class="pv-campo"><label class="pv-label">' + esc(it.titulo) +
+      (it.obligatorio ? ' <span class="text-fg-danger">*</span>' : '') + '</label>' + inputDe(it, fila) + '</div>';
+  }
+
+  function loopHtml(grupo, hijos, efectivas, planos) {
+    var cfg = grupo.repetible || {};
+    var base = configRepetibles();
+    var nombre = cfg.etiqueta_fila || base.etiqueta_fila;
+    var boton = cfg.texto_boton || base.texto_boton;
+    var filas = filasPreview(grupo.clave);
+    var hijosPlanos = planos.filter(function (p) { return p.padre === grupo.clave; });
+    var contexto = {};
+    for (var k in efectivas) { if (Object.prototype.hasOwnProperty.call(efectivas, k) && k !== grupo.clave) { contexto[k] = efectivas[k]; } }
+    var loops = window.NodoCondiciones && window.NodoCondiciones.loopsDe ? window.NodoCondiciones.loopsDe(planos) : null;
+    var html = '';
+    filas.forEach(function (fila, indice) {
+      var visibles = window.NodoCondiciones && window.NodoCondiciones.evaluarFila
+        ? window.NodoCondiciones.evaluarFila(hijosPlanos, fila, contexto, undefined, loops).visibles
+        : new Set(hijosPlanos.map(function (p) { return p.clave; }));
+      var dentro = '';
+      hijos.forEach(function (it) {
+        if (!visibles.has(it.clave)) { return; }
+        if (it.tipo === 'texto') { dentro += '<p class="pv-texto">' + linkify(it.texto) + '</p>'; return; }
+        dentro += campoHtml(it, { indice: indice, loop: grupo.clave, valores: fila });
+      });
+      html += '<div class="pv-fila"><div class="pv-fila-cabecera"><span>' + esc(nombre) + ' ' + (indice + 1) + '</span>' +
+        '<button type="button" class="pv-fila-quitar" data-pv-quitar="' + esc(grupo.clave) + '" data-fila="' + indice + '" aria-label="Quitar ' + esc(nombre) + ' ' + (indice + 1) + '"><i class="fas fa-xmark" aria-hidden="true"></i> Quitar</button></div>' +
+        '<div class="pv-campos">' + dentro + '</div></div>';
+    });
+    var lleno = filas.length >= (base.maximo || 50);
+    html += '<button type="button" class="btn-nodo btn-secondary btn-sm pv-agregar" data-pv-agregar="' + esc(grupo.clave) + '"' + (lleno ? ' disabled' : '') + '><i class="fas fa-plus" aria-hidden="true"></i> ' + esc(boton) + '</button>';
+    return html;
   }
 
   function renderPreview() {
@@ -443,8 +514,9 @@
       if (entra) { incluidos[it.clave] = true; }
       return entra;
     });
-    var planos = visiblesCanal.map(function (it) { return { clave: it.clave, tipo: it.tipo, padre: it.padre, condicion: it.condicion }; });
-    var res = window.NodoCondiciones ? window.NodoCondiciones.aplicar(planos, respuestas) : { visibles: new Set(planos.map(function (p) { return p.clave; })), ocultos: new Set() };
+    var planos = visiblesCanal.map(function (it) { return { clave: it.clave, tipo: it.tipo, padre: it.padre, condicion: it.condicion, repetible: esLoop(it) }; });
+    visiblesCanal.forEach(function (it) { if (esLoop(it)) { filasPreview(it.clave); } });
+    var res = window.NodoCondiciones ? window.NodoCondiciones.aplicar(planos, respuestas) : { visibles: new Set(planos.map(function (p) { return p.clave; })), ocultos: new Set(), efectivas: {} };
 
     var html = '', ocultos = [];
     var grupoAbierto = false, grupoConHijos = false, bufferGrupo = '';
@@ -454,23 +526,30 @@
         grupoAbierto = false; grupoConHijos = false; bufferGrupo = '';
       }
     }
+    var enLoop = null;
     visiblesCanal.forEach(function (it) {
       if (it.tipo === 'grupo') {
         cerrarGrupo();
+        enLoop = null;
         if (res.ocultos.has(it.clave)) { ocultos.push(it.titulo || '(grupo)'); return; }
         grupoAbierto = true;
         bufferGrupo = '<fieldset class="pv-grupo"><legend class="pv-legend">' + esc(it.titulo || '(grupo sin título)') + '</legend>' +
           (it.subtitulo ? '<p class="pv-subtitulo">' + esc(it.subtitulo) + '</p>' : '') + '<div class="pv-campos">';
+        if (esLoop(it)) {
+          // El loop se dibuja entero, fila por fila; sus hijos no pasan sueltos.
+          enLoop = it.clave;
+          var hijos = visiblesCanal.filter(function (h) { return h.padre === it.clave; });
+          if (hijos.length) { grupoConHijos = true; bufferGrupo += loopHtml(it, hijos, res.efectivas || {}, planos); }
+        }
         return;
       }
-      if (!grupoAbierto) { return; }
+      if (!grupoAbierto || (enLoop && it.padre === enLoop)) { return; }
       if (res.ocultos.has(it.clave)) { ocultos.push(it.titulo || it.texto || it.clave); return; }
       grupoConHijos = true;
       if (it.tipo === 'texto') {
         bufferGrupo += '<p class="pv-texto">' + linkify(it.texto) + '</p>';
       } else {
-        bufferGrupo += '<div class="pv-campo"><label class="pv-label">' + esc(it.titulo) +
-          (it.obligatorio ? ' <span class="text-fg-danger">*</span>' : '') + '</label>' + inputDe(it) + '</div>';
+        bufferGrupo += campoHtml(it, null);
       }
     });
     cerrarGrupo();
@@ -487,17 +566,39 @@
   function leerRespuesta(el) {
     var clave = el.getAttribute('data-clave');
     if (!clave) { return; }
+    var loop = el.getAttribute('data-loop');
+    var destino = respuestas;
+    var selector = '#constructor-preview input[data-clave="' + clave + '"]';
+    if (loop) {
+      var indice = Number(el.getAttribute('data-fila'));
+      destino = filasPreview(loop)[indice];
+      if (!destino) { return; }
+      selector += '[data-loop="' + loop + '"][data-fila="' + indice + '"]';
+    }
     if (el.getAttribute('data-multiple') === '1') {
       var marcados = [];
-      document.querySelectorAll('#constructor-preview input[data-clave="' + clave + '"]:checked').forEach(function (c) { marcados.push(c.value); });
-      respuestas[clave] = marcados;
+      document.querySelectorAll(selector + ':checked').forEach(function (c) { marcados.push(c.value); });
+      destino[clave] = marcados;
     } else if (el.type === 'checkbox') {
-      respuestas[clave] = el.checked ? 'adjuntado' : '';
+      destino[clave] = el.checked ? 'adjuntado' : '';
     } else {
-      respuestas[clave] = el.value;
+      destino[clave] = el.value;
     }
     renderPreview();
   }
+
+  document.addEventListener('click', function (e) {
+    var agregar = e.target.closest ? e.target.closest('#constructor-preview [data-pv-agregar]') : null;
+    var quitar = e.target.closest ? e.target.closest('#constructor-preview [data-pv-quitar]') : null;
+    if (agregar) {
+      var filas = filasPreview(agregar.getAttribute('data-pv-agregar'));
+      filas.push({ _fila: 'pv-' + (filas.length + 1) + '-' + Date.now() });
+      renderPreview();
+    } else if (quitar) {
+      filasPreview(quitar.getAttribute('data-pv-quitar')).splice(Number(quitar.getAttribute('data-fila')), 1);
+      renderPreview();
+    }
+  });
 
   document.addEventListener('change', function (e) {
     var el = e.target;
@@ -516,15 +617,17 @@
       edicion: null,
       url: '',
       grupos: [],
-      f: { etiqueta: '', subtitulo: '', canal: 'ambos', texto: '', tipo: 'STRING', opciones: '', presentacion: 'LISTA', obligatorio: 'si', padre: '', texto_catalogo: '' },
+      repetibles: configRepetibles(),
+      f: { etiqueta: '', subtitulo: '', canal: 'ambos', texto: '', tipo: 'STRING', opciones: '', presentacion: 'LISTA', obligatorio: 'si', padre: '', texto_catalogo: '', repetible: false, etiqueta_fila: '', texto_boton: '', puede_ser_repetible: true },
       cond: { clave: '', titulo: '', modo: 'todas', reglas: [], fuentes: [], error: '', tenia: false },
 
       init: function () {
         var self = this;
         this.$watch('canal', function (v) { canalActual = v; renderPreview(); });
         window.addEventListener('constructor-guardando', function (e) { self.guardando = !!e.detail; });
-        window.addEventListener('constructor-datos', function () { self.grupos = grupos(); });
+        window.addEventListener('constructor-datos', function () { self.grupos = grupos(); self.repetibles = configRepetibles(); });
         this.grupos = grupos();
+        this.repetibles = configRepetibles();
       },
 
       abrir: function (detail) {
@@ -537,6 +640,10 @@
         if (detail.modal === 'grupo') {
           f.etiqueta = dato ? (dato.etiqueta || dato.titulo || '') : '';
           f.subtitulo = dato ? (dato.subtitulo || '') : '';
+          f.repetible = !!(dato && dato.repetible);
+          f.etiqueta_fila = (dato && dato.repetible && dato.repetible.etiqueta_fila) || '';
+          f.texto_boton = (dato && dato.repetible && dato.repetible.texto_boton) || '';
+          f.puede_ser_repetible = dato ? dato.puede_ser_repetible !== false : true;
           this.url = dato ? urlDe('editar', dato.clave) : urlDe('grupo');
         } else if (detail.modal === 'texto') {
           f.texto = dato ? (dato.texto || '') : '';
@@ -559,13 +666,13 @@
             titulo: dato.titulo || dato.texto || dato.clave,
             modo: c.modo || 'todas',
             reglas: (c.reglas || []).map(function (r) {
-              return { fuente: r.fuente || '', op: r.op || '', valor: Array.isArray(r.valor) ? r.valor.join(', ') : (r.valor === null || r.valor === undefined ? '' : String(r.valor)) };
+              return { fuente: r.fuente || '', op: r.op || '', filas: r.filas || '', valor: Array.isArray(r.valor) ? r.valor.join(', ') : (r.valor === null || r.valor === undefined ? '' : String(r.valor)) };
             }),
             fuentes: fuentesPara(dato.clave),
             error: '',
             tenia: !!(dato.condicion && (dato.condicion.reglas || []).length)
           };
-          if (!this.cond.reglas.length && this.cond.fuentes.length) { this.cond.reglas.push({ fuente: '', op: '', valor: '' }); }
+          if (!this.cond.reglas.length && this.cond.fuentes.length) { this.cond.reglas.push({ fuente: '', op: '', valor: '', filas: '' }); }
         }
         this.modal = detail.modal;
       },
@@ -595,6 +702,7 @@
       operadoresDe: function (clave, actual) {
         var fu = this.fuente(clave);
         if (!fu) { return []; }
+        if (fu.es_loop) { return operadores.cantidad_filas || []; }
         var lista = operadores.por_tipo[fu.tipo_campo] || [];
         var aceptados = (operadores.aceptados || {})[fu.tipo_campo] || [];
         if (actual && lista.indexOf(actual) === -1 && aceptados.indexOf(actual) !== -1) { lista = lista.concat([actual]); }
@@ -605,13 +713,15 @@
         return fu ? (fu.opciones || []) : [];
       },
       etiquetaOp: function (op) { return operadores.etiquetas[op] || op; },
+      pideFilas: function (clave) { var fu = this.fuente(clave); return !!(fu && fu.pide_filas); },
+      cuantificadores: function () { return operadores.cuantificadores || {}; },
       necesitaValor: function (r) { return !!r.op && operadores.sin_valor.indexOf(r.op) === -1; },
       conLista: function (op) { return operadores.con_lista.indexOf(op) !== -1; },
       tipoInput: function (r) {
         var fu = this.fuente(r.fuente);
         if (!fu) { return 'text'; }
         if (this.conLista(r.op)) { return 'text'; }
-        if (fu.tipo_campo === 'INT' || /^edad_/.test(r.op)) { return 'number'; }
+        if (fu.es_loop || fu.tipo_campo === 'INT' || /^edad_/.test(r.op)) { return 'number'; }
         if (fu.tipo_campo === 'DATE') { return 'date'; }
         return 'text';
       },
@@ -634,7 +744,12 @@
             if (this.necesitaValor(r) && (valor === '' || (Array.isArray(valor) && !valor.length))) {
               this.cond.error = 'La regla ' + (i + 1) + ' necesita un valor.'; return;
             }
-            reglas.push({ fuente: r.fuente, op: r.op, valor: this.necesitaValor(r) ? valor : null });
+            var regla = { fuente: r.fuente, op: r.op, valor: this.necesitaValor(r) ? valor : null };
+            if (this.pideFilas(r.fuente)) {
+              if (!r.filas) { this.cond.error = 'La regla ' + (i + 1) + ': elegí si se cumple en alguna, en ninguna o en todas las filas.'; return; }
+              regla.filas = r.filas;
+            }
+            reglas.push(regla);
           }
           if (!reglas.length) { quitar = true; }
           else { condicion = { modo: this.cond.modo, reglas: reglas }; }

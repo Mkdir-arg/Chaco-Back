@@ -15,12 +15,24 @@ motivo ya redactado para el operador.
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.db import transaction
 from django.http import Http404
 
-from programas.models import CanalFormulario, ItemDiseno, PresentacionCampo
+from programas.models import CanalFormulario, ItemDiseno, OrigenRequisito, PresentacionCampo, TipoCampo
 from programas.services import condiciones as cond
-from programas.services.diseno import bloquear, campo_dict, items_ordenados, items_planos, nueva_clave
+from programas.services.diseno import (
+    CLAVE_GENERALES_SUELTAS,
+    ETIQUETA_FILA_DEFECTO,
+    NIVELES,
+    TEXTO_BOTON_DEFECTO,
+    bloquear,
+    campo_dict,
+    items_ordenados,
+    items_planos,
+    nueva_clave,
+)
+from programas.services.foto_campos import MAXIMO_FILAS
 
 GRUPO = ItemDiseno.Tipo.GRUPO
 CAMPO = ItemDiseno.Tipo.CAMPO
@@ -81,6 +93,9 @@ def datos(diseno, items):
                     "hijos": hijos_por_padre.get(item.pk, 0),
                     "eliminable": hijos_por_padre.get(item.pk, 0) == 0,
                     "canal_editable": True,
+                    # Grupo repetible (#1494): la configuración, si es un loop, y si podría serlo.
+                    "repetible": item.repeticion if item.es_repetible else None,
+                    "puede_ser_repetible": not motivo_para_no_ser_repetible(item),
                 }
             )
         elif item.es_texto:
@@ -106,7 +121,16 @@ def datos(diseno, items):
             )
         item.ui = dato  # lo usa el parcial para los badges sin recalcular
         lista.append(dato)
-    return {"version": diseno.version, "items": lista}
+    return {
+        "version": diseno.version,
+        "items": lista,
+        "repetibles": {
+            "habilitado": repetibles_habilitados(),
+            "maximo": MAXIMO_FILAS,
+            "etiqueta_fila": ETIQUETA_FILA_DEFECTO,
+            "texto_boton": TEXTO_BOTON_DEFECTO,
+        },
+    }
 
 
 def arbol(items):
@@ -145,6 +169,9 @@ def operadores():
         "etiquetas": cond.ETIQUETAS_OPERADOR,
         "sin_valor": sorted(cond.SIN_VALOR),
         "con_lista": sorted(cond.CON_LISTA),
+        # Grupo repetible (#1494): cómo se mira un loop desde afuera (RN-L7).
+        "cuantificadores": cond.ETIQUETAS_CUANTIFICADOR,
+        "cantidad_filas": sorted(cond.OPERADORES_CANTIDAD_FILAS),
     }
 
 
@@ -159,6 +186,87 @@ def mensaje_errores(errores, titulos=None):
                 mensaje = mensaje.replace(f"«{otra}»", f"«{titulo}»")
             partes.append(f"{titulos.get(clave, clave)}: {mensaje}")
     return " ".join(partes) if partes else "El diseño quedó incoherente."
+
+
+# ── Grupo repetible (#1494, épica #1491) ─────────────────────────────────────
+
+#: Los grupos que arma el sistema: reciben solos los requisitos nuevos del catálogo.
+CLAVES_AUTOMATICAS = frozenset({clave for clave, _ in NIVELES.values()} | {CLAVE_GENERALES_SUELTAS})
+
+
+def repetibles_habilitados():
+    """¿Se pueden marcar grupos como repetibles en este ambiente? (RN-L12)"""
+    return bool(getattr(settings, "CONSTRUCTOR_GRUPOS_REPETIBLES", False))
+
+
+def motivo_para_no_ser_repetible(grupo):
+    """Por qué ``grupo`` no puede ser un loop, o ``""`` (RN-L3).
+
+    Solo un grupo **propio** del diseño. Los del catálogo y los automáticos reciben
+    solos los requisitos nuevos (`reconciliar`, `items_vigentes`): si uno fuera un loop,
+    un requisito obligatorio caería adentro sin que nadie lo decida (RN-1).
+    """
+    if grupo.grupo_catalogo_id:
+        return "Solo un grupo propio puede ser repetible: este es un grupo del catálogo."
+    if grupo.clave in CLAVES_AUTOMATICAS:
+        return "Solo un grupo propio puede ser repetible: este lo arma el sistema con los requisitos del catálogo."
+    return ""
+
+
+def motivo_para_no_ir_en_un_loop(campo):
+    """Por qué un campo (dict de ``campo_dict``) no puede ir dentro de un loop, o ``""``
+    (RN-L2): lo que espera **una** respuesta por caso."""
+    if campo.get("tipo") == TipoCampo.FIRMA:
+        return "La firma no puede ir dentro de un grupo repetible."
+    origen = campo.get("origen") or OrigenRequisito.PREGUNTA
+    if origen == OrigenRequisito.LEGAJO:
+        return "Un dato del legajo de la persona no puede ir dentro de un grupo repetible: tiene una sola respuesta."
+    if origen == OrigenRequisito.PERSONA_VINCULADA:
+        return "Un dato del apoderado no puede ir dentro de un grupo repetible: tiene una sola respuesta."
+    if origen != OrigenRequisito.PREGUNTA:
+        return "Este campo tiene una sola respuesta por caso y no puede ir dentro de un grupo repetible."
+    if campo.get("destino_siis"):
+        return (
+            "Un campo que se informa a SIIS no puede ir dentro de un grupo repetible: SIIS espera una sola respuesta."
+        )
+    return ""
+
+
+def errores_de_loops(items):
+    """``{clave: [errores]}`` de lo que rompe un loop en el diseño (RN-L2, RN-L3).
+
+    Corre en cada mutación, así que vale igual para marcar un grupo, arrastrar un
+    campo adentro, crearlo ahí o cambiarle el tipo. Un diseño sin loops no tiene nada
+    que revisar. La Provincia y la Localidad que depende de ella (Cambio 418) van
+    juntas: adentro del mismo loop o las dos afuera.
+    """
+    loops = {item.pk: item for item in items if item.es_repetible}
+    if not loops:
+        return {}
+    errores = {}
+    for grupo in loops.values():
+        motivo = motivo_para_no_ser_repetible(grupo)
+        if motivo:
+            errores.setdefault(grupo.clave, []).append(motivo)
+    loop_de = {}
+    campos = {}
+    for item in items:
+        if not item.es_campo:
+            continue
+        campos[item.clave] = campo_dict(item)
+        if item.padre_id in loops:
+            loop_de[item.clave] = loops[item.padre_id].clave
+    for clave, loop in loop_de.items():
+        motivo = motivo_para_no_ir_en_un_loop(campos[clave])
+        if motivo:
+            errores.setdefault(clave, []).append(motivo)
+    for clave, campo in campos.items():
+        depende = campo.get("depende_de")
+        if depende and depende in campos and loop_de.get(clave) != loop_de.get(depende):
+            errores.setdefault(clave, []).append(
+                "La Localidad y su Provincia van juntas: las dos adentro del mismo grupo repetible o las dos afuera."
+            )
+    return errores
 
 
 # ── Coherencia ───────────────────────────────────────────────────────────────
@@ -214,6 +322,9 @@ def asegurar_coherencia(diseno, errores_previos=None):
     que corresponde cuando no hay un «antes» con el que comparar.
     """
     items = items_ordenados(diseno)
+    errores = errores_de_loops(items)
+    if errores:
+        raise DisenoInvalido(errores)
     errores = cond.validar_coherencia(items_planos(items))
     if errores:
         raise DisenoInvalido(errores)
@@ -294,8 +405,18 @@ def padre_para_nuevo(diseno, clave_padre):
     return diseno.items.filter(clave=clave_padre, tipo=GRUPO).first()
 
 
+def _repeticion_permitida(grupo, repeticion):
+    """La repetición que se guarda, o :class:`DisenoInvalido` si no se puede (RN-L12):
+    con el flag apagado no se **marca** un loop nuevo; uno que ya lo era se conserva."""
+    if repeticion is None:
+        return None
+    if not repetibles_habilitados() and not grupo.es_repetible:
+        raise DisenoInvalido({grupo.clave: ["Los grupos repetibles todavía no están habilitados."]})
+    return repeticion
+
+
 def crear_grupo(diseno, datos_form):
-    ItemDiseno.objects.create(
+    grupo = ItemDiseno(
         diseno=diseno,
         tipo=GRUPO,
         clave=nueva_clave("g"),
@@ -304,6 +425,8 @@ def crear_grupo(diseno, datos_form):
         subtitulo=datos_form["subtitulo"],
         canal=datos_form["canal"],
     )
+    grupo.repeticion = _repeticion_permitida(grupo, datos_form.get("repeticion"))
+    grupo.save()
 
 
 def crear_texto(diseno, padre, datos_form):
@@ -335,8 +458,9 @@ def editar(item, datos_form):
     y canal; texto → texto y canal; campo propio → todo; campo del catálogo →
     solo la etiqueta."""
     if item.es_grupo:
+        item.repeticion = _repeticion_permitida(item, datos_form.get("repeticion"))
         item.etiqueta, item.subtitulo, item.canal = datos_form["etiqueta"], datos_form["subtitulo"], datos_form["canal"]
-        item.save(update_fields=["etiqueta", "subtitulo", "canal", "modificado"])
+        item.save(update_fields=["etiqueta", "subtitulo", "canal", "repeticion", "modificado"])
     elif item.es_texto:
         item.texto, item.canal = datos_form["texto"], datos_form["canal"]
         item.save(update_fields=["texto", "canal", "modificado"])

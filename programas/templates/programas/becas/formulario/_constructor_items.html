@@ -11,6 +11,7 @@
           <span class="text-heading font-bold" style="font-size:14px;">{% if grupo %}{{ grupo.titulo|default:"(grupo sin título)" }}{% else %}Sin grupo{% endif %}</span>
           {% if grupo.ui.protegido %}<span class="badge badge-info" title="Grupo protegido del catálogo: se renombra y se ordena, siempre está"><i class="fas fa-lock" style="font-size:10px;"></i></span>
           {% elif grupo.ui.catalogo %}<span class="badge badge-info">Catálogo</span>{% endif %}
+          {% if grupo.es_repetible %}<span class="badge badge-brand" title="La persona responde estas preguntas una vez por fila"><i class="fas fa-repeat" aria-hidden="true"></i> Repetible · {{ grupo.repeticion.etiqueta_fila|default:"Fila" }}</span>{% endif %}
           {% if grupo and grupo.canal != "ambos" %}<span class="badge badge-white">{{ grupo.get_canal_display }}</span>{% endif %}
           {% if grupo.condicion %}
           <button type="button" class="badge badge-warning" data-accion="condicion" data-clave="{{ grupo.clave }}" title="Este grupo se muestra solo si se cumple una condición">
