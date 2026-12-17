@@ -654,7 +654,8 @@
     }
     const nota = respuestas.multiple ? ' · pueden marcar más de una opción, los porcentajes pueden sumar más de 100 %' : '';
     pintarBarras('respuestas', respuestas.opciones.map((o) => o.opcion), respuestas.opciones.map((o) => o.total), {
-      subtitulo: `${respuestas.origen} · ${respuestas.tipo} · ${fmt(respuestas.base)} formularios con respuesta${nota}`,
+      // Issue 1498 (RN-L13): una pregunta por fila cuenta filas, no casos; la general avisa si también se hace por fila.
+      subtitulo: `${respuestas.origen} · ${respuestas.tipo} · ${fmt(respuestas.base)} ${respuestas.unidad || 'formularios'} con respuesta${nota}${respuestas.aviso ? ` · ${respuestas.aviso}` : ''}`,
       etiqueta: (k) => `${fmt(respuestas.opciones[k].total)} · ${pct(respuestas.opciones[k].pct)}`,
       columnas: ['Opción', 'Respuestas', '% de los formularios'],
       filas: respuestas.opciones.map((o) => [o.opcion, fmt(o.total), pct(o.pct)]),
@@ -705,10 +706,37 @@
     const selectConv = document.getElementById('dash-respuestas-convocatoria');
     const selectFormato = document.getElementById('dash-respuestas-formato');
     const errorConv = $('[data-dash="respuestas-error"]');
+    // Issue 1498: en CSV cada grupo repetible es un archivo aparte; en Excel, una hoja más.
+    const cajaArchivo = $('[data-dash="respuestas-archivo-caja"]');
+    const selectArchivo = document.getElementById('dash-respuestas-archivo');
+    const datosLoops = document.getElementById('dash-respuestas-loops');
+    let loopsPorConv = {};
+    try {
+      loopsPorConv = (datosLoops && JSON.parse(datosLoops.textContent)) || {};
+    } catch (error) {
+      loopsPorConv = {};
+    }
+    function actualizarArchivo() {
+      if (!cajaArchivo || !selectArchivo) return;
+      const loops = loopsPorConv[selectConv.value] || [];
+      const esCsv = selectFormato && selectFormato.value === 'csv';
+      selectArchivo.querySelectorAll('option[value]:not([value=""])').forEach((o) => o.remove());
+      loops.forEach((loop) => {
+        const opcion = document.createElement('option');
+        opcion.value = loop.clave;
+        opcion.textContent = loop.titulo;
+        selectArchivo.appendChild(opcion);
+      });
+      selectArchivo.value = '';
+      cajaArchivo.classList.toggle('hidden', !(esCsv && loops.length));
+    }
+    selectConv.addEventListener('change', actualizarArchivo);
+    if (selectFormato) selectFormato.addEventListener('change', actualizarArchivo);
     window.addEventListener('dash-respuestas-abierto', () => {
       const actual = campo('convocatoria').value;
       if (actual && selectConv.querySelector(`option[value="${actual}"]`)) selectConv.value = actual;
       errorConv.classList.add('hidden');
+      actualizarArchivo();
       setTimeout(() => selectConv.focus(), 50);
     });
     formRespuestas.addEventListener('submit', () => {
@@ -719,7 +747,10 @@
         return;
       }
       const formato = (selectFormato && selectFormato.value) || 'xlsx';
-      window.location.href = raiz.dataset.urlRespuestas.replace('/0/', `/${id}/`).replace('/FORMATO/', `/${formato}/`);
+      let url = raiz.dataset.urlRespuestas.replace('/0/', `/${id}/`).replace('/FORMATO/', `/${formato}/`);
+      const loop = formato === 'csv' && selectArchivo && !cajaArchivo.classList.contains('hidden') ? selectArchivo.value : '';
+      if (loop) url += `?loop=${encodeURIComponent(loop)}`;
+      window.location.href = url;
     });
   }
   const imprimir = $('[data-dash="imprimir"]');
