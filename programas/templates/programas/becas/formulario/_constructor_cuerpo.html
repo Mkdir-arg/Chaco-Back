@@ -68,6 +68,24 @@ Parámetros:
             <label class="block text-sm font-medium text-heading mb-1" for="cg-canal">Se pide en</label>
             <select id="cg-canal" name="canal" x-model="f.canal" class="nodo-field">{% for val, label in canal_choices %}<option value="{{ val }}">{{ label }}</option>{% endfor %}</select>
           </div>{% else %}<input type="hidden" name="canal" value="ambos">{% endif %}
+          <div x-show="f.repetible || (repetibles.habilitado && f.puede_ser_repetible)" class="rounded-lg border border-base px-4 py-3 space-y-3">
+            <div class="flex items-center gap-2">
+              <input id="cg-repetible" type="checkbox" name="repetible" value="on" x-model="f.repetible">
+              <label class="block text-sm font-medium text-heading mb-1" for="cg-repetible">Repetible</label>
+            </div>
+            <p class="text-xs text-body-subtle">La persona responde estas preguntas una vez por fila y agrega las que necesite (hasta <span x-text="repetibles.maximo"></span>). Sirve, por ejemplo, para los integrantes del hogar.</p>
+            <div x-show="f.repetible" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-heading mb-1" for="cg-etiqueta-fila">Nombre de cada fila</label>
+                <input id="cg-etiqueta-fila" type="text" name="etiqueta_fila" x-model="f.etiqueta_fila" maxlength="60" class="nodo-field" :placeholder="repetibles.etiqueta_fila">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-heading mb-1" for="cg-texto-boton">Texto del botón</label>
+                <input id="cg-texto-boton" type="text" name="texto_boton" x-model="f.texto_boton" maxlength="60" class="nodo-field" :placeholder="repetibles.texto_boton">
+              </div>
+            </div>
+            <p class="text-xs text-fg-danger hidden" data-error="repetible"></p>
+          </div>
           <p class="text-xs text-body-subtle" x-show="!edicion">El grupo se agrega al final; después lo arrastrás a donde va.</p>
         </div>
         {% include "programas/becas/_modal_footer.html" with cancelar="mGrupo=false" accion_texto="Guardar" accion_icono="fa-check" %}
@@ -207,10 +225,15 @@ Parámetros:
         <div class="space-y-2" x-show="cond.fuentes.length">
           <template x-for="(r, i) in cond.reglas" :key="i">
             <div class="grid grid-cols-1 cons-regla-grid gap-2 items-center">
-              <select x-model="r.fuente" @change="r.op = ''; r.valor = ''" class="nodo-field" aria-label="Campo fuente">
-                <option value="">Campo…</option>
-                <template x-for="fu in cond.fuentes" :key="fu.clave"><option :value="fu.clave" :selected="fu.clave === r.fuente" x-text="fu.titulo"></option></template>
-              </select>
+              <div class="space-y-1">
+                <select x-model="r.fuente" @change="r.op = ''; r.valor = ''; r.filas = pideFilas(r.fuente) ? (r.filas || 'alguna') : ''" class="nodo-field" aria-label="Campo fuente">
+                  <option value="">Campo…</option>
+                  <template x-for="fu in cond.fuentes" :key="fu.clave"><option :value="fu.clave" :selected="fu.clave === r.fuente" x-text="fu.titulo"></option></template>
+                </select>
+                <select x-show="pideFilas(r.fuente)" x-model="r.filas" class="nodo-field" aria-label="En qué filas del grupo repetible">
+                  <template x-for="(etiqueta, q) in cuantificadores()" :key="q"><option :value="q" :selected="q === r.filas" x-text="etiqueta"></option></template>
+                </select>
+              </div>
               <select x-model="r.op" class="nodo-field" aria-label="Operador" :disabled="!r.fuente">
                 <option value="">Operador…</option>
                 <template x-for="op in operadoresDe(r.fuente, r.op)" :key="op"><option :value="op" :selected="op === r.op" x-text="etiquetaOp(op)"></option></template>
@@ -226,7 +249,7 @@ Parámetros:
               <button type="button" @click="cond.reglas.splice(i, 1)" class="text-body-subtle hover:text-fg-danger p-2" aria-label="Quitar regla"><i class="fas fa-times"></i></button>
             </div>
           </template>
-          <button type="button" @click="cond.reglas.push({fuente: '', op: '', valor: ''})" class="btn-nodo btn-secondary btn-sm"><i class="fas fa-plus"></i> Regla</button>
+          <button type="button" @click="cond.reglas.push({fuente: '', op: '', valor: '', filas: ''})" class="btn-nodo btn-secondary btn-sm"><i class="fas fa-plus"></i> Regla</button>
         </div>
         <p x-show="cond.error" x-text="cond.error" class="text-sm text-fg-danger" role="alert"></p>
       </div>

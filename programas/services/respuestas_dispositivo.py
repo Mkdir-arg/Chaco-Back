@@ -127,9 +127,10 @@ def faltantes_de(foto, respuestas, hoy=None):
         if campo.get("obligatorio") and campo["clave"] not in ocultos and esta_vacio(respuestas.get(campo["clave"]))
     ]
     # Grupo repetible (#1493): el obligatorio falta en cada fila donde estaba a la vista y
-    # quedó vacío. Va con el nombre de la fila en el texto, y el loop (``grupo``) y su ``_fila`` aparte.
+    # quedó vacío. Va con el nombre de la fila en el texto, y el loop (``loop``) y su ``_fila`` aparte.
+    # No ``grupo``: esa clave ya es del contrato del campo (el grupo del catálogo, ``becas._campo_dict``).
     faltantes.extend(
-        {**celda.campo, "texto": celda.texto, "grupo": celda.grupo["clave"], "fila": celda.fila}
+        {**celda.campo, "texto": celda.texto, "loop": celda.grupo["clave"], "fila": celda.fila}
         for celda in celdas(foto, efectivas, hoy)
         if celda.visible and celda.campo.get("obligatorio") and esta_vacio(celda.valor)
     )

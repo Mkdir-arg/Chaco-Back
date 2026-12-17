@@ -381,6 +381,11 @@ de ítems sobre `bg-tertiary`), derecha la vista previa `xl:sticky` con toggle d
 - Las manijas tienen la misma alternativa de teclado que el catálogo, y el movimiento viaja una
   sola vez con la posición final cuando la ráfaga termina (700 ms); el foco vuelve a la manija tras
   cada re-render.
+- **Grupo repetible (loop):**
+  - **Modal del grupo.** Suma un bloque con borde `border-base`, con la casilla «Repetible» (checkbox + label canónica en `flex items-center gap-2`) y, al marcarla, «Nombre de cada fila» y «Texto del botón» en `grid sm:grid-cols-2`. El bloque se muestra solo si el ambiente lo habilita (`datos.repetibles.habilitado`) y el grupo puede ser un loop (`puede_ser_repetible`), o si ya lo es.
+  - **Header del grupo.** El loop lleva el badge `badge-brand` «Repetible · {nombre de fila}» con el ícono `fa-repeat`.
+  - **Vista previa.** Cada fila es una caja `.pv-fila` sobre `bg-tertiary`, con `.pv-fila-cabecera` («Integrante 1» + `.pv-fila-quitar`) y sus campos en `.pv-campos`. El botón para agregar es `btn-secondary btn-sm pv-agregar` (alineado al inicio) con el texto configurado y se deshabilita al llegar al máximo.
+  - **Editor de condiciones.** Ofrece el loop anterior como fuente «Cantidad de filas de «…»» (operadores numéricos). Un campo de un loop mirado desde afuera suma debajo de la fuente un segundo select con «en alguna / en ninguna / en todas las filas».
 
 ---
 
