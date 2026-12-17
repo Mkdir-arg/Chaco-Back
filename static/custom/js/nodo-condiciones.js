@@ -7,6 +7,11 @@
  * Una fuente vacía no cumple nada salvo `vacio` / `no_adjuntado`; un ítem
  * oculto cuenta como vacío para los que dependen de él; el hijo de un grupo
  * oculto está oculto.
+ *
+ * Grupo repetible (issue 1493): un grupo con `repetible: true` es un loop; su respuesta
+ * es una lista de filas `[{_fila, <clave>: valor}]` y sus hijos se evalúan fila por
+ * fila. Desde afuera, una regla mira un campo del loop con `filas: alguna | ninguna
+ * | todas`, o el loop mismo como fuente para comparar la cantidad de filas.
  */
 (function (global) {
   'use strict';
@@ -116,13 +121,68 @@
     return false;
   }
 
-  function evaluar(condicion, respuestas, hoy) {
+  var OPERADORES_CANTIDAD_FILAS = ['eq', 'ne', 'lt', 'gt', 'le', 'ge'];
+
+  function filasDe(valor) {
+    if (!Array.isArray(valor)) { return []; }
+    return valor.filter(function (fila) { return fila !== null && typeof fila === 'object' && !Array.isArray(fila); });
+  }
+
+  function loopsDe(items) {
+    var grupos = new Set(), grupoDe = {};
+    items.forEach(function (item) {
+      if (item.tipo === 'grupo' && item.repetible) { grupos.add(item.clave); }
+    });
+    items.forEach(function (item) {
+      if (item.padre && grupos.has(item.padre)) { grupoDe[item.clave] = item.padre; }
+    });
+    return { grupos: grupos, grupoDe: grupoDe };
+  }
+
+  function evaluarReglaEn(regla, respuestas, hoy, loops) {
+    var fuente = regla.fuente;
+    if (loops && loops.grupos.size) {
+      if (loops.grupos.has(fuente)) {
+        if (OPERADORES_CANTIDAD_FILAS.indexOf(regla.op) === -1) { return false; }
+        return evaluarRegla(regla, filasDe(respuestas[fuente]).length, hoy);
+      }
+      var grupo = loops.grupoDe[fuente];
+      var cuantificador = regla.filas;
+      if (grupo && ['alguna', 'ninguna', 'todas'].indexOf(cuantificador) !== -1) {
+        var resultados = filasDe(respuestas[grupo]).map(function (fila) { return evaluarRegla(regla, fila[fuente], hoy); });
+        if (cuantificador === 'alguna') { return resultados.some(Boolean); }
+        if (cuantificador === 'ninguna') { return !resultados.some(Boolean); }
+        return resultados.length > 0 && resultados.every(Boolean);
+      }
+    }
+    return evaluarRegla(regla, respuestas[fuente], hoy);
+  }
+
+  function evaluar(condicion, respuestas, hoy, loops) {
     if (!condicion) { return true; }
     var reglas = condicion.reglas || [];
     if (!reglas.length) { return true; }
     var modo = condicion.modo || 'todas';
-    var resultados = reglas.map(function (r) { return evaluarRegla(r, respuestas[r.fuente], hoy); });
+    var resultados = reglas.map(function (r) { return evaluarReglaEn(r, respuestas, hoy, loops); });
     return modo === 'todas' ? resultados.every(Boolean) : resultados.some(Boolean);
+  }
+
+  /**
+   * Una fila de un loop: {efectiva, visibles}. Cada fila se evalúa sola, con lo
+   * efectivo de afuera más lo ya decidido en esa misma fila (como `evaluar_fila`).
+   */
+  function evaluarFila(hijos, fila, contexto, hoy, loops) {
+    var efectiva = {}, visibles = new Set();
+    if (Object.prototype.hasOwnProperty.call(fila, '_fila')) { efectiva._fila = fila._fila; }
+    hijos.forEach(function (hijo) {
+      if (evaluar(hijo.condicion, Object.assign({}, contexto, efectiva), hoy, loops)) {
+        visibles.add(hijo.clave);
+        if (hijo.tipo !== 'texto' && Object.prototype.hasOwnProperty.call(fila, hijo.clave)) {
+          efectiva[hijo.clave] = fila[hijo.clave];
+        }
+      }
+    });
+    return { efectiva: efectiva, visibles: visibles };
   }
 
   /**
@@ -131,12 +191,23 @@
    */
   function aplicar(items, respuestas, hoy) {
     var visibles = new Set(), ocultos = new Set(), efectivas = {};
+    var loops = loopsDe(items);
     items.forEach(function (item) {
       var padre = item.padre;
       if (padre && ocultos.has(padre)) { ocultos.add(item.clave); return; }
-      if (evaluar(item.condicion, efectivas, hoy)) {
+      if (padre && loops.grupos.has(padre)) { visibles.add(item.clave); return; }
+      if (evaluar(item.condicion, efectivas, hoy, loops)) {
         visibles.add(item.clave);
-        if (item.tipo !== 'grupo' && Object.prototype.hasOwnProperty.call(respuestas, item.clave)) {
+        var tiene = Object.prototype.hasOwnProperty.call(respuestas, item.clave);
+        if (loops.grupos.has(item.clave)) {
+          if (tiene) {
+            var hijos = items.filter(function (hijo) { return hijo.padre === item.clave; });
+            var contexto = Object.assign({}, efectivas);
+            efectivas[item.clave] = filasDe(respuestas[item.clave]).map(function (fila) {
+              return evaluarFila(hijos, fila, contexto, hoy, loops).efectiva;
+            });
+          }
+        } else if (item.tipo !== 'grupo' && tiene) {
           efectivas[item.clave] = respuestas[item.clave];
         }
       } else {
@@ -151,6 +222,9 @@
     edadEnAnios: edadEnAnios,
     evaluarRegla: evaluarRegla,
     evaluar: evaluar,
+    evaluarFila: evaluarFila,
+    filasDe: filasDe,
+    loopsDe: loopsDe,
     aplicar: aplicar
   };
 })(window);

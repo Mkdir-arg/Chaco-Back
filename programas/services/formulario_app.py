@@ -14,6 +14,7 @@ from programas.forms_dinamicos import es_adjunto, imagen_desde_trazo, sin_archiv
 from programas.models import MomentoFormulario, TipoCampo
 from programas.services.condiciones import esta_vacio
 from programas.services.firma import MENSAJE_FIRMA_FORMATO, errores_del_firmante
+from programas.services.foto_campos import todos_los_campos
 from programas.services.respuestas import aplicar, campos_de
 from programas.services.respuestas_dispositivo import faltantes_de, formulario_vigente, foto_vigente
 from programas.services.validacion_relevamiento import (
@@ -43,7 +44,8 @@ def _bloquea_en_la_app(campo, momento):
 
 def requiere_archivo_de_la_app(foto, momento):
     """El aviso ``requiere_archivo`` del formulario del ``momento``: ese momento se hace en el backoffice."""
-    return any(campo.get("obligatorio") and _bloquea_en_la_app(campo, momento) for campo in campos_de(foto))
+    # También los de un loop (#1493, RN-L11): un ARCHIVO obligatorio en una fila tampoco viaja.
+    return any(campo.get("obligatorio") and _bloquea_en_la_app(campo, momento) for campo in todos_los_campos(foto))
 
 
 class FormularioCambio(Exception):

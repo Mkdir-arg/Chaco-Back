@@ -4331,6 +4331,10 @@ class AdjuntoFormulario(TimeStamped):
     clave = models.CharField(
         max_length=60, blank=True, default="", db_default="", verbose_name="Clave del campo propio"
     )
+    # Grupo repetible (#1493): el ``_fila`` de la respuesta a la que pertenece el archivo
+    # cuando el campo está dentro de un loop; vacío para un campo suelto. Es el id estable
+    # de la fila, no su posición: quitar otra fila no corre el archivo.
+    fila = models.CharField(max_length=36, blank=True, default="", db_default="", verbose_name="Fila del loop")
     archivo = models.FileField(upload_to=ruta_adjunto_becas, verbose_name="Archivo")
 
     class Meta:
@@ -4920,6 +4924,10 @@ class ItemDiseno(TimeStamped):
     )
     # Campo propio de la convocatoria: {texto, tipo, opciones, presentacion, obligatorio}.
     propio = models.JSONField(null=True, blank=True, verbose_name="Campo propio")
+    # Grupo repetible (#1493): ``{etiqueta_fila, texto_boton}`` si el grupo es un loop
+    # —la persona responde sus preguntas una vez por fila—; ``None`` para un grupo común.
+    # Solo un grupo propio del diseño puede serlo (RN-L3).
+    repeticion = models.JSONField(null=True, blank=True, verbose_name="Repetible")
 
     class Meta:
         verbose_name = "Ítem del diseño"
@@ -4948,6 +4956,10 @@ class ItemDiseno(TimeStamped):
     @property
     def es_propio(self):
         return self.es_campo and self.propio is not None
+
+    @property
+    def es_repetible(self):
+        return self.es_grupo and isinstance(self.repeticion, dict)
 
     @property
     def objeto_catalogo(self):
@@ -5053,6 +5065,10 @@ class AdjuntoRespuestaAlta(TimeStamped):
         verbose_name="Respuestas",
     )
     clave = models.CharField(max_length=60, verbose_name="Clave del campo")
+    # Grupo repetible (#1493): el ``_fila`` de la respuesta a la que pertenece el archivo
+    # cuando el campo está dentro de un loop; vacío para un campo suelto. Es el id estable
+    # de la fila, no su posición: quitar otra fila no corre el archivo.
+    fila = models.CharField(max_length=36, blank=True, default="", db_default="", verbose_name="Fila del loop")
     archivo = models.FileField(upload_to=ruta_formulario_dispositivo, verbose_name="Archivo")
 
     class Meta:
@@ -5107,6 +5123,10 @@ class AdjuntoRespuestaAltaEdificio(TimeStamped):
         verbose_name="Respuestas",
     )
     clave = models.CharField(max_length=60, verbose_name="Clave del campo")
+    # Grupo repetible (#1493): el ``_fila`` de la respuesta a la que pertenece el archivo
+    # cuando el campo está dentro de un loop; vacío para un campo suelto. Es el id estable
+    # de la fila, no su posición: quitar otra fila no corre el archivo.
+    fila = models.CharField(max_length=36, blank=True, default="", db_default="", verbose_name="Fila del loop")
     archivo = models.FileField(upload_to=ruta_formulario_dispositivo, verbose_name="Archivo")
 
     class Meta:
@@ -5151,6 +5171,10 @@ class AdjuntoRespuestaIngreso(TimeStamped):
         verbose_name="Respuestas",
     )
     clave = models.CharField(max_length=60, verbose_name="Clave del campo")
+    # Grupo repetible (#1493): el ``_fila`` de la respuesta a la que pertenece el archivo
+    # cuando el campo está dentro de un loop; vacío para un campo suelto. Es el id estable
+    # de la fila, no su posición: quitar otra fila no corre el archivo.
+    fila = models.CharField(max_length=36, blank=True, default="", db_default="", verbose_name="Fila del loop")
     archivo = models.FileField(upload_to=ruta_formulario_estadia, verbose_name="Archivo")
 
     class Meta:
@@ -5194,6 +5218,10 @@ class AdjuntoRespuestaEgreso(TimeStamped):
         verbose_name="Respuestas",
     )
     clave = models.CharField(max_length=60, verbose_name="Clave del campo")
+    # Grupo repetible (#1493): el ``_fila`` de la respuesta a la que pertenece el archivo
+    # cuando el campo está dentro de un loop; vacío para un campo suelto. Es el id estable
+    # de la fila, no su posición: quitar otra fila no corre el archivo.
+    fila = models.CharField(max_length=36, blank=True, default="", db_default="", verbose_name="Fila del loop")
     archivo = models.FileField(upload_to=ruta_formulario_estadia, verbose_name="Archivo")
 
     class Meta:
@@ -5251,6 +5279,10 @@ class AdjuntoRespuestaRelevamiento(TimeStamped):
         verbose_name="Relevamiento",
     )
     clave = models.CharField(max_length=60, verbose_name="Clave del campo")
+    # Grupo repetible (#1493): el ``_fila`` de la respuesta a la que pertenece el archivo
+    # cuando el campo está dentro de un loop; vacío para un campo suelto. Es el id estable
+    # de la fila, no su posición: quitar otra fila no corre el archivo.
+    fila = models.CharField(max_length=36, blank=True, default="", db_default="", verbose_name="Fila del loop")
     archivo = models.FileField(
         upload_to=ruta_formulario_dispositivo, validators=[validar_adjunto], verbose_name="Archivo"
     )
