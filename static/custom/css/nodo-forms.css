@@ -215,3 +215,51 @@ input[type="checkbox"].nodo-switch:disabled {
     touch-action: none;
     cursor: crosshair;
 }
+
+/* Grupo repetible (issue 1495, `components/_filas_repetibles.html`): cada fila es una caja con su nombre
+   («Integrante 2») y «Quitar»; el botón para agregar va al pie. Mismo lenguaje en el backoffice y el portal. */
+.nodo-filas-repetibles__lista {
+    display: grid;
+    gap: 12px;
+}
+.nodo-fila-repetible {
+    border: 1px solid var(--border-base);
+    border-radius: var(--radius-lg);
+    background: var(--bg-tertiary);
+    padding: 12px 14px 14px;
+    min-width: 0;
+}
+.nodo-fila-repetible__cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.nodo-fila-repetible__titulo {
+    font-size: 13px;
+    font-weight: var(--font-weight-bold, 700);
+    color: var(--text-heading);
+}
+.nodo-fila-repetible__quitar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-body-subtle);
+    background: none;
+    border: 0;
+    padding: 4px 6px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+.nodo-fila-repetible__quitar:hover { color: var(--text-fg-danger); background: var(--bg-secondary); }
+.nodo-fila-repetible__quitar:focus-visible { outline: 2px solid var(--border-brand); outline-offset: 2px; }
+.nodo-fila-repetible__quitar:disabled { opacity: 0.5; cursor: not-allowed; }
+.nodo-filas-repetibles__agregar { margin-top: 12px; }
+.nodo-filas-repetibles__tope {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-body-subtle);
+}

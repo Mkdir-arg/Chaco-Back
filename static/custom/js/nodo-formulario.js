@@ -28,58 +28,67 @@
     });
     if (!hayCondiciones) { return; }
 
+    // Grupo repetible (issue 1495): los hijos de un loop se leen y se ocultan fila por fila
+    // (`nodo-filas-repetibles.js`), no como un campo suelto.
+    var loops = window.NodoCondiciones.loopsDe ? window.NodoCondiciones.loopsDe(items) : { grupos: new Set(), grupoDe: {} };
     var contenedores = {};
     items.forEach(function (item) {
+      if (item.padre && loops.grupos.has(item.padre)) { return; }
       contenedores[item.clave] = form.querySelector('[data-item="' + item.clave + '"]');
     });
+    function hijosDe(clave) { return items.filter(function (i) { return i.padre === clave; }); }
 
-    // Valor actual de cada campo, leído de sus controles.
+    // Valor actual de una caja (un campo), leído de sus controles; null si está vacía.
+    function valorDe(caja) {
+      var multiples = caja.querySelectorAll('input[type="checkbox"]');
+      if (multiples.length) {
+        var marcados = [];
+        multiples.forEach(function (c) { if (c.checked) { marcados.push(c.value); } });
+        return marcados.length ? marcados : null;
+      }
+      // El <select> va primero: el buscador con píldoras (nodo-buscador.js)
+      // monta su input de búsqueda antes del select nativo y lo vacía al
+      // elegir; leer el primer control diría «vacío» con una opción elegida.
+      // Una firma (Cambio 480): respondida si el recuadro tiene trazo.
+      var trazo = caja.querySelector('[data-firma-trazo]');
+      if (trazo) { return trazo.value ? 'firmado' : null; }
+      var control = caja.querySelector('select') ||
+        caja.querySelector('textarea, input:not([type="hidden"]):not(.nodo-buscador__input)');
+      if (!control) {
+        // Dato fijo del paso 1 (identidad ya validada): se muestra como texto.
+        // El dato fijo viaja crudo en data-valor (lo que se ve está formateado).
+        return caja.dataset.valor || null;
+      }
+      if (control.multiple) {
+        var elegidos = Array.prototype.filter.call(control.options, function (o) { return o.selected; })
+          .map(function (o) { return o.value; });
+        return elegidos.length ? elegidos : null;
+      }
+      if (control.type === 'file') {
+        return (control.files && control.files.length) ? control.files[0].name : null;
+      }
+      return control.value || null;
+    }
+
     function respuestas() {
       var out = {};
       items.forEach(function (item) {
         var caja = contenedores[item.clave];
-        if (!caja || item.tipo !== 'campo') { return; }
-        var multiples = caja.querySelectorAll('input[type="checkbox"]');
-        if (multiples.length) {
-          var marcados = [];
-          multiples.forEach(function (c) { if (c.checked) { marcados.push(c.value); } });
-          if (marcados.length) { out[item.clave] = marcados; }
+        if (!caja) { return; }
+        if (loops.grupos.has(item.clave) && window.NodoFilasRepetibles) {
+          out[item.clave] = window.NodoFilasRepetibles.respuestasDe(caja, hijosDe(item.clave), valorDe);
           return;
         }
-        // El <select> va primero: el buscador con píldoras (nodo-buscador.js)
-        // monta su input de búsqueda antes del select nativo y lo vacía al
-        // elegir; leer el primer control diría «vacío» con una opción elegida.
-        // Una firma (Cambio 480): respondida si el recuadro tiene trazo.
-        var trazo = caja.querySelector('[data-firma-trazo]');
-        if (trazo) {
-          if (trazo.value) { out[item.clave] = 'firmado'; }
-          return;
-        }
-        var control = caja.querySelector('select') ||
-          caja.querySelector('textarea, input:not([type="hidden"]):not(.nodo-buscador__input)');
-        if (!control) {
-          // Dato fijo del paso 1 (identidad ya validada): se muestra como texto.
-          // El dato fijo viaja crudo en data-valor (lo que se ve está formateado).
-          if (caja.dataset.valor) { out[item.clave] = caja.dataset.valor; }
-          return;
-        }
-        if (control.multiple) {
-          var elegidos = Array.prototype.filter.call(control.options, function (o) { return o.selected; })
-            .map(function (o) { return o.value; });
-          if (elegidos.length) { out[item.clave] = elegidos; }
-          return;
-        }
-        if (control.type === 'file') {
-          if (control.files && control.files.length) { out[item.clave] = control.files[0].name; }
-          return;
-        }
-        if (control.value) { out[item.clave] = control.value; }
+        if (item.tipo !== 'campo') { return; }
+        var valor = valorDe(caja);
+        if (valor !== null) { out[item.clave] = valor; }
       });
       return out;
     }
 
     function aplicar() {
-      var resultado = window.NodoCondiciones.aplicar(items, respuestas());
+      var leidas = respuestas();
+      var resultado = window.NodoCondiciones.aplicar(items, leidas);
       items.forEach(function (item) {
         var caja = contenedores[item.clave];
         if (!caja) { return; }
@@ -89,6 +98,13 @@
         caja.querySelectorAll('select, textarea, input').forEach(function (control) {
           control.disabled = oculto;
         });
+      });
+      loops.grupos.forEach(function (clave) {
+        var caja = contenedores[clave];
+        if (!caja || !window.NodoFilasRepetibles) { return; }
+        var contexto = {};
+        Object.keys(resultado.efectivas || {}).forEach(function (k) { if (k !== clave) { contexto[k] = resultado.efectivas[k]; } });
+        window.NodoFilasRepetibles.aplicarEnFilas(caja, hijosDe(clave), leidas[clave] || [], contexto, loops, resultado.ocultos.has(clave));
       });
     }
 
