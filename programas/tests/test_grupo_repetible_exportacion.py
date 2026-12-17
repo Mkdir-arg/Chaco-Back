@@ -101,6 +101,24 @@ class HojaDelLoopTests(_ConLoop):
         [fila] = [f for f in reporte.filas if f[4] == self.caso.pk]
         self.assertNotIn("dni-leo.jpg", fila)
 
+    def test_una_respuesta_anterior_al_loop_sigue_saliendo_en_la_hoja_de_casos(self):
+        # Un caso respondido antes de que el grupo fuera repetible, o de mover la pregunta
+        # adentro, tiene la respuesta en la raiz y no en la lista del loop.
+        clave_global = f"pg-{self.q_laboral.pk}"
+        ItemDiseno.objects.filter(diseno=self.diseno, clave=clave_global).update(padre=self.loop)
+        viejo = self._formulario(
+            self.rel_propio,
+            creado=HOY - timedelta(days=2),
+            ciudadano=self._ciudadano("30111333"),
+            data={"globales": {str(self.q_laboral.pk): "Si"}, "requisitos": {}},
+            respuestas={"cp-parentesco": "Madre"},
+        )
+        reporte, _ = svc.respuestas_por_persona_en_lotes(self.conv_propia, incluir_publicos=True)
+        [fila] = [f for f in reporte.filas if f[4] == viejo.pk]
+        self.assertIn("Madre", fila)
+        self.assertIn("Si", fila)
+        self.assertEqual(sum("ya no est" in c for c in reporte.encabezados), 2)
+
     def test_una_convocatoria_sin_loops_no_suma_nada(self):
         self.assertEqual(svc.respuestas_de_loops_en_lotes(self.conv_ajena, incluir_publicos=True), [])
         self.assertEqual(

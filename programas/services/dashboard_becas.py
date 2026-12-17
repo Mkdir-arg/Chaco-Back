@@ -1584,13 +1584,18 @@ def _campos_y_planos(definicion):
 
 
 def _claves_de_loops(definicion):
-    """Las claves de los loops y de sus campos: no son columnas de la hoja de casos
-    (sus respuestas van en la hoja de cada loop, #1498) ni una pregunta «que ya no está»."""
-    claves = set()
+    """``(grupos, campos)``: las claves de los loops y las de sus campos.
+
+    La lista de filas de un grupo nunca es una celda de la hoja de casos (va en la hoja de
+    su loop, #1498). Un campo de loop tampoco abre columna, salvo que un caso lo haya
+    respondido **en la raíz** —antes de que el grupo fuera repetible o de mover el campo
+    adentro—: esa respuesta se conserva como «ya no está en el formulario».
+    """
+    grupos, de_campos = set(), set()
     for grupo, campos in repetibles_de(definicion):
-        claves.add(grupo["clave"])
-        claves.update(campo["clave"] for campo in campos)
-    return claves
+        grupos.add(grupo["clave"])
+        de_campos.update(campo["clave"] for campo in campos)
+    return grupos, de_campos
 
 
 def _lotes(pks, tamano=None):
@@ -1842,7 +1847,7 @@ def respuestas_por_persona_en_lotes(convocatoria, *, incluir_publicos):
     """
     definicion_vigente = _definicion_vigente(convocatoria)
     campos_vigentes, planos_vigentes = _campos_y_planos(definicion_vigente)
-    de_loops = _claves_de_loops(definicion_vigente)
+    de_loops, campos_de_loops = _claves_de_loops(definicion_vigente)
     globales, requisitos = get_campos_formulario(convocatoria)
     definicion = [(f"pg-{p.pk}", p, "Pregunta general") for p in globales] + [
         (f"rn-{r.pk}", r, "Requisito") for r in requisitos
@@ -1860,7 +1865,9 @@ def respuestas_por_persona_en_lotes(convocatoria, *, incluir_publicos):
         .order_by("relevamiento_id", "numero")
         .values_list("pk", flat=True)
     )
-    extra_claves = _claves_sin_columna(pks, campos_vigentes, planos_vigentes, en_definicion | de_loops)
+    extra_claves = _claves_sin_columna(
+        pks, campos_vigentes, planos_vigentes, (en_definicion - campos_de_loops) | de_loops
+    )
 
     # Preguntas respondidas que ya no están en el formulario: se conservan como columnas propias.
     extras = []
@@ -1892,7 +1899,7 @@ def respuestas_por_persona_en_lotes(convocatoria, *, incluir_publicos):
         (clave, texto)
         for clave, texto in del_catalogo.items()
         # Una pregunta del catálogo que el formulario hace dentro de un loop va en la hoja del loop.
-        if clave not in campos_vigentes and clave not in de_loops
+        if clave not in campos_vigentes and clave not in de_loops and clave not in campos_de_loops
     ]
     columnas += extras
     # Dos preguntas con el mismo texto (una general y un requisito) no pueden confundirse en la planilla.
@@ -1943,7 +1950,10 @@ def loops_por_convocatoria(convocatorias):
             tipo=ItemDiseno.Tipo.GRUPO,
             padre__isnull=True,
             repeticion__isnull=False,
+            # Un grupo sin preguntas no tiene hoja: pediría un 404 en el CSV.
+            hijos__isnull=False,
         )
+        .distinct()
         .order_by("diseno__convocatoria_id", "orden", "pk")
         .values_list("diseno__convocatoria_id", "clave", "etiqueta")
     ):

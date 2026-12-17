@@ -657,7 +657,7 @@
       // Issue 1498 (RN-L13): una pregunta por fila cuenta filas, no casos; la general avisa si también se hace por fila.
       subtitulo: `${respuestas.origen} · ${respuestas.tipo} · ${fmt(respuestas.base)} ${respuestas.unidad || 'formularios'} con respuesta${nota}${respuestas.aviso ? ` · ${respuestas.aviso}` : ''}`,
       etiqueta: (k) => `${fmt(respuestas.opciones[k].total)} · ${pct(respuestas.opciones[k].pct)}`,
-      columnas: ['Opción', 'Respuestas', '% de los formularios'],
+      columnas: ['Opción', 'Respuestas', respuestas.unidad === 'filas' ? '% de las filas' : '% de los formularios'],
       filas: respuestas.opciones.map((o) => [o.opcion, fmt(o.total), pct(o.pct)]),
       vacio: respuestas.base === 0,
     });
