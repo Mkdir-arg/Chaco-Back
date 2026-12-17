@@ -382,6 +382,8 @@ def _adjuntos_por_clave(formulario):
     """
     adjuntos = {}
     for adjunto in formulario.adjuntos.order_by("-creado", "-pk"):
+        if adjunto.fila:
+            continue  # el de una celda de un loop (#1496): se lee por fila, no por clave
         if adjunto.clave:
             adjuntos.setdefault(adjunto.clave, adjunto)
         elif adjunto.pregunta_global_id:

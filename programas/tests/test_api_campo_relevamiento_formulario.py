@@ -585,10 +585,35 @@ class AdjuntosTests(BaseFormulario):
         respuesta = self._enviar_adjunto(self.agente, self.inspeccion.pk)
 
         self.assertEqual(respuesta.status_code, 201, respuesta.data)
-        self.assertEqual(set(respuesta.data), {"id", "clave", "uuid_cliente", "creado"})
+        self.assertEqual(set(respuesta.data), {"id", "clave", "fila", "uuid_cliente", "creado"})
+        self.assertEqual(respuesta.data["fila"], "", "sin fila es el archivo de un campo suelto (issue 1496)")
         adjunto = AdjuntoRespuestaRelevamiento.objects.get()
         self.assertEqual(adjunto.clave, self.plano.clave)
         self.assertTrue(adjunto.archivo.name.startswith("dispositivos/formularios/"))
+
+    def test_el_archivo_de_una_celda_viaja_con_su_fila(self):
+        """Grupo repetible (issue 1496): con ``fila`` el campo tiene que estar en un loop, y sin
+        ``fila`` un campo de loop no tiene dónde colgarse."""
+        fila = str(uuid.uuid4())
+        suelto = self._como(self.agente).post(
+            _adjuntos(self.inspeccion.pk),
+            {"clave": self.plano.clave, "fila": fila, "archivo": _pdf(), "uuid_cliente": str(uuid.uuid4())},
+            format="multipart",
+        )
+        self.assertEqual(suelto.status_code, 400, suelto.data)
+
+        ItemDiseno.objects.filter(pk=self.grupo.pk).update(repeticion={"etiqueta_fila": "Ambiente"})
+        en_loop = self._como(self.agente).post(
+            _adjuntos(self.inspeccion.pk),
+            {"clave": self.plano.clave, "fila": fila, "archivo": _pdf(), "uuid_cliente": str(uuid.uuid4())},
+            format="multipart",
+        )
+        self.assertEqual(en_loop.status_code, 201, en_loop.data)
+        self.assertEqual(en_loop.data["fila"], fila)
+        self.assertEqual(AdjuntoRespuestaRelevamiento.objects.get().fila, fila)
+
+        sin_fila = self._enviar_adjunto(self.agente, self.inspeccion.pk)
+        self.assertEqual(sin_fila.status_code, 400, sin_fila.data)
 
     def test_el_reenvio_con_el_mismo_uuid_es_200_y_no_duplica(self):
         identificador = uuid.uuid4()

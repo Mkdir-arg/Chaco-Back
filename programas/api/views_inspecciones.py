@@ -297,6 +297,7 @@ class InspeccionViewSet(viewsets.ReadOnlyModelViewSet):
                 datos["clave"],
                 datos["archivo"],
                 uuid_cliente=datos["uuid_cliente"],
+                fila=str(datos["fila"]) if datos.get("fila") else "",
             ),
             inspeccion,
         )

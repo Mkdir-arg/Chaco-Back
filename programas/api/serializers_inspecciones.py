@@ -46,7 +46,7 @@ class AdjuntoFormularioCampoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AdjuntoRespuestaRelevamiento
-        fields = ["id", "clave", "uuid_cliente", "creado"]
+        fields = ["id", "clave", "fila", "uuid_cliente", "creado"]
         read_only_fields = fields
 
 
@@ -167,6 +167,11 @@ class AdjuntoFormularioEnvioSerializer(serializers.Serializer):
     """
 
     clave = serializers.CharField(max_length=60, help_text="La clave de un campo de archivo del formulario.")
+    fila = serializers.UUIDField(
+        required=False,
+        allow_null=True,
+        help_text="El `_fila` de la celda si el campo está en un grupo repetible; sin él, un campo suelto.",
+    )
     archivo = serializers.FileField(help_text="JPG, PNG, WEBP, HEIC o PDF, hasta 5 MB.")
     uuid_cliente = serializers.UUIDField(
         help_text="Identificador del archivo, generado en el celular. Reenviarlo no duplica."

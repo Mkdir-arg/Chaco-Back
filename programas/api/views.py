@@ -902,6 +902,7 @@ class FormularioViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         pregunta_global = serializer.validated_data.get("pregunta_global")
         requisito_nativo = serializer.validated_data.get("requisito_nativo")
         clave = serializer.validated_data.get("clave") or ""
+        fila = serializer.validated_data.get("fila") or ""
 
         # SEC-23: lo que no se puede hacer sobre un caso ya resuelto es
         # **reemplazar** su documentación. El POST pisa el archivo del campo
@@ -924,7 +925,7 @@ class FormularioViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         if (
             resuelto
             and formulario.adjuntos.filter(
-                pregunta_global=pregunta_global, requisito_nativo=requisito_nativo, clave=clave
+                pregunta_global=pregunta_global, requisito_nativo=requisito_nativo, clave=clave, fila=fila
             ).exists()
         ):
             return Response(
@@ -938,6 +939,7 @@ class FormularioViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             pregunta_global=pregunta_global,
             requisito_nativo=requisito_nativo,
             clave=clave,
+            fila=fila,
         )
         if resuelto:
             campo.observar_adjunto(
