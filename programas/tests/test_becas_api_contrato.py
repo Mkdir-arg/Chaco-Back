@@ -705,6 +705,9 @@ class ContratoAppDeCampoTests(_BaseApiTest):
 
 CLAVES_LOGIN = ["token", "user_id", "username", "modulos", "app"]
 CLAVES_ITEM_GRUPO = {"tipo", "clave", "titulo", "subtitulo", "condicion", "canal", "items"}
+# Grupo repetible (#1493): solo un loop lleva `repetible`, con exactamente estas claves.
+CLAVES_ITEM_GRUPO_OPCIONALES = {"repetible"}
+CLAVES_REPETIBLE = {"etiqueta_fila", "texto_boton", "maximo"}
 CLAVES_ITEM_TEXTO = {"tipo", "clave", "texto", "condicion"}
 CLAVES_ITEM_CAMPO = {
     "tipo_item",
@@ -1064,13 +1067,51 @@ class ContratoDeErroresYLoginTests(_BaseApiTest):
         self.assertEqual(resp.status_code, 200)
         return resp.json()["definicion_formulario"]
 
+    def test_un_grupo_repetible_trae_su_configuracion_y_saca_su_pregunta_de_las_listas_planas(self):
+        """Lo que va a leer Chaco-mobile (#1499) de un loop (#1493): la clave `repetible` con sus tres
+        subclaves, y la pregunta del catálogo que vive adentro fuera de `globales`/`requisitos`."""
+        from programas.models import ItemDiseno, OrigenRequisito, PreguntaGlobal, TipoCampo
+        from programas.services.diseno import obtener_o_crear_diseno
+
+        pregunta = PreguntaGlobal.objects.create(
+            texto="Nivel educativo del integrante",
+            tipo=TipoCampo.SELECTOR,
+            opciones=["Primario", "Secundario"],
+            origen=OrigenRequisito.PREGUNTA,
+            orden=990,
+        )
+        diseno, _ = obtener_o_crear_diseno(self.conv)
+        loop = ItemDiseno.objects.create(
+            diseno=diseno,
+            tipo=ItemDiseno.Tipo.GRUPO,
+            clave="g-contrato-loop",
+            etiqueta="Integrantes",
+            orden=990,
+            repeticion={"etiqueta_fila": "Integrante", "texto_boton": "Agregar integrante"},
+        )
+        ItemDiseno.objects.filter(diseno=diseno, pregunta=pregunta).update(padre=loop)
+
+        resp = self.client.get(reverse("becas_api:relevamiento-detail", args=[self.rel.pk]))
+        definicion = resp.json()["definicion_formulario"]
+
+        grupo = next(g for g in definicion["items"] if g["clave"] == "g-contrato-loop")
+        self.assertEqual(set(grupo), CLAVES_ITEM_GRUPO | CLAVES_ITEM_GRUPO_OPCIONALES)
+        self.assertEqual(set(grupo["repetible"]), CLAVES_REPETIBLE)
+        self.assertEqual(
+            grupo["repetible"], {"etiqueta_fila": "Integrante", "texto_boton": "Agregar integrante", "maximo": 50}
+        )
+        self.assertEqual([h["clave"] for h in grupo["items"]], [f"pg-{pregunta.pk}"])
+        self.assertNotIn(pregunta.pk, [p["id"] for p in definicion["globales"]])
+        self.assertTrue(all("repetible" not in g for g in definicion["items"] if g["clave"] != "g-contrato-loop"))
+
     def test_las_claves_de_cada_tipo_de_item(self):
         definicion = self._definicion_con_texto_y_campo_propio()
         grupos = definicion["items"]
         self.assertTrue(grupos)
         textos, campos = [], []
         for grupo in grupos:
-            self.assertEqual(set(grupo), CLAVES_ITEM_GRUPO, grupo["clave"])
+            self.assertTrue(CLAVES_ITEM_GRUPO <= set(grupo), grupo["clave"])
+            self.assertEqual(set(grupo) - CLAVES_ITEM_GRUPO, set(grupo) & CLAVES_ITEM_GRUPO_OPCIONALES, grupo["clave"])
             self.assertEqual(grupo["tipo"], "grupo")
             for hijo in grupo["items"]:
                 (campos if hijo.get("tipo_item") == "campo" else textos).append(hijo)

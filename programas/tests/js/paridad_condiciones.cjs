@@ -1,6 +1,6 @@
 // Corre el motor de condiciones del navegador sobre la tabla compartida (#895).
 // Uso: node paridad_condiciones.cjs <nodo-condiciones.js> <condiciones_paridad.json>
-// Imprime {"<caso>#<n>": ["clave oculta", ...]} por variante; la comparación con
+// Imprime {"<caso>#<n>": {visibles, ocultos, efectivas}} por variante; la comparación con
 // el servidor la hace programas/tests/test_condiciones_paridad.py.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -22,6 +22,7 @@ tabla.casos.forEach((caso) => {
     salida[`${caso.caso}#${n}`] = {
       visibles: Array.from(resultado.visibles).sort(),
       ocultos: Array.from(resultado.ocultos).sort(),
+      efectivas: resultado.efectivas,
     };
   });
 });

@@ -23,7 +23,7 @@ from programas.models import (
     Segmento,
     TipoCampo,
 )
-from programas.services.foto_campos import campos_de
+from programas.services.foto_campos import repetibles_de, todos_los_campos
 
 
 def _filtro_canal(canal):
@@ -140,7 +140,7 @@ def definicion_para_cliente(definicion, capacidades):
     listas = [
         definicion.get("globales") or [],
         definicion.get("requisitos") or [],
-        campos_de(definicion),
+        todos_los_campos(definicion),
     ]
     for lista in listas:
         for campo in lista:
@@ -163,8 +163,8 @@ def _localidades_sin_provincia_en_el_canal(definicion):
     huérfana de ``_campo_dict``: ``STRING`` sin ``fuente_opciones`` ni
     ``depende_de``.
     """
-    servidas = {c.get("clave") for c in campos_de(definicion)}
-    listas = [definicion["globales"], definicion["requisitos"], campos_de(definicion)]
+    servidas = {c.get("clave") for c in todos_los_campos(definicion)}
+    listas = [definicion["globales"], definicion["requisitos"], todos_los_campos(definicion)]
     for lista in listas:
         for campo in lista:
             if campo.get("fuente_opciones") == PreguntaGlobal.FuenteOpciones.LOCALIDAD and (
@@ -228,6 +228,12 @@ def definicion_formulario(relevamiento, con_catalogos=True):
                         "modo": "todas",
                         "reglas": [{"fuente": f"pg-{nacimiento.pk}", "op": "edad_menor", "valor": 18}],
                     }
+    # Grupo repetible (#1493): las listas planas son para la app que no lee ``items`` y
+    # manda ``data`` por pk, que no puede expresar filas. Una pregunta del catálogo que
+    # vive en un loop no se le ofrece suelta: se respondería una vez y se perdería.
+    en_loops = {campo["clave"] for _, campos in repetibles_de({"items": estructura}) for campo in campos}
+    globales = [p for p in globales if f"pg-{p.pk}" not in en_loops]
+    requisitos = [r for r in requisitos if f"rn-{r.pk}" not in en_loops]
     definicion = {
         "requiere_gps": convocatoria.segmento.requiere_gps,
         "acepta_respuestas": True,
@@ -241,7 +247,7 @@ def definicion_formulario(relevamiento, con_catalogos=True):
     # Cambio 418: el catálogo geográfico viaja una sola vez, a nivel superior, y solo
     # si alguna pregunta de este formulario lo usa. Una resolución por definición
     # (cacheada), nunca por ítem; no entra en la foto del caso ni en la huella.
-    if con_catalogos and (_usa_catalogos(definicion["globales"]) or _usa_catalogos(campos_de(definicion))):
+    if con_catalogos and (_usa_catalogos(definicion["globales"]) or _usa_catalogos(todos_los_campos(definicion))):
         from programas.services.catalogo_geografico import catalogos_geograficos
 
         definicion["catalogos"] = catalogos_geograficos()

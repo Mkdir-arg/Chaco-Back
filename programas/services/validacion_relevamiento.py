@@ -12,7 +12,9 @@ from django.utils.dateparse import parse_date
 from programas.forms_dinamicos import _field_para_campo
 from programas.models import TipoCampo
 from programas.services.condiciones import esta_vacio
+from programas.services.filas import celdas, problemas_de_forma
 from programas.services.firma import errores_del_firmante, normalizar_firmante
+from programas.services.foto_campos import repetibles_de
 from programas.services.respuestas import aplicar, campos_de
 from programas.services.respuestas_dispositivo import faltantes_de
 
@@ -86,6 +88,30 @@ def validar_respuestas_de_campo(foto, respuestas, hoy=None):
     return efectivas, errores
 
 
+def _sumar_error_de_loop(errores, clave_loop, texto):
+    """Todos los errores de un loop van juntos bajo su clave, uno por celda: la app los
+    muestra en el bloque del loop y cada uno nombra su fila."""
+    errores[clave_loop] = f"{errores[clave_loop]} {texto}" if clave_loop in errores else texto
+
+
+def _validar_filas(foto, decididas, hoy, errores):
+    """Las filas efectivas de cada loop con sus valores ya normalizados; los problemas
+    de tipo van a ``errores`` con el nombre de la fila. Los ARCHIVO no se validan acá."""
+    filas = {
+        grupo["clave"]: [dict(fila) for fila in decididas.get(grupo["clave"]) or []] for grupo, _ in repetibles_de(foto)
+    }
+    for celda in celdas(foto, decididas, hoy):
+        if not celda.visible or esta_vacio(celda.valor) or celda.campo.get("tipo") == "ARCHIVO":
+            continue
+        guardado, problema = _valor_de_campo(celda.campo, celda.valor)
+        clave_loop = celda.grupo["clave"]
+        if problema:
+            _sumar_error_de_loop(errores, clave_loop, f"{celda.texto}: {problema}")
+        else:
+            filas[clave_loop][celda.numero - 1][celda.campo["clave"]] = guardado
+    return filas
+
+
 def validar_respuestas_con_avisos(foto, respuestas, hoy=None, adjuntadas=()):
     """Valida lo que mandó la app contra la foto vigente, con el mismo motor que el alta.
 
@@ -106,7 +132,12 @@ def validar_respuestas_con_avisos(foto, respuestas, hoy=None, adjuntadas=()):
     campos = {campo["clave"]: campo for campo in campos_de(foto)}
     archivos = {clave for clave, campo in campos.items() if campo.get("tipo") == "ARCHIVO"}
     errores = {}
-    _, ocultos, _ = aplicar(foto, respuestas, hoy)
+    _, ocultos, decididas = aplicar(foto, respuestas, hoy)
+    # Grupo repetible (#1493): la forma se exige (filas con su `_fila`); el exceso de filas
+    # no, se guarda igual (RN-L5). Cada celda visible se valida como un campo suelto.
+    for clave_loop, problema in problemas_de_forma(foto, respuestas, tope=False):
+        _sumar_error_de_loop(errores, clave_loop, problema)
+    filas_validadas = _validar_filas(foto, decididas, hoy, errores)
     valores = {}
     for clave, valor in respuestas.items():
         campo = campos.get(clave)
@@ -124,6 +155,9 @@ def validar_respuestas_con_avisos(foto, respuestas, hoy=None, adjuntadas=()):
     for campo in faltantes_de(foto, respuestas, hoy):
         if campo.get("tipo") == "ARCHIVO":
             archivos_faltantes.append(campo)
+        elif campo.get("grupo"):
+            # Una celda de un loop: bajo la clave del loop, con la fila en el texto (#1493).
+            _sumar_error_de_loop(errores, campo["grupo"], f"«{campo.get('texto')}» es obligatorio.")
         elif campo["clave"] not in errores:
             errores[campo["clave"]] = f"«{campo.get('texto') or campo['clave']}» es obligatorio."
     efectivas = {
@@ -132,6 +166,9 @@ def validar_respuestas_con_avisos(foto, respuestas, hoy=None, adjuntadas=()):
         if clave not in ocultos and not esta_vacio(valor) and clave not in errores
     }
     efectivas.update(valores)
+    for clave_loop, filas in filas_validadas.items():
+        if clave_loop in efectivas and clave_loop not in errores:
+            efectivas[clave_loop] = filas
     return (
         {clave: efectivas[clave] for clave in respuestas if clave in efectivas},
         errores,

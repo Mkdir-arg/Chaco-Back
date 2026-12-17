@@ -28,6 +28,7 @@ from programas.models import (
     PreguntaGlobal,
     RequisitoNativo,
 )
+from programas.services.foto_campos import ETIQUETA_FILA_DEFECTO, MAXIMO_FILAS
 
 GRUPO = ItemDiseno.Tipo.GRUPO
 CAMPO = ItemDiseno.Tipo.CAMPO
@@ -40,6 +41,9 @@ NIVELES = {
     "subsegmento": ("g-subsegmento", "Requisitos del subsegmento {nombre}"),
 }
 CLAVE_GENERALES_SUELTAS = "g-generales"
+
+# Grupo repetible (#1493): lo que se muestra si quien diseña no lo cambió.
+TEXTO_BOTON_DEFECTO = "Agregar otro"
 
 
 # ── Claves ───────────────────────────────────────────────────────────────────
@@ -724,6 +728,8 @@ def items_planos(items, canal=None):
             excluidos.add(item.clave)
             continue
         plano = {"clave": item.clave, "tipo": item.tipo, "padre": padre_clave, "condicion": item.condicion}
+        if item.es_repetible:
+            plano["repetible"] = True
         if item.es_campo:
             plano["tipo_campo"] = campo_dict(item)["tipo"]
         planos.append(plano)
@@ -769,6 +775,16 @@ def claves_servidas(items, canal=None):
     return servidas
 
 
+def repeticion_servida(repeticion):
+    """Lo que viaja de un grupo repetible en la foto y en la definición (RF-3)."""
+    repeticion = repeticion or {}
+    return {
+        "etiqueta_fila": (repeticion.get("etiqueta_fila") or "").strip() or ETIQUETA_FILA_DEFECTO,
+        "texto_boton": (repeticion.get("texto_boton") or "").strip() or TEXTO_BOTON_DEFECTO,
+        "maximo": MAXIMO_FILAS,
+    }
+
+
 def serializar(items, canal=None):
     """La estructura anidada de la definición v2: grupos con sus campos y textos,
     filtrada por canal. Un grupo sin hijos visibles no se emite (RN-3)."""
@@ -791,6 +807,9 @@ def serializar(items, canal=None):
                 "canal": item.canal_efectivo,
                 "items": [],
             }
+            if item.es_repetible:
+                # Solo los loops llevan la clave (#1493): la foto de un grupo común no cambia.
+                actual["repetible"] = repeticion_servida(item.repeticion)
             grupos.append(actual)
             continue
         if actual is None:

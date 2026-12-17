@@ -27,6 +27,13 @@ nunca una validación. Que el espejo decida lo mismo que el servidor lo fija
 `programas/tests/condiciones_paridad.json`: un cambio de semántica en `nodo-condiciones.js` va con
 su caso en esa tabla.
 
+**Grupo repetible (loop).** Un grupo con `repetible: true` responde una lista de filas
+`[{_fila, <clave>: valor}]`. El espejo evalúa a los hijos del loop fila por fila (`evaluarFila`,
+con lo efectivo de afuera más lo ya decidido en esa fila), y desde afuera una regla mira un campo
+del loop con `filas: alguna | ninguna | todas`, o al loop mismo como fuente para comparar la
+cantidad de filas (`eq`, `ne`, `lt`, `gt`, `le`, `ge`). Es la misma semántica que
+`evaluar_fila` (`programas/services/condiciones.py`), y sus casos están en la tabla de paridad.
+
 Mantiene el shell de inscripción, el buscador con píldoras (`static/custom/js/nodo-buscador.js`)
 para los selectores largos y los tokens del portal. Light-only.
 
