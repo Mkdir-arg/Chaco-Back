@@ -58,6 +58,11 @@ def repetibles_de(definicion):
     ]
 
 
+def campos_de_loops(definicion):
+    """Los campos que están dentro de un loop, en orden."""
+    return [campo for _, campos in repetibles_de(definicion) for campo in campos]
+
+
 def todos_los_campos(definicion):
     """Todos los campos de la foto, también los de los loops, en orden. Para lo que
     transforma la definición campo por campo (el tipo de un catálogo, una Localidad

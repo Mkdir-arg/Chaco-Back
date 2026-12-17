@@ -48,7 +48,7 @@ from programas.services.condiciones import esta_vacio
 from programas.services.diseno import items_vigentes, serializar
 from programas.services.filas import celdas
 from programas.services.firma import texto_del_firmante
-from programas.services.foto_campos import claves_de_respuesta
+from programas.services.foto_campos import campos_de_loops, claves_de_respuesta
 from programas.services.respuestas import EXTENSIONES_IMAGEN, aplicar, campos_de, foto_definicion, legible
 
 #: Un modelo de respuestas por momento. El que sume un momento lo agrega acá y la baja
@@ -300,6 +300,8 @@ def _adjuntos_por_clave(fila):
     """El adjunto más nuevo por clave (el prefetch viene ordenado del más nuevo)."""
     adjuntos = {}
     for adjunto in fila.adjuntos.all():
+        if adjunto.fila:
+            continue  # el de una celda de un loop (#1496): se lee por fila, no por clave
         adjuntos.setdefault(adjunto.clave, adjunto)
     return adjuntos
 
@@ -549,7 +551,7 @@ def guardar_respuestas_relevamiento(inspeccion, diseno, foto, respuestas, usuari
     )
 
 
-def clave_de_archivo_valida(inspeccion, clave):
+def clave_de_archivo_valida(inspeccion, clave, fila=""):
     """¿``clave`` es un campo ARCHIVO del formulario de este relevamiento? Mira la foto
     vigente y, si ya se respondió, la que quedó guardada: el archivo de un campo que existía
     cuando el territorial capturó entra aunque el diseño haya cambiado después."""
@@ -560,17 +562,21 @@ def clave_de_archivo_valida(inspeccion, clave):
     guardadas = RespuestasRelevamiento.objects.filter(inspeccion=inspeccion).only("definicion").first()
     if guardadas is not None:
         fotos.append(guardadas.definicion or {})
+    # Con ``fila`` es la celda de un loop (#1496): el campo tiene que estar en un loop; sin
+    # ``fila``, suelto. Un archivo sin fila para un campo de loop no tiene dónde colgarse.
     return any(
         campo["clave"] == clave and campo.get("tipo") in TipoCampo.con_adjunto()
         for foto in fotos
-        for campo in campos_de(foto)
+        for campo in (campos_de_loops(foto) if fila else campos_de(foto))
     )
 
 
 def adjuntos_del_relevamiento(inspeccion):
     """El adjunto más nuevo por clave."""
     adjuntos = {}
-    for adjunto in AdjuntoRespuestaRelevamiento.objects.filter(inspeccion=inspeccion).order_by("-creado", "-id"):
+    for adjunto in AdjuntoRespuestaRelevamiento.objects.filter(inspeccion=inspeccion, fila="").order_by(
+        "-creado", "-id"
+    ):
         adjuntos.setdefault(adjunto.clave, adjunto)
     return adjuntos
 

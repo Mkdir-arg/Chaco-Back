@@ -111,7 +111,7 @@ CLAVES_FORMULARIO = [
 # la lista de personas, y `dniYaRelevado` en `relevamientoService.js`).
 CLAVES_FORMULARIO_LISTADO = [clave for clave in CLAVES_FORMULARIO if clave not in {"data", "respuestas"}]
 
-CLAVES_ADJUNTO = ["id", "formulario", "pregunta_global", "requisito_nativo", "clave", "archivo", "creado"]
+CLAVES_ADJUNTO = ["id", "formulario", "pregunta_global", "requisito_nativo", "clave", "fila", "archivo", "creado"]
 
 #: El sobre que arma `PageNumberPagination`. Acá no es un contrato: es
 #: exactamente lo que **no** tiene que salir de las dos listas de la API de campo

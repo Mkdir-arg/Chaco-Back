@@ -379,6 +379,14 @@ ADJUNTO_TARDIO = (
     "así que el archivo se guardó, pero entró después de la resolución."
 )
 
+# Grupo repetible (#1496) · el archivo de una celda cuyo ``_fila`` el caso no tiene: llegó antes
+# que el alta que trae la fila, o la fila se quitó. Entra igual (un 400 corta la cola de la app).
+# Mismo prefijo que ADJUNTO_TARDIO: se conserva cuando `aplicar_revision` reescribe la columna.
+ADJUNTO_SIN_FILA = (
+    PREFIJO_ADJUNTO_TARDIO + "{campo}» llegó para una fila que el caso no tiene: "
+    "el archivo se guardó, pero no aparece en ninguna fila."
+)
+
 # SEC-24 · por qué el caso llegó sin acreditar cuando el teléfono declaró
 # ``personas``/``gran_base``. Las dos líneas son distintas a propósito: con
 # «no figura» el revisor sabe que la fuente contestó y el documento no está;
@@ -571,7 +579,7 @@ def _observaciones_conservadas(formulario):
     ]
 
 
-def guardar_adjunto(formulario, *, archivo, pregunta_global=None, requisito_nativo=None, clave=""):
+def guardar_adjunto(formulario, *, archivo, pregunta_global=None, requisito_nativo=None, clave="", fila=""):
     """Un archivo por campo de archivo del caso (G1-07).
 
     Si el campo ya tenía uno, se **reemplaza**: el reintento de la cola offline
@@ -599,7 +607,7 @@ def guardar_adjunto(formulario, *, archivo, pregunta_global=None, requisito_nati
     with transaction.atomic():
         existente = (
             formulario.adjuntos.select_for_update()
-            .filter(pregunta_global=pregunta_global, requisito_nativo=requisito_nativo, clave=clave)
+            .filter(pregunta_global=pregunta_global, requisito_nativo=requisito_nativo, clave=clave, fila=fila)
             .order_by("-creado", "-pk")
             .first()
         )
@@ -610,6 +618,7 @@ def guardar_adjunto(formulario, *, archivo, pregunta_global=None, requisito_nati
                 requisito_nativo=requisito_nativo,
                 archivo=archivo,
                 clave=clave,
+                fila=fila,
             )
         else:
             anterior = existente.archivo.name
@@ -619,13 +628,29 @@ def guardar_adjunto(formulario, *, archivo, pregunta_global=None, requisito_nati
             if anterior and anterior != existente.archivo.name:
                 transaction.on_commit(lambda: almacenamiento.delete(anterior))
             adjunto = existente
+        # Con `fila` el serializer ya validó la celda del loop; `pertenencia_del_adjunto` no ve los campos de loop.
         if (
             not clave
+            and not fila
             and pertenencia_del_adjunto(formulario, pregunta_global=pregunta_global, requisito_nativo=requisito_nativo)
             == ADJUNTO_YA_NO_SE_PIDE
         ):
             observar_adjunto(formulario, pregunta_global or requisito_nativo)
+        if fila and fila not in filas_del_caso(formulario):
+            # G1-05: el archivo entra igual (puede llegar antes que el alta que trae la fila, o
+            # la fila se quitó); el revisor lo ve observado.
+            observar_adjunto(formulario, pregunta_global or requisito_nativo, plantilla=ADJUNTO_SIN_FILA)
         return adjunto
+
+
+def filas_del_caso(formulario):
+    """Los ``_fila`` de todos los loops respondidos del caso."""
+    return {
+        str(fila.get("_fila"))
+        for valor in (formulario.respuestas or {}).values()
+        for fila in filas_de(valor)
+        if fila.get("_fila")
+    }
 
 
 def _descartes_en_filas(grupo, crudas, efectivas):
