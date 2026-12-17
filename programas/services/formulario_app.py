@@ -1,8 +1,9 @@
 """El formulario de Ingreso / Egreso que manda la app de campo: validación compartida (Cambios 614 y 637).
 
 Se valida **antes** de escribir nada, contra la versión vigente. Los ARCHIVO no viajan por la app; las FIRMA sí
-en los momentos que lo dicen en :func:`firma_viaja_por_la_app` (hoy el egreso). Ese predicado es **el único**
-lugar de la regla: lo usan la validación y el aviso ``requiere_archivo`` del formulario que ve la app.
+en los momentos que lo dicen en :func:`firma_viaja_por_la_app` (hoy el egreso), que decide si la FIRMA viaja
+según el momento. Qué campo obligatorio bloquea en la app lo decide un solo helper, ``_bloquea_en_la_app``, que
+usan la validación y el aviso ``requiere_archivo`` del formulario que ve la app.
 """
 
 from collections.abc import Sequence
@@ -31,10 +32,11 @@ def firma_viaja_por_la_app(momento):
 
 
 def _bloquea_en_la_app(campo, momento):
-    """¿Este ``campo`` obligatorio frena el formulario del ``momento`` en la app? **Única** copia de la regla.
+    """¿Este ``campo`` frena el formulario del ``momento`` en la app? **Único** lugar que lo decide.
 
     Un ARCHIVO siempre bloquea (no viaja por la app); una FIRMA solo si en ese momento no viaja
-    (:func:`firma_viaja_por_la_app`). Lo usan el aviso ``requiere_archivo`` del GET y la validación del POST.
+    (:func:`firma_viaja_por_la_app`). Lo usan :func:`requiere_archivo_de_la_app` (el GET) y la validación
+    ``faltan_archivos`` (el POST).
     """
     if campo.get("tipo") == TipoCampo.ARCHIVO:
         return True
