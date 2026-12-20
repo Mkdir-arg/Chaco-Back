@@ -1,0 +1,177 @@
+"""#1386: «Buscar persona» por DNI en «Nuevo caso» de la mesa.
+
+La vista web **no tiene lógica de identidad**: orquesta la misma consulta que la API de la app
+(``responder_consulta_de_persona``) y descuenta de la misma cubeta ``personas_campo`` (SEC-25).
+Acá se prueba la puerta HTTP: quién puede preguntar, que se encuentre en el legajo, que caiga a
+Base de Personas, el fallecido, el no encontrado y el tope.
+
+Visto en rojo con la guarda rota: con ``MesaPermissionMixin.tiene_permiso`` devolviendo ``True``
+sin mirar, ``test_sin_operar_ni_supervisar_la_mesa_recibe_403_sin_datos`` contesta 200 con el nombre.
+"""
+
+from unittest import mock
+
+from django.core.cache import cache
+from django.urls import reverse
+
+from legajos.models import Ciudadano
+from programas.api.throttles import ConsultaPersonasThrottle
+from programas.tests.test_emergencia_mesa import URL_NUEVO, BaseMesa
+
+URL_CONSULTAR = "/emergencia/casos/consultar-persona/"
+DNI = "30111222"
+BASE_DE_PERSONAS = {
+    "success": True,
+    "data": {"nombre": "Rosa", "apellido": "Benitez", "fecha_nacimiento": "1984-03-02"},
+}
+
+
+class ConsultarPersonaMesaTests(BaseMesa):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+        parche = mock.patch("programas.services.identidad.consultar_persona", return_value=BASE_DE_PERSONAS)
+        self.gran_base = parche.start()
+        self.addCleanup(parche.stop)
+        self.client.force_login(self.operador)
+
+    def _consultar(self, **cuerpo):
+        return self.client.post(URL_CONSULTAR, {"dni": DNI, **cuerpo})
+
+    def _legajo(self, **campos):
+        datos = {"dni": DNI, "nombre": "Joaquin", "apellido": "FARIÑA", "genero": "M", **campos}
+        return Ciudadano.objects.create(**datos)
+
+    def test_url(self):
+        self.assertEqual(reverse("emergencia:persona_consultar"), URL_CONSULTAR)
+
+    def test_la_pantalla_ofrece_el_boton_con_la_url_de_la_consulta(self):
+        pagina = self.client.get(URL_NUEVO)
+
+        self.assertContains(pagina, f'data-consulta-url="{URL_CONSULTAR}"')
+        self.assertContains(pagina, "Buscar persona")
+
+    def test_en_el_legajo_completa_sin_pedir_el_sexo_y_con_el_sexo_del_legajo(self):
+        self._legajo()
+
+        respuesta = self._consultar()
+
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        cuerpo = respuesta.json()
+        self.assertEqual(cuerpo["origen"], "legajo")
+        self.assertEqual(cuerpo["data"]["nombre"], "Joaquin")
+        self.assertEqual(cuerpo["data"]["apellido"], "FARIÑA")
+        self.assertEqual(cuerpo["data"]["sexo"], "M")
+        self.assertEqual(respuesta["Cache-Control"], "no-store")
+        self.gran_base.assert_not_called()
+
+    def test_con_sexo_el_legajo_gana_sobre_base_de_personas(self):
+        self._legajo()
+
+        respuesta = self._consultar(sexo="F")
+
+        self.assertEqual(respuesta.json()["origen"], "legajo")
+        self.assertEqual(respuesta.json()["data"]["sexo"], "M")
+
+    def test_sin_legajo_y_sin_sexo_responde_no_en_legajo_y_no_llama_a_base_de_personas(self):
+        respuesta = self._consultar()
+
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertIs(respuesta.json()["no_en_legajo"], True)
+        self.gran_base.assert_not_called()
+
+    def test_sin_legajo_y_con_sexo_consulta_base_de_personas(self):
+        respuesta = self._consultar(sexo="F")
+
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        cuerpo = respuesta.json()
+        self.assertEqual(cuerpo["origen"], "personas")
+        self.assertEqual(cuerpo["data"]["nombre"], "Rosa")
+        self.gran_base.assert_called_once()
+
+    def test_fallecida(self):
+        self.gran_base.return_value = {"success": False, "fallecido": True, "error": "Fallecida"}
+
+        respuesta = self._consultar(sexo="F")
+
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertIs(respuesta.json()["fallecido"], True)
+        self.assertNotIn("data", respuesta.json())
+
+    def test_no_encontrada_en_ninguna(self):
+        self.gran_base.return_value = {"success": False, "error": "No se encontró", "not_found": True}
+
+        respuesta = self._consultar(sexo="F")
+
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertNotIn("fallecido", respuesta.json())
+
+    def test_un_dni_o_un_sexo_invalidos_son_400(self):
+        self.assertEqual(self._consultar(dni="abc").status_code, 400)
+        self.assertEqual(self._consultar(sexo="Z").status_code, 400)
+
+    def test_supervisar_alcanza_sin_operar(self):
+        self._legajo()
+        self.client.force_login(self.supervisor)
+
+        self.assertEqual(self._consultar().status_code, 200)
+
+    def test_sin_operar_ni_supervisar_la_mesa_recibe_403_sin_datos(self):
+        self._legajo()
+        self.client.force_login(self.agente)
+
+        respuesta = self._consultar()
+
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertNotIn("FARIÑA", respuesta.content.decode())
+
+    def test_sin_sesion_va_al_login(self):
+        self.client.logout()
+
+        respuesta = self._consultar()
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn("/?next=", respuesta["Location"])
+
+    def test_solo_acepta_post(self):
+        self.assertEqual(self.client.get(URL_CONSULTAR).status_code, 405)
+
+    @mock.patch.object(ConsultaPersonasThrottle, "get_rate", return_value="1/hour")
+    def test_agotado_el_tope_responde_429_sin_datos_y_con_espera(self, _rate):
+        self._legajo()
+
+        primera = self._consultar()
+        segunda = self._consultar()
+
+        self.assertEqual(primera.status_code, 200)
+        self.assertEqual(segunda.status_code, 429)
+        self.assertNotIn("FARIÑA", segunda.content.decode())
+        self.assertIn("Retry-After", segunda)
+        self.assertEqual(segunda.json()["success"], False)
+
+    @mock.patch.object(ConsultaPersonasThrottle, "get_rate", return_value="1/hour")
+    def test_comparte_la_cubeta_con_el_rechazo_dni_registrado(self, _rate):
+        """Una consulta de la mesa gasta de ``personas_campo``: la segunda, del mismo usuario, ya no pasa."""
+        self._legajo()
+
+        self._consultar()
+        espera = ConsultaPersonasThrottle().allow_request(self._request_de(self.operador), None)
+
+        self.assertFalse(espera)
+
+    def _request_de(self, usuario):
+        from django.test import RequestFactory
+
+        request = RequestFactory().post("/")
+        request.user = usuario
+        return request
+
+
+class MutacionTests(BaseMesa):
+    def test_la_capacidad_que_se_exige_es_la_de_la_mesa(self):
+        """Quien solo ve la situación no opera la mesa: 403."""
+        solo_situacion = self._persona_de_mesa("sit", ["emergencia.ver_situacion"], "Si", "Tu")
+        self.client.force_login(solo_situacion)
+
+        self.assertEqual(self.client.post(URL_CONSULTAR, {"dni": DNI}).status_code, 403)

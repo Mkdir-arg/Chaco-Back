@@ -31,7 +31,8 @@ from django.utils import timezone
 from django.views import View
 
 from core.rbac import puede
-from programas.api.throttles import rechazo_para_mostrar
+from programas.api.throttles import descontar_consulta_de_identidad, rechazo_para_mostrar
+from programas.api.views import responder_consulta_de_persona
 from programas.forms_emergencia import (
     CancelarDerivacionForm,
     CancelarIngresoMesaForm,
@@ -163,7 +164,12 @@ class NuevoCasoView(MesaPermissionMixin, View):
 
     def _render(self, request, form, status=200):
         abierto = getattr(form, "caso_abierto", None)
-        contexto = {"form": form, "caso_abierto": abierto, "url_caso_abierto": _url_ficha(abierto) if abierto else ""}
+        contexto = {
+            "form": form,
+            "caso_abierto": abierto,
+            "url_caso_abierto": _url_ficha(abierto) if abierto else "",
+            "url_consultar_persona": reverse("emergencia:persona_consultar"),
+        }
         return render(request, TEMPLATE_NUEVO, contexto, status=status)
 
     def get(self, request):
@@ -202,6 +208,34 @@ class PersonasSugeridasMesaView(MesaPermissionMixin, View):
 
     def get(self, request):
         return responder_personas_sugeridas(request)
+
+
+class ConsultarPersonaMesaView(MesaPermissionMixin, View):
+    """«Buscar persona» de «Nuevo caso» (#1386): la consulta de identidad de la app, para la mesa.
+
+    No tiene lógica de identidad: llama a ``responder_consulta_de_persona(..., buscar_en_legajos=True)``, la misma
+    función de ``POST /api/emergencia/personas/consultar/`` (legajo por DNI primero, Base de Personas con sexo,
+    fallecida, no encontrada), y traduce su respuesta a JSON. La autorización es la del alta (``emergencia.operar``
+    o ``supervisar`` en el programa, por el mixin): quien puede cargar el caso puede buscar a la persona.
+    Expone identidad, así que descuenta de la cubeta ``personas_campo`` (SEC-25) —la misma que la app y que el rechazo
+    «DNI ya registrado»— y, agotada, responde 429 sin datos. Es solo lectura y no se cachea.
+    """
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        espera = descontar_consulta_de_identidad(request)
+        if espera is not None:
+            respuesta = JsonResponse(
+                {"success": False, "error": "Superaste el tope de consultas de identidad. Probá de nuevo más tarde."},
+                status=429,
+            )
+            respuesta["Retry-After"] = str(int(espera))
+        else:
+            consulta = responder_consulta_de_persona(request.POST, buscar_en_legajos=True)
+            respuesta = JsonResponse(consulta.data, status=consulta.status_code)
+        respuesta["Cache-Control"] = "no-store"
+        return respuesta
 
 
 # ---------------------------------------------------------------------------
