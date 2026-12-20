@@ -219,6 +219,17 @@ class RecepcionDesdeLaSolapaTests(BaseKitsEdificio):
             **extra,
         }
 
+    def test_el_bloque_de_la_solapa_lleva_la_marca_a_la_que_baja_el_enlace(self):
+        """Cambio 651 (#1508): «Recibir kit» llega con `#recibir-kit` y el bloque (detalle o lista) lo tiene como id."""
+
+        detalle = self._detalle(self.recibe_a, self.entrega)
+        self.assertContains(detalle, 'id="recibir-kit" tabindex="-1"')
+        self.assertContains(detalle, "location.hash === '#recibir-kit'")
+        lista = self.client.get(self.url_pagina, {"tab": "kits"})
+        self.assertContains(lista, 'id="recibir-kit" tabindex="-1"')
+        # Sin la solapa pedida no hay bloque al que bajar: la página se ve desde arriba.
+        self.assertNotContains(self.client.get(self.url_pagina), 'id="recibir-kit"')
+
     def test_el_detalle_en_camino_trae_el_formulario_y_la_nota_de_la_mesa(self):
         respuesta = self._detalle(self.recibe_a, self.entrega)
 

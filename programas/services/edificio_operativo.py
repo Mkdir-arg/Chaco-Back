@@ -231,8 +231,8 @@ def _recibir_kit(url_pagina, cantidad, primera):
     if not cantidad:
         return "", ""
     if cantidad == 1:
-        return url_de_kits_del_edificio(url_pagina, primera), "Recibir kit"
-    return url_de_kits_del_edificio(url_pagina), f"Recibir kit ({cantidad})"
+        return url_de_kits_del_edificio(url_pagina, primera, bajar=True), "Recibir kit"
+    return url_de_kits_del_edificio(url_pagina, bajar=True), f"Recibir kit ({cantidad})"
 
 
 def _avisos(user, dispositivo, edificio, acciones):

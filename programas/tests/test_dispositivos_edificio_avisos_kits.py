@@ -76,7 +76,7 @@ class RecibirKitTests(BaseEdificioAvisos):
 
         respuesta = self._pagina(self.todo, self.edif_a)
 
-        esperada = f"{self._url(self.edif_a)}?tab=kits&entrega={entrega.pk}"
+        esperada = f"{self._url(self.edif_a)}?tab=kits&entrega={entrega.pk}#recibir-kit"
         self.assertEqual(respuesta.context["url_recibir_kit"], esperada)
         self.assertEqual(respuesta.context["texto_recibir_kit"], "Recibir kit")
         # El destino es el detalle con el formulario, que al confirmar vuelve a la solapa Kits del edificio.
@@ -90,7 +90,7 @@ class RecibirKitTests(BaseEdificioAvisos):
 
         respuesta = self._pagina(self.todo, self.edif_a)
 
-        self.assertEqual(respuesta.context["url_recibir_kit"], f"{self._url(self.edif_a)}?tab=kits")
+        self.assertEqual(respuesta.context["url_recibir_kit"], f"{self._url(self.edif_a)}?tab=kits#recibir-kit")
         self.assertEqual(respuesta.context["texto_recibir_kit"], "Recibir kit (2)")
         self.assertContains(respuesta, "Recibir kit (2)")
 
@@ -202,7 +202,7 @@ class AvisoDeKitsTests(BaseEdificioAvisos):
         sur = self._pagina(self.todo, self.edif_b)
 
         self.assertContains(norte, f"1 entrega {AVISO_KITS}")
-        self.assertContains(norte, f'href="{self._url(self.edif_a)}?tab=kits&amp;entrega={entrega.pk}"')
+        self.assertContains(norte, f'href="{self._url(self.edif_a)}?tab=kits&amp;entrega={entrega.pk}#recibir-kit"')
         self.assertNotContains(sur, AVISO_KITS)
 
     def test_con_varias_cuenta_y_enlaza_a_la_solapa(self):

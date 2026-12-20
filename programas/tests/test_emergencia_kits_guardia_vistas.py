@@ -163,7 +163,7 @@ class RecepcionEnElDispositivoTests(BaseVistasKits):
         con_ver = self._guardia("guardia_con_ver", [RECIBIR_KIT, "dispositivo.ver"], [self.club])
         self.client.force_login(con_ver)
         pagina = reverse("dispositivos:edificio_operativo", args=[self.club.pk, edificio.pk])
-        destino = f"{pagina}?tab=kits&entrega={self.entrega.pk}"
+        destino = f"{pagina}?tab=kits&entrega={self.entrega.pk}#recibir-kit"
 
         self.assertRedirects(self.client.get(self.url_recibir), destino, fetch_redirect_response=False)
         self.assertEqual(self.client.get(self.url_kits).context["filas"][0]["url"], destino)
