@@ -33,7 +33,7 @@ from programas.services.firma import (
     validar_imagen_de_firma,
 )
 from programas.services.foto_campos import MAXIMO_FILAS, es_repetible, etiqueta_de_fila, todos_los_campos
-from programas.services.respuestas import aplicar, planos_de
+from programas.services.respuestas import aplicar, id_de_fila, planos_de
 from programas.services.respuestas_dispositivo import faltantes_de, formulario_vigente, foto_vigente
 
 INPUT_CLASS = "nodo-field w-full"
@@ -517,7 +517,7 @@ class RespuestasDisenoForm(FilasRepetiblesMixin, forms.Form):
         self.fields[clave] = field
         self.obligatorios[clave] = obligatorio
         if en_loop:
-            # La URL del archivo ya guardado de una celda se resuelve por (clave, fila) en #1497.
+            # La URL del archivo ya guardado de una celda viene por «<clave>__<fila>» (#1497).
             return {
                 "tipo": "campo",
                 "clave": item["clave"],
@@ -526,7 +526,7 @@ class RespuestasDisenoForm(FilasRepetiblesMixin, forms.Form):
                 "es_firma": False,
                 "es_checks": item.get("tipo") == "SELECTOR_MULTIPLE" and not _es_buscador(item),
                 "archivo_guardado": _nombre_guardado(guardada) if es_archivo else None,
-                "archivo_guardado_url": None,
+                "archivo_guardado_url": self._url_de_celda(item, nombre) if es_archivo else None,
                 "bound": self[clave],
             }
         return {
@@ -540,6 +540,12 @@ class RespuestasDisenoForm(FilasRepetiblesMixin, forms.Form):
             "archivo_guardado_url": self.urls_archivos.get(clave) if es_archivo else None,
             "bound": self[clave],
         }
+
+    def _url_de_celda(self, item, nombre):
+        """La URL del archivo ya guardado de la celda ``nombre`` (``<clave>__<fila>``).
+        Las URL llegan con el ``_fila`` canónico; acá se normaliza el de la celda."""
+        id_fila = nombre[len(item["clave"]) + 2 :]
+        return self.urls_archivos.get(f"{item['clave']}__{id_de_fila(id_fila)}")
 
     # --- Lo que consume el template ---------------------------------------
     def grupos(self):

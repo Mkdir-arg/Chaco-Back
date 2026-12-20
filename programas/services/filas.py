@@ -19,8 +19,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from programas.services import condiciones
-from programas.services.foto_campos import MAXIMO_FILAS, etiqueta_de_fila, repetibles_de
-from programas.services.respuestas import planos_de
+from programas.services.foto_campos import MAXIMO_FILAS, etiqueta_de_fila, planos_de, repetibles_de
 
 
 @dataclass(frozen=True)

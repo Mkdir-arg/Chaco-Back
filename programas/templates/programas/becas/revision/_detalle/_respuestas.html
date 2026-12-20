@@ -18,6 +18,9 @@
           {% if bloque.oculto %}<span class="badge badge-gray" title="Sus condiciones no se cumplieron: no se le pidió a la persona"><i class="fas fa-eye-slash" aria-hidden="true"></i> No se pidió</span>{% endif %}
         </div>
         {% if bloque.grupo.subtitulo %}<p class="text-xs text-body-subtle -mt-2 mb-3">{{ bloque.grupo.subtitulo }}</p>{% endif %}
+        {% if bloque.loop %}
+        {% if not bloque.oculto %}{% include "components/_tabla_filas_respondidas.html" with repetible=bloque.loop valor_template="programas/becas/_respuesta_valor.html" only %}{% endif %}
+        {% else %}
         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
           {% for item in bloque.items %}
             {% if item.tipo == "texto" %}
@@ -35,6 +38,7 @@
           <p class="text-sm text-body-subtle sm:col-span-2">Sin campos en este grupo.</p>
           {% endfor %}
         </dl>
+        {% endif %}
       </div>
       {% endfor %}
     </div>

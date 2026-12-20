@@ -48,8 +48,15 @@ from programas.services.condiciones import esta_vacio
 from programas.services.diseno import items_vigentes, serializar
 from programas.services.filas import celdas
 from programas.services.firma import texto_del_firmante
-from programas.services.foto_campos import campos_de_loops, claves_de_respuesta
-from programas.services.respuestas import EXTENSIONES_IMAGEN, aplicar, campos_de, foto_definicion, legible
+from programas.services.foto_campos import ETIQUETA_FILA_DEFECTO, campos_de_loops, claves_de_respuesta
+from programas.services.respuestas import (
+    EXTENSIONES_IMAGEN,
+    aplicar,
+    campos_de,
+    foto_definicion,
+    id_de_fila,
+    legible,
+)
 
 #: Un modelo de respuestas por momento. El que sume un momento lo agrega acá y la baja
 #: lógica del formulario (``tiene_respuestas``) lo empieza a contar sola. Se suma también
@@ -149,7 +156,10 @@ def _guardadas_y_urls(modelo, dueno, diseno):
     fila = modelo.objects.filter(diseno=diseno, **dueno).only("respuestas").first()
     if fila is None or not fila.respuestas:
         return {}, {}
-    urls = {clave: adjunto.archivo.url for clave, adjunto in _adjuntos_por_clave(fila).items()}
+    sueltos, de_filas = _adjuntos_de(fila)
+    urls = {clave: adjunto.archivo.url for clave, adjunto in sueltos.items()}
+    # La celda de un loop (#1497) se busca por «<clave>__<fila>», el nombre de su field.
+    urls.update({f"{clave}__{id_fila}": adjunto.archivo.url for (clave, id_fila), adjunto in de_filas.items()})
     return dict(fila.respuestas), urls
 
 
@@ -296,52 +306,84 @@ def faltantes_formulario_alta(dispositivo):
 # ── Lectura para el detalle (P4) ─────────────────────────────────────────────
 
 
-def _adjuntos_por_clave(fila):
-    """El adjunto más nuevo por clave (el prefetch viene ordenado del más nuevo)."""
-    adjuntos = {}
+def _adjuntos_de(fila):
+    """``({clave: adjunto}, {(clave, fila): adjunto})``: el más nuevo de cada campo suelto y
+    de cada celda de un loop (#1497). Sobre el prefetch, que viene ordenado del más nuevo:
+    no suma consultas."""
+    sueltos, de_filas = {}, {}
     for adjunto in fila.adjuntos.all():
         if adjunto.fila:
-            continue  # el de una celda de un loop (#1496): se lee por fila, no por clave
-        adjuntos.setdefault(adjunto.clave, adjunto)
-    return adjuntos
+            de_filas.setdefault((adjunto.clave, id_de_fila(adjunto.fila)), adjunto)
+        else:
+            sueltos.setdefault(adjunto.clave, adjunto)
+    return sueltos, de_filas
 
 
-def _secciones(foto, respuestas, adjuntos, hoy):
+def _campo_respondido(item, valor, adjunto):
+    """Un campo resuelto para la ficha: lo comparten el campo suelto y la celda de un loop."""
+    es_archivo = item.get("tipo") in TipoCampo.con_adjunto()
+    es_firma = item.get("tipo") == TipoCampo.FIRMA
+    adjunto = adjunto if es_archivo else None
+    return {
+        "label": item.get("texto", ""),
+        "valor": "" if isinstance(valor, dict) else legible(item, valor),
+        "es_multiple": isinstance(valor, list),
+        "adjunto": adjunto,
+        "es_imagen": bool(adjunto and Path(adjunto.archivo.name or "").suffix.lower() in EXTENSIONES_IMAGEN),
+        "es_archivo": es_archivo,
+        "es_firma": es_firma,
+        "firmante": texto_del_firmante(valor) if es_firma else "",
+        "obligatorio": bool(item.get("obligatorio")),
+        "falta": bool(es_archivo and item.get("obligatorio") and adjunto is None),
+    }
+
+
+def _secciones(foto, respuestas, adjuntos, hoy, de_filas=None):
     """Lo respondido en una foto, listo para pintar: ``[{titulo, campos}]`` con solo lo visible
     según las condiciones (evaluadas al día ``hoy``, el de la respuesta). Lo comparten el detalle
-    de la institución y el informe del relevamiento."""
-    _, ocultos, _ = aplicar(foto, respuestas, hoy=hoy)
+    de la institución y el informe del relevamiento.
+
+    Un grupo repetible (#1497) trae ``loop``: ``{columnas, filas}``, una fila por fila
+    respondida con ``etiqueta`` y ``celdas`` (cada una con ``oculto`` si en esa fila no se
+    pedía). ``de_filas`` son los adjuntos de las celdas por ``(clave, fila)``."""
+    _, ocultos, efectivas = aplicar(foto, respuestas, hoy=hoy)
+    de_filas = de_filas or {}
+    por_loop = {}
+    for celda in celdas(foto, efectivas, hoy):
+        por_loop.setdefault(celda.grupo["clave"], []).append(celda)
     secciones = []
     for grupo in foto.get("items") or []:
         if grupo["clave"] in ocultos:
             continue
-        campos = []
-        for item in grupo.get("items") or []:
-            if item.get("tipo_item") != "campo" or item["clave"] in ocultos:
-                continue
-            valor = respuestas.get(item["clave"])
-            es_archivo = item.get("tipo") in TipoCampo.con_adjunto()
-            es_firma = item.get("tipo") == TipoCampo.FIRMA
-            adjunto = adjuntos.get(item["clave"]) if es_archivo else None
-            campos.append(
+        if grupo.get("repetible"):
+            secciones.append(
                 {
-                    "label": item.get("texto", ""),
-                    "valor": "" if isinstance(valor, dict) else legible(item, valor),
-                    "es_multiple": isinstance(valor, list),
-                    "adjunto": adjunto,
-                    "es_imagen": bool(
-                        adjunto and Path(adjunto.archivo.name or "").suffix.lower() in EXTENSIONES_IMAGEN
-                    ),
-                    "es_archivo": es_archivo,
-                    "es_firma": es_firma,
-                    "firmante": texto_del_firmante(valor) if es_firma else "",
-                    "obligatorio": bool(item.get("obligatorio")),
-                    "falta": bool(es_archivo and item.get("obligatorio") and adjunto is None),
+                    "titulo": grupo.get("titulo", ""),
+                    "campos": [],
+                    "loop": _loop_respondido(grupo, por_loop.get(grupo["clave"], []), de_filas),
                 }
             )
+            continue
+        campos = [
+            _campo_respondido(item, respuestas.get(item["clave"]), adjuntos.get(item["clave"]))
+            for item in grupo.get("items") or []
+            if item.get("tipo_item") == "campo" and item["clave"] not in ocultos
+        ]
         if campos:
             secciones.append({"titulo": grupo.get("titulo", ""), "campos": campos})
     return secciones
+
+
+def _loop_respondido(grupo, celdas_del_loop, de_filas):
+    """``{columnas, filas}`` de un loop para la ficha (#1497)."""
+    columnas = [item.get("texto", "") for item in grupo.get("items") or [] if item.get("tipo_item") == "campo"]
+    filas = {}
+    for celda in celdas_del_loop:
+        fila = filas.setdefault(celda.numero, {"numero": celda.numero, "etiqueta": celda.etiqueta_fila, "celdas": []})
+        adjunto = de_filas.get((celda.campo["clave"], id_de_fila(celda.fila)))
+        fila["celdas"].append({"oculto": not celda.visible} | _campo_respondido(celda.campo, celda.valor, adjunto))
+    etiqueta = (grupo.get("repetible") or {}).get("etiqueta_fila") or ETIQUETA_FILA_DEFECTO
+    return {"etiqueta": etiqueta, "columnas": columnas, "filas": list(filas.values())}
 
 
 def respuestas_de_versiones_anteriores(foto, respuestas, anteriores):
@@ -376,6 +418,7 @@ def _respondido(fila, *, del_tipo_actual, id_anteriores):
     ``diseno__tipo_dispositivo`` y sus adjuntos por prefetch."""
     tipo = fila.diseno.tipo_dispositivo
     respuestas = fila.respuestas or {}
+    sueltos, de_filas = _adjuntos_de(fila)
     return {
         "titulo": fila.diseno.get_momento_display(),
         "tipo": tipo.nombre if tipo is not None else "",
@@ -384,8 +427,9 @@ def _respondido(fila, *, del_tipo_actual, id_anteriores):
         "secciones": _secciones(
             fila.definicion or {},
             respuestas,
-            _adjuntos_por_clave(fila),
+            sueltos,
             fecha_local(fila.modificado) or timezone.localdate(),
+            de_filas,
         ),
         "anteriores": respuestas_de_versiones_anteriores(fila.definicion or {}, respuestas, fila.anteriores),
         "id_anteriores": id_anteriores,
@@ -490,6 +534,7 @@ def formularios_de_estadia(estadia):
             .order_by("-modificado", "-id")
         )
         for fila in filas:
+            sueltos, de_filas = _adjuntos_de(fila)
             salida.append(
                 {
                     "titulo": titulo,
@@ -497,8 +542,9 @@ def formularios_de_estadia(estadia):
                     "secciones": _secciones(
                         fila.definicion or {},
                         fila.respuestas or {},
-                        _adjuntos_por_clave(fila),
+                        sueltos,
                         fecha_local(fila.modificado) or timezone.localdate(),
+                        de_filas,
                     ),
                     "anteriores": respuestas_de_versiones_anteriores(
                         fila.definicion or {}, fila.respuestas or {}, fila.anteriores
@@ -572,13 +618,19 @@ def clave_de_archivo_valida(inspeccion, clave, fila=""):
 
 
 def adjuntos_del_relevamiento(inspeccion):
-    """El adjunto más nuevo por clave."""
-    adjuntos = {}
-    for adjunto in AdjuntoRespuestaRelevamiento.objects.filter(inspeccion=inspeccion, fila="").order_by(
-        "-creado", "-id"
-    ):
-        adjuntos.setdefault(adjunto.clave, adjunto)
-    return adjuntos
+    """El adjunto más nuevo por clave (los de las celdas de un loop no entran)."""
+    return _adjuntos_del_relevamiento(inspeccion)[0]
+
+
+def _adjuntos_del_relevamiento(inspeccion):
+    """``({clave: adjunto}, {(clave, fila): adjunto})``, el más nuevo de cada uno, en una consulta (#1497)."""
+    sueltos, de_filas = {}, {}
+    for adjunto in AdjuntoRespuestaRelevamiento.objects.filter(inspeccion=inspeccion).order_by("-creado", "-id"):
+        if adjunto.fila:
+            de_filas.setdefault((adjunto.clave, id_de_fila(adjunto.fila)), adjunto)
+        else:
+            sueltos.setdefault(adjunto.clave, adjunto)
+    return sueltos, de_filas
 
 
 def formulario_del_relevamiento(inspeccion):
@@ -588,7 +640,7 @@ def formulario_del_relevamiento(inspeccion):
     fila = RespuestasRelevamiento.objects.filter(inspeccion=inspeccion).select_related("diseno").first()
     if fila is None:
         return None
-    adjuntos = adjuntos_del_relevamiento(inspeccion)
+    adjuntos, de_filas = _adjuntos_del_relevamiento(inspeccion)
     # Un archivo recibido cuenta como «adjuntado» para las condiciones, aunque la app no haya mandado el marcador.
     respuestas = {**{clave: {"archivo_adjunto": True} for clave in adjuntos}, **(fila.respuestas or {})}
     secciones = _secciones(
@@ -596,6 +648,7 @@ def formulario_del_relevamiento(inspeccion):
         respuestas,
         adjuntos,
         fecha_local(fila.creado) or timezone.localdate(),
+        de_filas,
     )
     return {
         "titulo": fila.diseno.get_momento_display(),
@@ -603,5 +656,12 @@ def formulario_del_relevamiento(inspeccion):
         "version_capturada": fila.version_capturada,
         "observaciones": [linea for linea in (fila.observaciones_carga or "").splitlines() if linea],
         "secciones": secciones,
-        "faltantes": [campo["label"] for seccion in secciones for campo in seccion["campos"] if campo["falta"]],
+        "faltantes": [campo["label"] for seccion in secciones for campo in seccion["campos"] if campo["falta"]]
+        + [
+            f"{celda['label']} ({fila_del_loop['etiqueta']})"
+            for seccion in secciones
+            for fila_del_loop in (seccion.get("loop") or {}).get("filas", [])
+            for celda in fila_del_loop["celdas"]
+            if celda["falta"] and not celda["oculto"]
+        ],
     }
