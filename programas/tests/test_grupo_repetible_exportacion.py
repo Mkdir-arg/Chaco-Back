@@ -10,6 +10,8 @@ import csv
 from datetime import timedelta
 from io import BytesIO, StringIO
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from openpyxl import load_workbook
 
 from programas.models import AdjuntoFormulario, ItemDiseno, TipoCampo
@@ -188,3 +190,40 @@ class GraficosPorFilaTests(_ConLoop):
         self.assertIn("por fila", preguntas[f"global:{self.q_laboral.pk}"].aviso)
         self.assertIn(f"fila:{self.conv_propia.pk}:pg-{self.q_laboral.pk}", preguntas)
         self.assertEqual(preguntas[f"global:{self.q_transporte.pk}"].aviso, "")
+
+
+class GraficosPorFilaOptimizadosTests(_ConLoop):
+    """La pregunta por fila corre el motor de condiciones solo si el loop o sus campos
+    tienen condición, y las preguntas del mismo loop se cuentan en una sola pasada."""
+
+    def _preguntas(self):
+        return {p.clave: p for p in svc.preguntas_graficables(self.admin, self.programa)}
+
+    def test_con_condicion_en_el_loop_lleva_plan(self):
+        preguntas = self._preguntas()
+        self.assertTrue(preguntas[f"fila:{self.conv_propia.pk}:cp-parentesco"].plan)
+
+    def test_sin_condicion_no_lleva_plan_y_cuenta_igual(self):
+        ItemDiseno.objects.filter(diseno=self.diseno, clave="cp-escuela").update(condicion=None)
+        preguntas = self._preguntas()
+        clave = f"fila:{self.conv_propia.pk}:cp-escuela"
+        self.assertEqual(preguntas[clave].plan, ())
+        dist = svc.distribucion_respuestas(self.admin, self.programa, svc.Filtros(), clave, catalogo=preguntas.values())
+        # Sin condición, la escuela de Eva sí es una respuesta.
+        self.assertEqual({o["opcion"]: o["total"] for o in dist.opciones}, {"Pública": 1, "Privada": 1})
+
+    def test_dos_selectores_del_mismo_loop_cuestan_lo_mismo_que_uno(self):
+        preguntas = self._preguntas()
+        claves = [f"fila:{self.conv_propia.pk}:cp-parentesco", f"fila:{self.conv_propia.pk}:cp-escuela"]
+        alcance = svc.resolver_alcance(self.admin, self.programa, svc.Filtros())
+        catalogo = list(preguntas.values())
+        with CaptureQueriesContext(connection) as una:
+            svc.distribuciones_respuestas(
+                self.admin, self.programa, svc.Filtros(), claves=claves[:1], alcance=alcance, catalogo=catalogo
+            )
+        with CaptureQueriesContext(connection) as dos:
+            resultado = svc.distribuciones_respuestas(
+                self.admin, self.programa, svc.Filtros(), claves=claves, alcance=alcance, catalogo=catalogo
+            )
+        self.assertEqual(len(dos), len(una))
+        self.assertEqual([d.base for d in resultado], [3, 1])

@@ -19,10 +19,14 @@ MAXIMO_FILAS = 50
 ETIQUETA_FILA_DEFECTO = "Fila"
 
 
+def nombre_de_fila(grupo):
+    """«Integrante»: cómo llamó quien diseñó a cada fila del loop, o «Fila»."""
+    return ((grupo or {}).get("repetible") or {}).get("etiqueta_fila") or ETIQUETA_FILA_DEFECTO
+
+
 def etiqueta_de_fila(grupo, numero):
     """«Integrante 2»: el nombre de la fila del loop de la foto y su número (1, 2…)."""
-    nombre = ((grupo or {}).get("repetible") or {}).get("etiqueta_fila") or ETIQUETA_FILA_DEFECTO
-    return f"{nombre} {numero}"
+    return f"{nombre_de_fila(grupo)} {numero}"
 
 
 def recorrer(items):

@@ -743,7 +743,7 @@ class AdjuntosDeLaAppTests(_CampoBase):
         """Producción ya tiene filas duplicadas de antes de esta ficha: el índice
         que lee la revisión se quedaba con la más vieja porque el `ordering` del
         modelo es `-creado` y el bucle pisaba."""
-        from programas.services.respuestas import _adjuntos_por_clave
+        from programas.services.respuestas import _adjuntos_del_caso
 
         vieja = AdjuntoFormulario.objects.create(
             formulario=self.formulario,
@@ -756,7 +756,7 @@ class AdjuntosDeLaAppTests(_CampoBase):
             archivo=SimpleUploadedFile("nueva.jpg", b"nueva"),
         )
 
-        indice = _adjuntos_por_clave(self.formulario)
+        indice = _adjuntos_del_caso(self.formulario)[0]
 
         self.assertEqual(indice[f"pg-{self.pregunta.pk}"].pk, nueva.pk)
         self.assertNotEqual(nueva.pk, vieja.pk)
@@ -1248,7 +1248,7 @@ class RespuestasPorClaveTests(_CampoBase):
         self.assertEqual(Formulario.objects.get(pk=first.data["id"]).respuestas["cp-comedor"], "No")
 
     def test_adjunto_cp_se_guarda_reemplaza_y_lee_por_clave(self):
-        from programas.services.respuestas import _adjuntos_por_clave
+        from programas.services.respuestas import _adjuntos_del_caso
 
         self._propio(tipo=TipoCampo.ARCHIVO)
         resp = self._post(self._payload(respuestas=self._respuestas()))
@@ -1269,7 +1269,7 @@ class RespuestasPorClaveTests(_CampoBase):
                     self.assertEqual(subido.status_code, 201, subido.data)
                 caso = Formulario.objects.get(pk=resp.data["id"])
                 self.assertEqual(caso.adjuntos.count(), 1)
-                self.assertEqual(_adjuntos_por_clave(caso)["cp-comedor"].pk, subido.data["id"])
+                self.assertEqual(_adjuntos_del_caso(caso)[0]["cp-comedor"].pk, subido.data["id"])
                 caso.estado = Formulario.Estado.APROBADO
                 caso.save(update_fields=["estado"])
                 rechazado = self.client.post(

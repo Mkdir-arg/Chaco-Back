@@ -46,15 +46,14 @@ from programas.models import (
 )
 from programas.services.condiciones import esta_vacio
 from programas.services.diseno import items_vigentes, serializar
-from programas.services.filas import celdas
+from programas.services.filas import celdas, separar_por_fila, tabla_del_loop
 from programas.services.firma import texto_del_firmante
-from programas.services.foto_campos import ETIQUETA_FILA_DEFECTO, campos_de_loops, claves_de_respuesta
+from programas.services.foto_campos import campos_de_loops, claves_de_respuesta
 from programas.services.respuestas import (
     EXTENSIONES_IMAGEN,
     aplicar,
     campos_de,
     foto_definicion,
-    id_de_fila,
     legible,
 )
 
@@ -310,13 +309,11 @@ def _adjuntos_de(fila):
     """``({clave: adjunto}, {(clave, fila): adjunto})``: el más nuevo de cada campo suelto y
     de cada celda de un loop (#1497). Sobre el prefetch, que viene ordenado del más nuevo:
     no suma consultas."""
-    sueltos, de_filas = {}, {}
-    for adjunto in fila.adjuntos.all():
-        if adjunto.fila:
-            de_filas.setdefault((adjunto.clave, id_de_fila(adjunto.fila)), adjunto)
-        else:
-            sueltos.setdefault(adjunto.clave, adjunto)
-    return sueltos, de_filas
+    return separar_por_fila(fila.adjuntos.all(), _clave)
+
+
+def _clave(adjunto):
+    return adjunto.clave
 
 
 def _campo_respondido(item, valor, adjunto):
@@ -360,7 +357,13 @@ def _secciones(foto, respuestas, adjuntos, hoy, de_filas=None):
                 {
                     "titulo": grupo.get("titulo", ""),
                     "campos": [],
-                    "loop": _loop_respondido(grupo, por_loop.get(grupo["clave"], []), de_filas),
+                    "loop": tabla_del_loop(
+                        grupo,
+                        [item for item in grupo.get("items") or [] if item.get("tipo_item") == "campo"],
+                        por_loop.get(grupo["clave"], []),
+                        de_filas,
+                        _celda_respondida,
+                    ),
                 }
             )
             continue
@@ -374,16 +377,9 @@ def _secciones(foto, respuestas, adjuntos, hoy, de_filas=None):
     return secciones
 
 
-def _loop_respondido(grupo, celdas_del_loop, de_filas):
-    """``{columnas, filas}`` de un loop para la ficha (#1497)."""
-    columnas = [item.get("texto", "") for item in grupo.get("items") or [] if item.get("tipo_item") == "campo"]
-    filas = {}
-    for celda in celdas_del_loop:
-        fila = filas.setdefault(celda.numero, {"numero": celda.numero, "etiqueta": celda.etiqueta_fila, "celdas": []})
-        adjunto = de_filas.get((celda.campo["clave"], id_de_fila(celda.fila)))
-        fila["celdas"].append({"oculto": not celda.visible} | _campo_respondido(celda.campo, celda.valor, adjunto))
-    etiqueta = (grupo.get("repetible") or {}).get("etiqueta_fila") or ETIQUETA_FILA_DEFECTO
-    return {"etiqueta": etiqueta, "columnas": columnas, "filas": list(filas.values())}
+def _celda_respondida(celda, adjunto):
+    """Una celda del loop para la ficha (#1497): el campo resuelto y si en esa fila se ocultó."""
+    return {"oculto": not celda.visible} | _campo_respondido(celda.campo, celda.valor, adjunto)
 
 
 def respuestas_de_versiones_anteriores(foto, respuestas, anteriores):
@@ -617,20 +613,11 @@ def clave_de_archivo_valida(inspeccion, clave, fila=""):
     )
 
 
-def adjuntos_del_relevamiento(inspeccion):
-    """El adjunto más nuevo por clave (los de las celdas de un loop no entran)."""
-    return _adjuntos_del_relevamiento(inspeccion)[0]
-
-
 def _adjuntos_del_relevamiento(inspeccion):
     """``({clave: adjunto}, {(clave, fila): adjunto})``, el más nuevo de cada uno, en una consulta (#1497)."""
-    sueltos, de_filas = {}, {}
-    for adjunto in AdjuntoRespuestaRelevamiento.objects.filter(inspeccion=inspeccion).order_by("-creado", "-id"):
-        if adjunto.fila:
-            de_filas.setdefault((adjunto.clave, id_de_fila(adjunto.fila)), adjunto)
-        else:
-            sueltos.setdefault(adjunto.clave, adjunto)
-    return sueltos, de_filas
+    return separar_por_fila(
+        AdjuntoRespuestaRelevamiento.objects.filter(inspeccion=inspeccion).order_by("-creado", "-id"), _clave
+    )
 
 
 def formulario_del_relevamiento(inspeccion):
