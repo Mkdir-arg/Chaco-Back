@@ -17,6 +17,7 @@ from django.urls import reverse
 from legajos.models import Ciudadano
 from programas.api.throttles import ConsultaPersonasThrottle
 from programas.tests.test_emergencia_alojar_vistas import BaseLlegadas
+from programas.tests.test_emergencia_casos import localidad_operativa
 from programas.tests.test_emergencia_mesa import URL_NUEVO, BaseMesa
 
 URL_CONSULTAR = "/emergencia/casos/consultar-persona/"
@@ -270,3 +271,66 @@ class ConsultarPersonaGuardiaTests(BaseLlegadas):
         request.user = self.guardia
 
         self.assertFalse(ConsultaPersonasThrottle().allow_request(request, None))
+
+
+CLAVES_PERMITIDAS = {"nombre", "apellido", "sexo"}
+
+
+class SoloLoQueCompletaElFormularioTests(BaseLlegadas):
+    """La web no recibe fecha de nacimiento ni localidad: la pantalla no exige ``ciudadano.ver`` (auditoría de #1521).
+
+    Visto en rojo devolviendo ``consulta.data`` entero: la fecha de nacimiento y la localidad llegan en las dos puertas.
+    """
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+        parche = mock.patch("programas.services.identidad.consultar_persona", return_value=BASE_DE_PERSONAS)
+        parche.start()
+        self.addCleanup(parche.stop)
+        self.mesa = self._persona_de_mesa("mesa-datos", ["emergencia.operar"], "Mara", "Gil")
+
+    def _puertas(self):
+        """Las dos puertas web: la mesa y la puerta del dispositivo, cada una con su usuario."""
+        return (
+            ("mesa", self.mesa, URL_CONSULTAR),
+            ("puerta", self.guardia, self._url("consultar_persona")),
+        )
+
+    def _legajo_con_todo(self):
+        from core.models import Localidad
+
+        localidad = Localidad.objects.first() or localidad_operativa("Resistencia")
+        return Ciudadano.objects.create(
+            dni=DNI,
+            nombre="Joaquin",
+            apellido="FARIÑA",
+            genero="M",
+            fecha_nacimiento="1984-03-02",
+            localidad=localidad,
+        )
+
+    def test_desde_el_legajo_solo_viajan_nombre_apellido_y_sexo(self):
+        self._legajo_con_todo()
+        for nombre, usuario, url in self._puertas():
+            with self.subTest(puerta=nombre):
+                self.client.force_login(usuario)
+                respuesta = self.client.post(url, {"dni": DNI})
+                self.assertEqual(respuesta.status_code, 200, respuesta.content)
+                cuerpo = respuesta.json()
+                self.assertEqual(cuerpo["origen"], "legajo")
+                self.assertEqual(set(cuerpo["data"]), CLAVES_PERMITIDAS)
+                self.assertEqual(cuerpo["data"], {"nombre": "Joaquin", "apellido": "FARIÑA", "sexo": "M"})
+                self.assertEqual(cuerpo["datos_api"] if "datos_api" in cuerpo else None, None)
+
+    def test_desde_base_de_personas_solo_viajan_nombre_apellido_y_sexo(self):
+        for nombre, usuario, url in self._puertas():
+            with self.subTest(puerta=nombre):
+                self.client.force_login(usuario)
+                respuesta = self.client.post(url, {"dni": DNI, "sexo": "F"})
+                self.assertEqual(respuesta.status_code, 200, respuesta.content)
+                cuerpo = respuesta.json()
+                self.assertEqual(cuerpo["origen"], "personas")
+                self.assertEqual(set(cuerpo["data"]), CLAVES_PERMITIDAS)
+                self.assertNotIn("1984-03-02", respuesta.content.decode())

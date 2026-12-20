@@ -11,7 +11,7 @@
 (`emergencia/casos/form.html`, Cambio 649) y en el Formulario 1 de la puerta del dispositivo
 (`emergencia/dispositivo/formulario1.html`: «Ingresar igual» y «Avisar a la mesa»).
 
-Mejora progresiva junto al DNI: un botón «Buscar persona» consulta la misma identidad que usa la app de campo y
+Mejora progresiva debajo de la grilla «1 · Traslado y responsable» (donde está el DNI): un botón «Buscar persona» consulta la misma identidad que usa la app de campo y
 completa nombre y apellido. No reemplaza a ningún campo ni a la validación: el servidor (`crear_caso`, Cambio 486)
 decide igual al guardar. Sin JS el bloque queda oculto (`hidden`) y el formulario es el de siempre.
 
@@ -36,7 +36,7 @@ decide igual al guardar. Sin JS el bloque queda oculto (`hidden`) y el formulari
 `POST` (sesión + CSRF) con `dni` y, opcional, `sexo` (F/M). Es `responder_consulta_de_persona(...,
 buscar_en_legajos=True)`: la vista web no duplica reglas.
 
-- 200 `origen: legajo` (nombre, apellido, `sexo` del legajo) o `origen: personas` (Base de Personas, solo con sexo).
+- 200 `origen: legajo` (`sexo` del legajo) o `origen: personas` (Base de Personas, solo con sexo). En `data` viajan **solo** `nombre`, `apellido` y `sexo` (lista blanca `CAMPOS_DE_LA_PERSONA_EN_LA_WEB`): la fecha de nacimiento y la localidad que trae la consulta de la app no llegan a la web, que no exige `ciudadano.ver`.
 - 404 `no_en_legajo` (sin sexo: la pantalla pide el sexo), 404 `fallecido` (no completa nada) u otro 404 («No la
   encontramos»).
 - 400 DNI o sexo inválidos; 502 si Base de Personas falla; 429 sin datos y con `Retry-After` si se agotó la cubeta.

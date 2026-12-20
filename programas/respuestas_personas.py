@@ -26,13 +26,30 @@ def responder_personas_sugeridas(request):
     return sin_cache(JsonResponse(sugerir_personas(request.GET.get("q", ""))))
 
 
+#: Lo único de la persona que la web recibe: lo que completa el formulario. Lista blanca: la consulta de la app
+#: también trae fecha de nacimiento y localidad, y una pantalla sin ``ciudadano.ver`` no tiene por qué verlas.
+CAMPOS_DE_LA_PERSONA_EN_LA_WEB = ("nombre", "apellido", "sexo")
+
+
+def _solo_lo_que_completa_el_formulario(cuerpo):
+    """``cuerpo`` con ``data`` reducido a ``CAMPOS_DE_LA_PERSONA_EN_LA_WEB`` (y sin ``datos_api``). Lo demás sigue igual."""
+
+    if not isinstance(cuerpo, dict):
+        return cuerpo
+    reducido = {clave: valor for clave, valor in cuerpo.items() if clave not in ("data", "datos_api")}
+    if isinstance(cuerpo.get("data"), dict):
+        reducido["data"] = {c: cuerpo["data"][c] for c in CAMPOS_DE_LA_PERSONA_EN_LA_WEB if c in cuerpo["data"]}
+    return reducido
+
+
 def responder_consulta_de_identidad(request):
     """La consulta de identidad de la app, para una pantalla del backoffice (issue 1386): JSON, sin caché.
 
     No tiene lógica de identidad: llama a ``responder_consulta_de_persona(..., buscar_en_legajos=True)``, la función
     de ``POST /api/emergencia/personas/consultar/``, y traduce su respuesta. Expone identidad, así que descuenta de la
     cubeta ``personas_campo`` (SEC-25) —la de la app y la del rechazo «DNI ya registrado»— y, agotada, responde 429 sin
-    datos y con ``Retry-After``. El llamador ya validó **su** capacidad y alcance; acá no se decide quién puede preguntar.
+    datos y con ``Retry-After``. En ``data`` solo viajan nombre, apellido y sexo (lista blanca). El llamador ya
+    validó **su** capacidad y alcance; acá no se decide quién puede preguntar.
     """
 
     espera = descontar_consulta_de_identidad(request)
@@ -44,5 +61,5 @@ def responder_consulta_de_identidad(request):
         respuesta["Retry-After"] = str(int(espera))
     else:
         consulta = responder_consulta_de_persona(request.POST, buscar_en_legajos=True)
-        respuesta = JsonResponse(consulta.data, status=consulta.status_code)
+        respuesta = JsonResponse(_solo_lo_que_completa_el_formulario(consulta.data), status=consulta.status_code)
     return sin_cache(respuesta)

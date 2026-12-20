@@ -1,4 +1,4 @@
-/* NODO — «Buscar persona» por DNI en «Nuevo caso» de Emergencia (issue 1386)
+/* NODO — «Buscar persona» por DNI en el Formulario 1 de Emergencia: «Nuevo caso» de la mesa y la puerta del dispositivo (issue 1386)
  *
  * Mejora progresiva sobre `[data-consulta-persona]` (ver `_formulario1_bloques.html`). Al tocar el botón manda el DNI
  * (y el sexo, si ya se pidió) a `data-consulta-url` por POST con CSRF; el servidor es la misma consulta de identidad
