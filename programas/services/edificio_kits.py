@@ -80,7 +80,7 @@ def _fila(entrega, url_pagina):
         "recibio": selectores.nombre_de(entrega.recibida_por),
         "diferencia": _diferencia(entrega, lineas),
         "recibe": entrega.abierta,
-        "url": servicio.url_de_kits_del_edificio(url_pagina, entrega),
+        "url": servicio.url_de_kits_del_edificio(url_pagina, entrega, bajar=True),
     }
 
 

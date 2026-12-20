@@ -117,7 +117,7 @@ def _url_de_recepcion(entrega, dispositivo, alcance):
 
     if entrega.edificio_id is not None and alcance.permite(entrega.edificio_id):
         pagina = reverse("dispositivos:edificio_operativo", args=[dispositivo.pk, entrega.edificio_id])
-        return servicio.url_de_kits_del_edificio(pagina, entrega)
+        return servicio.url_de_kits_del_edificio(pagina, entrega, bajar=True)
     return reverse("emergencia:dispositivo_kit_recibir", args=[dispositivo.pk, entrega.pk])
 
 
