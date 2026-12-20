@@ -78,3 +78,4 @@ P14 identifica el contexto con `eyebrow="Tipo de dispositivo"` sobre el título 
   armado a mano en vez de `eyebrow=`, «← Volver» como link de texto, header dentro de una card.
 - Migas de 2 niveles: no se muestran (alcanza con el volver).
 - Acciones del header con tamaño mezclado en la misma pantalla.
+- `revision/formulario_detalle.html` (Cambio 650): el badge de estado del encabezado rotula «Recibido» el Enviado de una convocatoria informativa; solo la etiqueta (ficha `dominio/becas.md`).
