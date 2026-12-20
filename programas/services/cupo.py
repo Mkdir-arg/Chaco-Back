@@ -7,7 +7,7 @@ como estructura base pero no se muta aquí.
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Count, Max
 from django.utils import timezone
 
 from programas.models import Formulario, ListaEspera, Segmento, ValidacionSIS
@@ -86,6 +86,50 @@ def get_cupo_stats(segmento):
         "cupo_maximo": cupo_maximo,
         "cupo_ocupado": cupo_ocupado,
         "cupo_disponible": max(cupo_maximo - cupo_ocupado, 0),
+    }
+
+
+def ocupados_por_subsegmento(segmento):
+    """Aprobados del segmento agrupados por subsegmento, en una sola consulta.
+
+    Es el mismo conteo que ``get_cupo_stats`` (formularios ``APROBADO`` de las convocatorias
+    del segmento) abierto por ``convocatoria.subsegmento``; la clave ``None`` agrupa las
+    convocatorias del segmento sin subsegmento. La suma de los valores es siempre
+    ``get_cupo_stats(segmento)["cupo_ocupado"]``. Una convocatoria informativa no aprueba
+    casos (RN-I2), así que no aporta nada.
+    """
+    filas = (
+        Formulario.objects.filter(
+            estado=Formulario.Estado.APROBADO,
+            relevamiento__convocatoria__segmento=segmento,
+        )
+        .order_by()
+        .values("relevamiento__convocatoria__subsegmento")
+        .annotate(n=Count("pk"))
+    )
+    return {fila["relevamiento__convocatoria__subsegmento"]: fila["n"] for fila in filas}
+
+
+def resumen_subsegmentos(segmento, subsegmentos, con_sin_subsegmento=True):
+    """Contexto de la solapa «Subsegmentos» de la ficha del segmento (#1466).
+
+    Marca cada subsegmento con ``ocupado``, ``disponible`` y ``excedido``. El cupo del
+    subsegmento es una referencia de distribución (D-B05): con más aprobados que su cupo,
+    ``disponible`` queda en 0 y ``excedido`` dice por cuánto. Los totales suman lo mostrado.
+    ``sin_subsegmento`` son los aprobados de convocatorias del segmento sin subsegmento
+    (``None`` si no hay o si ``con_sin_subsegmento`` es falso).
+    """
+    ocupados = ocupados_por_subsegmento(segmento)
+    for sub in subsegmentos:
+        sub.ocupado = ocupados.get(sub.pk, 0)
+        sub.disponible = max(sub.cupo_maximo - sub.ocupado, 0)
+        sub.excedido = max(sub.ocupado - sub.cupo_maximo, 0)
+    return {
+        "subsegmentos": subsegmentos,
+        "subsegmentos_cupo_total": sum(s.cupo_maximo for s in subsegmentos),
+        "subsegmentos_ocupado_total": sum(s.ocupado for s in subsegmentos),
+        "subsegmentos_disponible_total": sum(s.disponible for s in subsegmentos),
+        "subsegmentos_sin_subsegmento": (ocupados.get(None) or None) if con_sin_subsegmento else None,
     }
 
 

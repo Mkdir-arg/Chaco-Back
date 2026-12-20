@@ -140,7 +140,12 @@ def eliminar(objeto, usuario):
         raise EliminacionBloqueada(casos=casos, en_campo=en_campo, propio=isinstance(objeto, Relevamiento))
 
     marca = {"eliminado_en": ahora, "eliminado_por": usuario, "modificado": ahora}
-    return {nivel: modelo.objects.filter(pk__in=ids[nivel]).update(**marca) for nivel, modelo in _ORDEN}
+    for nivel, modelo in _ORDEN:
+        modelo.objects.filter(pk__in=ids[nivel]).update(**marca)
+    # El conteo sale de los ids que se bloquearon y marcaron, no del valor que devuelve
+    # ``update()``: ese número depende de la semántica de filas del driver (encontradas o
+    # modificadas) y con 0 el aviso de éxito callaba lo que se eliminó en cascada (#1502).
+    return {nivel: len(ids[nivel]) for nivel, _modelo in _ORDEN}
 
 
 def resumen_cascada(marcados, propio=None):
