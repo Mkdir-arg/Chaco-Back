@@ -439,6 +439,31 @@ def _pendientes(forms_por_conv, convocatorias):
     )
 
 
+#: Clave de la barra «Recibido» del gráfico de estados: no es un estado guardado.
+ESTADO_RECIBIDO = "RECIBIDO"
+
+
+def _estados_del_grafico(por_estado, forms_por_conv, convocatorias):
+    """Estados del gráfico y la exportación. Los ``ENVIADO`` de convocatorias informativas
+    se rotulan «Recibido» (#1513, RF-8 del análisis #1509): salen de «Enviado» y van a su
+    propia barra, así que el total no cambia y coincide con el indicador de formularios."""
+    informativas = {conv.pk for conv in convocatorias if not conv.ocupa_cupo}
+    recibidos = sum(
+        conteo.get(Formulario.Estado.ENVIADO, 0)
+        for conv_id, conteo in forms_por_conv.items()
+        if conv_id in informativas
+    )
+    conteo = Counter(por_estado)
+    conteo[Formulario.Estado.ENVIADO] -= recibidos
+    conteo[ESTADO_RECIBIDO] = recibidos
+    choices = []
+    for valor, etiqueta in Formulario.Estado.choices:
+        choices.append((valor, etiqueta))
+        if valor == Formulario.Estado.ENVIADO:
+            choices.append((ESTADO_RECIBIDO, "Recibido"))
+    return _con_choices(conteo, choices)
+
+
 def _tabla_convocatorias(alcance, forms_por_conv, cupos, convocatorias):
     rels_por_conv = defaultdict(Counter)
     for r in alcance.relevamientos:
@@ -650,7 +675,7 @@ def metricas(user, programa, filtros, alcance=None):
         calculado_en=timezone.localtime().isoformat(timespec="seconds"),
         indicadores=indicadores,
         serie_semanal=_serie_semanal(formularios, filtros) if total else [],
-        estados=_con_choices(por_estado, Formulario.Estado.choices),
+        estados=_estados_del_grafico(por_estado, forms_por_conv, convocatorias),
         canales=_con_choices(por_canal, Relevamiento.Tipo.choices),
         convocatorias=_tabla_convocatorias(alcance, forms_por_conv, cupos, convocatorias),
         relevamientos_por_estado=_con_choices(rel_por_estado, Relevamiento.Estado.choices),
