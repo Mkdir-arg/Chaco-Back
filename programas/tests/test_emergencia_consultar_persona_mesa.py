@@ -16,6 +16,7 @@ from django.urls import reverse
 
 from legajos.models import Ciudadano
 from programas.api.throttles import ConsultaPersonasThrottle
+from programas.tests.test_emergencia_alojar_vistas import BaseLlegadas
 from programas.tests.test_emergencia_mesa import URL_NUEVO, BaseMesa
 
 URL_CONSULTAR = "/emergencia/casos/consultar-persona/"
@@ -175,3 +176,97 @@ class MutacionTests(BaseMesa):
         self.client.force_login(solo_situacion)
 
         self.assertEqual(self.client.post(URL_CONSULTAR, {"dni": DNI}).status_code, 403)
+
+
+class ConsultarPersonaGuardiaTests(BaseLlegadas):
+    """La puerta del dispositivo: ``dispositivo.admitir`` con alcance sobre ese dispositivo (``GuardiaView``)."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+        parche = mock.patch("programas.services.identidad.consultar_persona", return_value=BASE_DE_PERSONAS)
+        parche.start()
+        self.addCleanup(parche.stop)
+        self.url = self._url("consultar_persona")
+        Ciudadano.objects.create(dni=DNI, nombre="Joaquin", apellido="FARIÑA", genero="M")
+
+    def _consultar(self, url=None, **cuerpo):
+        return self.client.post(url or self.url, {"dni": DNI, **cuerpo})
+
+    def test_url(self):
+        self.assertEqual(self.url, f"/dispositivos/{self.club.pk}/emergencia/llegadas/consultar-persona/")
+
+    def test_el_formulario_de_la_puerta_ofrece_el_boton_con_la_url_de_su_dispositivo(self):
+        for nombre in ("avisar", "ingreso_directo"):
+            with self.subTest(pantalla=nombre):
+                pagina = self.client.get(self._url(nombre))
+                self.assertContains(pagina, f'data-consulta-url="{self.url}"')
+
+    def test_la_guardia_con_alcance_consulta_el_legajo(self):
+        respuesta = self._consultar()
+
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertEqual(respuesta.json()["origen"], "legajo")
+        self.assertEqual(respuesta.json()["data"]["nombre"], "Joaquin")
+        self.assertEqual(respuesta["Cache-Control"], "no-store")
+
+    def test_sin_legajo_con_sexo_consulta_base_de_personas(self):
+        Ciudadano.objects.all().delete()
+
+        respuesta = self._consultar(sexo="F")
+
+        self.assertEqual(respuesta.json()["origen"], "personas")
+
+    def test_sin_alcance_sobre_este_dispositivo_es_404_sin_datos(self):
+        self.client.force_login(self.guardia_escuela)
+
+        respuesta = self._consultar()
+
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertNotIn("FARIÑA", respuesta.content.decode())
+
+    def test_la_guardia_de_otro_dispositivo_si_puede_en_el_suyo(self):
+        self.client.force_login(self.guardia_escuela)
+
+        self.assertEqual(self._consultar(self._url("consultar_persona", dispositivo=self.escuela)).status_code, 200)
+
+    def test_sin_la_capacidad_de_admitir_es_403_sin_datos(self):
+        self.client.force_login(self.operador)
+
+        respuesta = self._consultar()
+
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertNotIn("FARIÑA", respuesta.content.decode())
+
+    def test_sin_sesion_va_al_login(self):
+        self.client.logout()
+
+        respuesta = self._consultar()
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn("/?next=", respuesta["Location"])
+
+    def test_solo_acepta_post(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+
+    @mock.patch.object(ConsultaPersonasThrottle, "get_rate", return_value="1/hour")
+    def test_agotado_el_tope_responde_429_sin_datos(self, _rate):
+        primera = self._consultar()
+        segunda = self._consultar()
+
+        self.assertEqual(primera.status_code, 200)
+        self.assertEqual(segunda.status_code, 429)
+        self.assertNotIn("FARIÑA", segunda.content.decode())
+        self.assertIn("Retry-After", segunda)
+
+    @mock.patch.object(ConsultaPersonasThrottle, "get_rate", return_value="1/hour")
+    def test_comparte_la_cubeta_con_la_mesa(self, _rate):
+        """Una consulta de la puerta gasta de ``personas_campo``: la del mismo usuario en la mesa ya no pasa."""
+        self._consultar()
+        from django.test import RequestFactory
+
+        request = RequestFactory().post("/")
+        request.user = self.guardia
+
+        self.assertFalse(ConsultaPersonasThrottle().allow_request(request, None))

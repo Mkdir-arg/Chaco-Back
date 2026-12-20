@@ -8,6 +8,8 @@ from django.http import JsonResponse
 
 from core.http_cache import sin_cache
 from core.rbac import puede
+from programas.api.throttles import descontar_consulta_de_identidad
+from programas.api.views import responder_consulta_de_persona
 from programas.selectors.personas_sugeridas import sugerir_personas
 from programas.services.estadias import CAP_VER_CIUDADANO
 
@@ -22,3 +24,26 @@ def responder_personas_sugeridas(request):
         return JsonResponse({"ok": False, "message": "No tenés permiso para realizar esta acción."}, status=403)
     # Sin registrar lo tecleado: es un DNI o un apellido, dato personal.
     return sin_cache(JsonResponse(sugerir_personas(request.GET.get("q", ""))))
+
+
+def responder_consulta_de_identidad(request):
+    """La consulta de identidad de la app, para una pantalla del backoffice (issue 1386): JSON, sin caché.
+
+    No tiene lógica de identidad: llama a ``responder_consulta_de_persona(..., buscar_en_legajos=True)``, la función
+    de ``POST /api/emergencia/personas/consultar/``, y traduce su respuesta. Expone identidad, así que descuenta de la
+    cubeta ``personas_campo`` (SEC-25) —la de la app y la del rechazo «DNI ya registrado»— y, agotada, responde 429 sin
+    datos y con ``Retry-After``. El llamador ya validó **su** capacidad y alcance; acá no se decide quién puede preguntar.
+    """
+
+    espera = descontar_consulta_de_identidad(request)
+    if espera is not None:
+        respuesta = JsonResponse(
+            {"success": False, "error": "Superaste el tope de consultas de identidad. Probá de nuevo más tarde."},
+            status=429,
+        )
+        respuesta["Retry-After"] = str(int(espera))
+    else:
+        consulta = responder_consulta_de_persona(request.POST, buscar_en_legajos=True)
+        respuesta = JsonResponse(consulta.data, status=consulta.status_code)
+    return sin_cache(respuesta)
+

@@ -3,10 +3,13 @@
 **Clasificación:** Canónico reutilizable. Pieza única.
 **Evidencia:** `static/custom/js/nodo-consulta-persona.js`, el bloque `[data-consulta-persona]` de
 `programas/templates/programas/emergencia/_formulario1_bloques.html`, `ConsultarPersonaMesaView`
-(`programas/views/emergencia.py`, `emergencia:persona_consultar`) y `responder_consulta_de_persona`
+(`programas/views/emergencia.py`, `emergencia:persona_consultar`), `ConsultarPersonaGuardiaView`
+(`programas/views/emergencia_dispositivo.py`, `dispositivos:emergencia_consultar_persona`),
+`responder_consulta_de_identidad` (`programas/respuestas_personas.py`) y `responder_consulta_de_persona`
 (`programas/api/views.py`). **Test:** `programas/tests/test_emergencia_consultar_persona_mesa.py`.
-**Consumidor de referencia:** el DNI del responsable en «Nuevo caso» de la mesa de Emergencia
-(`emergencia/casos/form.html`, Cambio 649).
+**Consumidores:** el DNI del responsable en «Nuevo caso» de la mesa de Emergencia
+(`emergencia/casos/form.html`, Cambio 649) y en el Formulario 1 de la puerta del dispositivo
+(`emergencia/dispositivo/formulario1.html`: «Ingresar igual» y «Avisar a la mesa»).
 
 Mejora progresiva junto al DNI: un botón «Buscar persona» consulta la misma identidad que usa la app de campo y
 completa nombre y apellido. No reemplaza a ningún campo ni a la validación: el servidor (`crear_caso`, Cambio 486)
@@ -22,8 +25,8 @@ decide igual al guardar. Sin JS el bloque queda oculto (`hidden`) y el formulari
 </div>
 ```
 
-- El bloque solo se dibuja si la pantalla pasa `url_consultar_persona` a `_formulario1_bloques.html` (hoy, la mesa). La
-  puerta del dispositivo comparte el parcial y no lo muestra.
+- El bloque solo se dibuja si la pantalla pasa `url_consultar_persona` a `_formulario1_bloques.html` (la mesa y la
+  puerta del dispositivo; cada una con su URL). La pantalla carga el JS en su `customJS`.
 - El selector de sexo **no tiene `name`**: no viaja en el POST del formulario, solo en la consulta.
 - Cambiar el DNI esconde y vacía el sexo: se vuelve a pedir si hace falta.
 - Los avisos salen por `window.toast` (`success`, `info`, `warning`, `error`); nada se escribe con `innerHTML`.
@@ -37,6 +40,8 @@ buscar_en_legajos=True)`: la vista web no duplica reglas.
 - 404 `no_en_legajo` (sin sexo: la pantalla pide el sexo), 404 `fallecido` (no completa nada) u otro 404 («No la
   encontramos»).
 - 400 DNI o sexo inválidos; 502 si Base de Personas falla; 429 sin datos y con `Retry-After` si se agotó la cubeta.
-- Autorización: la del alta (`emergencia.operar` o `supervisar` en el programa, `MesaPermissionMixin`).
+- Autorización: en la mesa, la del alta (`emergencia.operar` o `supervisar` en el programa, `MesaPermissionMixin`); en la
+  puerta, la de la guardia (`GuardiaView`: `dispositivo.admitir` con alcance sobre ese dispositivo; sin la capacidad
+  403, sin alcance 404). Las dos vistas solo llaman a `responder_consulta_de_identidad`.
 - Descuenta de la cubeta `personas_campo` (SEC-25), la misma de la app y del rechazo «DNI ya registrado».
 - `Cache-Control: no-store`.

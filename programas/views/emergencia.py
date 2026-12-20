@@ -31,8 +31,7 @@ from django.utils import timezone
 from django.views import View
 
 from core.rbac import puede
-from programas.api.throttles import descontar_consulta_de_identidad, rechazo_para_mostrar
-from programas.api.views import responder_consulta_de_persona
+from programas.api.throttles import rechazo_para_mostrar
 from programas.forms_emergencia import (
     CancelarDerivacionForm,
     CancelarIngresoMesaForm,
@@ -50,7 +49,7 @@ from programas.forms_emergencia import (
 )
 from programas.mixins_emergencia import MesaPermissionMixin
 from programas.models import CasoEmergencia
-from programas.respuestas_personas import responder_personas_sugeridas
+from programas.respuestas_personas import responder_consulta_de_identidad, responder_personas_sugeridas
 from programas.selectors import emergencia as selectores
 from programas.selectors import emergencia_ficha as ficha
 from programas.selectors import emergencia_mesa as mesa
@@ -218,24 +217,14 @@ class ConsultarPersonaMesaView(MesaPermissionMixin, View):
     fallecida, no encontrada), y traduce su respuesta a JSON. La autorización es la del alta (``emergencia.operar``
     o ``supervisar`` en el programa, por el mixin): quien puede cargar el caso puede buscar a la persona.
     Expone identidad, así que descuenta de la cubeta ``personas_campo`` (SEC-25) —la misma que la app y que el rechazo
-    «DNI ya registrado»— y, agotada, responde 429 sin datos. Es solo lectura y no se cachea.
+    «DNI ya registrado»— y, agotada, responde 429 sin datos. Es solo lectura y no se cachea
+    (``responder_consulta_de_identidad``, compartido con la puerta del dispositivo).
     """
 
     http_method_names = ["post"]
 
     def post(self, request):
-        espera = descontar_consulta_de_identidad(request)
-        if espera is not None:
-            respuesta = JsonResponse(
-                {"success": False, "error": "Superaste el tope de consultas de identidad. Probá de nuevo más tarde."},
-                status=429,
-            )
-            respuesta["Retry-After"] = str(int(espera))
-        else:
-            consulta = responder_consulta_de_persona(request.POST, buscar_en_legajos=True)
-            respuesta = JsonResponse(consulta.data, status=consulta.status_code)
-        respuesta["Cache-Control"] = "no-store"
-        return respuesta
+        return responder_consulta_de_identidad(request)
 
 
 # ---------------------------------------------------------------------------
