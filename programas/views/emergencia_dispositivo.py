@@ -56,6 +56,7 @@ from programas.forms_emergencia_dispositivo import (
 )
 from programas.mixins_dispositivos import dispositivo_operable_o_404
 from programas.models import CasoEmergencia, Derivacion, Dispositivo, IntegranteGrupo
+from programas.respuestas_personas import responder_consulta_de_identidad
 from programas.selectors import emergencia_alojar as selectores
 from programas.selectors import emergencia_llegadas as pantalla
 from programas.services import emergencia_alojar as servicio
@@ -798,7 +799,14 @@ class _Formulario1View(GuardiaView):
     sin_alcance = servicio.SIN_ALCANCE
 
     def _render(self, request, form, status=200):
-        contexto = self.contexto(1, form=form, titulo=self.titulo, bajada=self.bajada, accion=self.accion)
+        contexto = self.contexto(
+            1,
+            form=form,
+            titulo=self.titulo,
+            bajada=self.bajada,
+            accion=self.accion,
+            url_consultar_persona=self.url("consultar_persona"),
+        )
         contexto["icono"] = self.icono
         return render(request, f"{TEMPLATES}formulario1.html", contexto, status=status)
 
@@ -832,6 +840,21 @@ class _Formulario1View(GuardiaView):
             form.agregar_errores_del_servicio(rechazo_para_mostrar(request, error))
             return self._render(request, form, status=400)
         return self.despues(request, caso)
+
+
+class ConsultarPersonaGuardiaView(GuardiaView):
+    """«Buscar persona» del Formulario 1 de la puerta (issue 1386): la consulta de identidad de la app.
+
+    El gate es el de toda la guardia (``GuardiaView``): ``dispositivo.admitir`` **con alcance** sobre este
+    dispositivo —sin la capacidad es 403, sin alcance sobre este dispositivo es 404—. La consulta y su tope son los
+    de la mesa (``responder_consulta_de_identidad``): misma función que la API de la app y misma cubeta
+    ``personas_campo``. Solo lectura, sin caché.
+    """
+
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        return responder_consulta_de_identidad(request)
 
 
 class AvisarALaMesaView(_Formulario1View):

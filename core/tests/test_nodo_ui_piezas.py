@@ -2761,3 +2761,32 @@ class TablaMovimientosTest(SimpleTestCase):
         html = self._render([self._fila(detalle="<script>alert(1)</script>")])
         self.assertNotIn("<script>alert(1)</script>", html)
         self.assertIn("&lt;script&gt;", html)
+
+
+class AvisoErroresPrefijoTest(SimpleTestCase):
+    """`prefijo`: nombra el ítem que se guarda cuando la pantalla edita de a uno (E7 · Insumos, #1259)."""
+
+    class _Regla(forms.Form):
+        cada = forms.IntegerField(label="Cada (días)")
+
+    @staticmethod
+    def _textos(html):
+        carga = re.search(r'<script id="aviso-errores" type="application/json">(.*?)</script>', html, re.S)
+        return [item["texto"] for item in json.loads(carga.group(1))["items"]]
+
+    def test_el_prefijo_antecede_a_cada_error_y_sin_el_todo_sigue_igual(self):
+        form = self._Regla({"cada": ""})
+
+        con = self._textos(render_to_string(AVISO_ERRORES, {"form": form, "prefijo": "Agua (bidón 6 l)"}))
+        sin = self._textos(render_to_string(AVISO_ERRORES, {"form": form}))
+
+        self.assertTrue(con[0].startswith("Agua (bidón 6 l) · Cada (días): "), con)
+        self.assertTrue(sin[0].startswith("Cada (días): "), sin)
+
+    def test_el_prefijo_tambien_va_en_el_error_del_conjunto(self):
+        form = self._Regla({"cada": "1"})
+        form.add_error(None, "No hay lugar.")
+
+        textos = self._textos(render_to_string(AVISO_ERRORES, {"form": form, "prefijo": "Agua"}))
+
+        self.assertEqual(textos, ["Agua · No hay lugar."])

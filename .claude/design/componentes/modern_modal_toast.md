@@ -84,9 +84,12 @@ toast local por módulo (nada de `becasToast`), y los templates hijos **no** rep
 - La lista viaja en `<script type="application/json" id="aviso-errores">` (`json_script`, escapado). Un solo
   aviso por página: el JS del shell lo abre al cargar, baja al primer control con error y le da el foco.
   Tocar un ítem hace lo mismo con su control. Queda hasta cerrarlo (botón o Escape).
-- Se usa en «Nuevo caso» de la mesa y en el Formulario 1 de la puerta (Emergencia). Otro formulario lo suma con
-  el include, sin JS propio. E7 · Configuración (formset del catálogo, con el nombre del ítem en cada error)
-  queda pendiente: necesita su propia lista armada desde los formsets.
+- Se usa en «Nuevo caso» de la mesa, en el Formulario 1 de la puerta y en E7 · Configuración (Emergencia:
+  «Plazos de atención» e «Insumos»). Otro formulario lo suma con el include, sin JS propio.
+- `prefijo` (opcional) nombra de qué es el form cuando la pantalla guarda de a un ítem:
+  `{% include "components/_aviso_errores.html" with prefijo=editando.nombre %}` deja cada error como
+  «Agua (bidón 6 l) · Cada (días): …» (y el del conjunto, «Agua (bidón 6 l) · …»). Sin él, como siempre. La
+  pantalla de Insumos ya no tiene formset (Cambio 578): el catálogo se edita de a un insumo en un modal.
 
 ## Prohibido
 

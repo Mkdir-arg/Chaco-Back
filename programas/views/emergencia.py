@@ -49,7 +49,7 @@ from programas.forms_emergencia import (
 )
 from programas.mixins_emergencia import MesaPermissionMixin
 from programas.models import CasoEmergencia
-from programas.respuestas_personas import responder_personas_sugeridas
+from programas.respuestas_personas import responder_consulta_de_identidad, responder_personas_sugeridas
 from programas.selectors import emergencia as selectores
 from programas.selectors import emergencia_ficha as ficha
 from programas.selectors import emergencia_mesa as mesa
@@ -163,7 +163,12 @@ class NuevoCasoView(MesaPermissionMixin, View):
 
     def _render(self, request, form, status=200):
         abierto = getattr(form, "caso_abierto", None)
-        contexto = {"form": form, "caso_abierto": abierto, "url_caso_abierto": _url_ficha(abierto) if abierto else ""}
+        contexto = {
+            "form": form,
+            "caso_abierto": abierto,
+            "url_caso_abierto": _url_ficha(abierto) if abierto else "",
+            "url_consultar_persona": reverse("emergencia:persona_consultar"),
+        }
         return render(request, TEMPLATE_NUEVO, contexto, status=status)
 
     def get(self, request):
@@ -202,6 +207,24 @@ class PersonasSugeridasMesaView(MesaPermissionMixin, View):
 
     def get(self, request):
         return responder_personas_sugeridas(request)
+
+
+class ConsultarPersonaMesaView(MesaPermissionMixin, View):
+    """«Buscar persona» de «Nuevo caso» (#1386): la consulta de identidad de la app, para la mesa.
+
+    No tiene lógica de identidad: llama a ``responder_consulta_de_persona(..., buscar_en_legajos=True)``, la misma
+    función de ``POST /api/emergencia/personas/consultar/`` (legajo por DNI primero, Base de Personas con sexo,
+    fallecida, no encontrada), y traduce su respuesta a JSON. La autorización es la del alta (``emergencia.operar``
+    o ``supervisar`` en el programa, por el mixin): quien puede cargar el caso puede buscar a la persona.
+    Expone identidad, así que descuenta de la cubeta ``personas_campo`` (SEC-25) —la misma que la app y que el rechazo
+    «DNI ya registrado»— y, agotada, responde 429 sin datos. Es solo lectura y no se cachea
+    (``responder_consulta_de_identidad``, compartido con la puerta del dispositivo).
+    """
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        return responder_consulta_de_identidad(request)
 
 
 # ---------------------------------------------------------------------------
