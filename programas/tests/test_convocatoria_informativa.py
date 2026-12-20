@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
@@ -209,6 +210,8 @@ class PantallasDeLaConvocatoriaTests(TestCase):
     toda convocatoria creada desde el modal)."""
 
     def setUp(self):
+        # Las pantallas de Becas resuelven el programa: sin el seed redirigen.
+        call_command("seed_becas", stdout=StringIO())
         self.admin = User.objects.create_superuser("admin_info", password="x")
         self.client.force_login(self.admin)
         self.segmento = Segmento.objects.create(nombre="Seg", cupo_maximo=10)
@@ -222,13 +225,17 @@ class PantallasDeLaConvocatoriaTests(TestCase):
         return re.search(r"<input[^>]*name=\"ocupa_cupo\"[^>]*>", html)
 
     def test_el_modal_de_alta_lo_dibuja_tildado(self):
-        html = self.client.get(reverse("becas:convocatorias")).content.decode()
+        respuesta = self.client.get(reverse("becas:convocatorias"))
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.content.decode()
         campo = self._input_ocupa_cupo(html)
         self.assertIsNotNone(campo)
         self.assertIn("checked", campo.group(0))
 
     def test_la_edicion_del_detalle_lo_dibuja_con_el_valor_guardado(self):
-        html = self.client.get(reverse("becas:convocatoria_detalle", args=[self.conv.pk])).content.decode()
+        respuesta = self.client.get(reverse("becas:convocatoria_detalle", args=[self.conv.pk]))
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.content.decode()
         campo = self._input_ocupa_cupo(html)
         self.assertIsNotNone(campo)
         self.assertIn("checked", campo.group(0))

@@ -1367,6 +1367,7 @@ def bloques_exportacion(datos, distribuciones=()):
                         c["segmento"],
                         c["subsegmento"],
                         c["estado"],
+                        # Un tablero cacheado por la release anterior no trae la clave.
                         "Con beneficio" if c.get("ocupa_cupo", True) else "Informativa",
                         c["fecha_inicio"],
                         c["fecha_fin"],
