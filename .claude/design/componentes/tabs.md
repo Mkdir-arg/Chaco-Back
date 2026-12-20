@@ -11,6 +11,8 @@ tiene ARIA desde FE-24).
 Una acción que el servidor va a rechazar **no se dibuja**, viva en el panel que viva: en
 `convocatoria_detail.html` los cuatro botones de export van bajo el mismo flag que decide la
 solapa Reportes, aunque uno de ellos esté en el panel de Beneficiarios (Cambio 193, ronda 2).
+La solapa «Casos» pasa `informativa=convocatoria.es_informativa` al badge de estado del caso:
+en una convocatoria informativa el ENVIADO se muestra «Recibido» (Cambio 652).
 
 No hay include ni tag: las solapas se clonan de la golden de detalle con su ARIA.
 
