@@ -129,6 +129,20 @@ class PantallasDeRevisionTests(_BaseInformativaTest):
         self.assertNotIn('id="btn-aprobar"', html)
         self.assertNotIn('id="btn-rechazar"', html)
 
+    def test_la_solapa_casos_de_la_convocatoria_dice_recibido(self):
+        # Solo la etiqueta (#1513): el estado guardado sigue siendo ENVIADO.
+        url = reverse("becas:convocatoria_detalle", args=[self.conv_a.pk])
+        html = self.client.get(url).content.decode()
+        self.assertIn(">Recibido</span>", html)
+        self.assertNotIn(">Enviado</span>", html)
+        self.assertSigueEnviado()
+
+    def test_la_solapa_casos_de_una_convocatoria_con_beneficio_dice_enviado(self):
+        Convocatoria.objects.filter(pk=self.conv_a.pk).update(ocupa_cupo=True)
+        html = self.client.get(reverse("becas:convocatoria_detalle", args=[self.conv_a.pk])).content.decode()
+        self.assertIn(">Enviado</span>", html)
+        self.assertNotIn(">Recibido</span>", html)
+
     def test_el_relevamiento_se_termina_con_casos_sin_revisar(self):
         Relevamiento.objects.filter(pk=self.rel_a.pk).update(estado=Relevamiento.Estado.EN_REVISION)
         self.client.force_login(self.admin)
