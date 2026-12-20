@@ -64,6 +64,7 @@ from programas.services.autorizacion import (
     segmentos_visibles,
     subsegmentos_visibles,
 )
+from programas.services.cupo import get_cupo_stats, resumen_subsegmentos
 from programas.views.ajax_utils import ajax_errors, ajax_ok, ajax_redirect, is_ajax
 
 CAP_PROGRAMA_ADMINISTRAR = "becas.programa.administrar"
@@ -465,8 +466,9 @@ class SegmentoDetailView(SegmentoScopedMixin, CapacidadRequeridaMixin, LoginRequ
         if solo_sus_subsegmentos:
             subsegmentos_qs = subsegmentos_qs.filter(pk__in=subsegmentos_visibles(self.request.user))
         subsegmentos = list(subsegmentos_qs.select_related("referente").order_by("nombre"))
-        ctx["subsegmentos"] = subsegmentos
-        ctx["subsegmentos_cupo_total"] = sum(s.cupo_maximo for s in subsegmentos)
+        ctx.update(resumen_subsegmentos(seg, subsegmentos, con_sin_subsegmento=not solo_sus_subsegmentos))
+        # Mismo conteo que la pantalla de Cupo (`get_cupo_stats`): una consulta, no una por fila.
+        ctx["cupo_stats"] = get_cupo_stats(seg)
         # Cupo calculado UNA vez acá: las properties del modelo disparan un SUM
         # por cada acceso y el template las consulta muchas veces.
         ctx["cupo_distribuido"] = ctx["subsegmentos_cupo_total"]
@@ -555,10 +557,9 @@ def subsegmento_crear(request, segmento_pk):
                     request,
                     target="#subs-panel",
                     partial="programas/becas/config/_subsegmentos_panel.html",
-                    context={
-                        "subsegmentos": subs,
-                        "subsegmentos_cupo_total": sum(s.cupo_maximo for s in subs),
-                    },
+                    context=resumen_subsegmentos(
+                        segmento, subs, con_sin_subsegmento=not es_coordinador_regional_becas(request.user)
+                    ),
                     message="Subsegmento agregado.",
                 )
             messages.success(request, "Subsegmento agregado.")
@@ -602,10 +603,9 @@ def subsegmento_editar(request, pk):
                         request,
                         target="#subs-panel",
                         partial="programas/becas/config/_subsegmentos_panel.html",
-                        context={
-                            "subsegmentos": subs,
-                            "subsegmentos_cupo_total": sum(s.cupo_maximo for s in subs),
-                        },
+                        context=resumen_subsegmentos(
+                            sub.segmento, subs, con_sin_subsegmento=not es_coordinador_regional_becas(request.user)
+                        ),
                         message="Subsegmento actualizado.",
                     )
                 else:

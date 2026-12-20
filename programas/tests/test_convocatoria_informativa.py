@@ -17,7 +17,7 @@ from django.urls import reverse
 
 from programas.forms import ConvocatoriaForm
 from programas.management.commands.enviar_casos_siis import Command as EnviarCasosSiis
-from programas.models import Convocatoria, Formulario, ListaEspera, Relevamiento, Segmento
+from programas.models import Convocatoria, Formulario, ListaEspera, Relevamiento, Segmento, ValidacionSIS
 from programas.services import proceso_masivo
 from programas.services.alta_de_oficio import AltaDeOficio
 from programas.services.cupo import (
@@ -29,7 +29,7 @@ from programas.services.cupo import (
     motivo_bloqueo_aprobacion,
     promover_lista_espera,
 )
-from programas.services.dashboard_becas import _pendientes
+from programas.services.dashboard_becas import _estados_del_grafico, _pendientes
 from programas.services.validacion_siis import validar_formulario_en_siis
 from programas.tests.test_becas_revision import _BaseAprobacionTest
 from programas.tests.test_proceso_masivo import _BaseProcesoTest
@@ -106,6 +106,16 @@ class PantallasDeRevisionTests(_BaseInformativaTest):
         self.client.post(reverse("becas:formulario_aprobar", args=[self.form_a.pk]))
         self.assertSigueEnviado()
         self.validar_compatibilidad.assert_not_called()
+
+    def test_aprobar_por_pantalla_dice_que_la_convocatoria_es_informativa_sin_consultar_siis(self):
+        # Programa que valida con SIIS: el mensaje es el de la barrera, no el de la consulta (#1511).
+        self.assertTrue(self.programa.valida_siis)
+        validaciones = ValidacionSIS.objects.count()
+        resp = self.client.post(reverse("becas:formulario_aprobar", args=[self.form_a.pk]), follow=True)
+        self.assertEqual([str(m) for m in resp.context["messages"]], [CONVOCATORIA_INFORMATIVA])
+        self.assertEqual(ValidacionSIS.objects.count(), validaciones)
+        self.validar_compatibilidad.assert_not_called()
+        self.assertSigueEnviado()
 
     def test_rechazar_por_pantalla_no_rechaza(self):
         with patch("programas.views.revision.enviar_aviso_resolucion") as aviso:
@@ -262,6 +272,20 @@ class EstadoDeLaPersonaTests(SimpleTestCase):
 
 
 class TableroTests(SimpleTestCase):
+    def test_el_grafico_de_estados_separa_los_recibidos_sin_cambiar_el_total(self):
+        class Conv:
+            def __init__(self, pk, ocupa_cupo):
+                self.pk, self.ocupa_cupo = pk, ocupa_cupo
+
+        forms_por_conv = {1: {E.ENVIADO: 1, E.APROBADO: 2}, 2: {E.ENVIADO: 1}}
+        por_estado = {E.ENVIADO: 2, E.APROBADO: 2}
+        convocatorias = [Conv(1, True), Conv(2, False)]
+        estados = {f["clave"]: f for f in _estados_del_grafico(por_estado, forms_por_conv, convocatorias)}
+        self.assertEqual((estados["RECIBIDO"]["total"], estados["RECIBIDO"]["etiqueta"]), (1, "Recibido"))
+        self.assertEqual(estados[E.ENVIADO]["total"], 1)
+        self.assertEqual(sum(f["total"] for f in estados.values()), 4)
+        self.assertEqual(_pendientes(forms_por_conv, convocatorias), 1)
+
     def test_los_pendientes_no_cuentan_las_informativas(self):
         class Conv:
             def __init__(self, pk, ocupa_cupo):

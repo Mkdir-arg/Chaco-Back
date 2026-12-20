@@ -75,7 +75,7 @@
               {% endif %}
             </td>
             <td class="nodo-td">
-              {% include "programas/becas/_formulario_estado_badge.html" with estado=f.estado en_espera_activa=f.en_espera_activa color_enviado="warning" %}
+              {% include "programas/becas/_formulario_estado_badge.html" with estado=f.estado en_espera_activa=f.en_espera_activa color_enviado="warning" informativa=f.relevamiento.convocatoria.es_informativa %}
               {% if f.conflicto_duplicado and not f.conflicto_resuelto or f.tiene_carga_duplicada_pendiente %}
                 <span class="badge badge-warning mt-1"><i class="fas fa-code-compare" aria-hidden="true"></i> Duplicado por resolver</span>
               {% endif %}

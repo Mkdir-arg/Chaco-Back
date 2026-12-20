@@ -958,6 +958,11 @@ def formulario_aprobar(request, pk):
         if estado_actual != Formulario.Estado.ENVIADO:
             messages.error(request, "El caso ya fue resuelto por otra operación: recargá la pantalla.")
             return redirect(_url_caso(request, formulario))
+        if es_caso_informativo(formulario):
+            # Análisis #1509 (RN-I2): antes de consultar a SIIS, que respondería otra cosa
+            # («no se consultan en SIIS») a una pregunta que acá no corresponde hacer.
+            messages.error(request, CONVOCATORIA_INFORMATIVA)
+            return redirect(_url_caso(request, formulario))
         # Programa que no valida con SIIS: ni consulta ni alta ni avisos de SIIS.
         con_siis = not _programa_sin_siis(formulario)
         try:
