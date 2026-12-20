@@ -34,8 +34,8 @@
           {% endif %}
         </td>
         <td class="nodo-td text-body text-right">{{ sub.cupo_maximo }}</td>
-        <td class="nodo-td text-body-subtle text-right">—</td>
-        <td class="nodo-td text-body text-right">{{ sub.cupo_maximo }}</td>
+        <td class="nodo-td text-body text-right">{{ sub.ocupado }}</td>
+        <td class="nodo-td text-body text-right">{{ sub.disponible }}{% if sub.excedido %} <span class="text-xs text-fg-warning">(excedido en {{ sub.excedido }})</span>{% endif %}</td>
         <td class="nodo-td nodo-col-acciones text-right">
           <div class="flex items-center justify-end gap-2">
             <a href="{% url 'becas:subsegmento_detalle' sub.pk %}" class="nodo-icon-btn" aria-label="Ver el subsegmento {{ sub.nombre }}">
@@ -58,6 +58,14 @@
         </td>
       </tr>
       {% endfor %}
+      {% if subsegmentos_sin_subsegmento %}
+      <tr>
+        <td class="nodo-td text-body-subtle" colspan="4">Sin subsegmento (convocatorias del segmento que no eligieron uno)</td>
+        <td class="nodo-td text-body text-right">{{ subsegmentos_sin_subsegmento }}</td>
+        <td class="nodo-td text-body-subtle text-right">—</td>
+        <td class="nodo-td nodo-col-acciones"></td>
+      </tr>
+      {% endif %}
     </tbody>
     <tfoot>
       <tr class="bg-secondary border-t border-base">
@@ -65,13 +73,14 @@
         <td></td>
         <td></td>
         <td class="px-4 py-[11px] text-sm font-bold text-right" style="color: var(--text-fg-success)">{{ subsegmentos_cupo_total }}</td>
-        <td class="px-4 py-[11px] text-sm text-body-subtle text-right">—</td>
-        <td class="px-4 py-[11px] text-sm font-bold text-right" style="color: var(--text-fg-success)">{{ subsegmentos_cupo_total }}</td>
+        <td class="px-4 py-[11px] text-sm font-bold text-right text-fg-success">{{ subsegmentos_ocupado_total }}</td>
+        <td class="px-4 py-[11px] text-sm font-bold text-right text-fg-success">{{ subsegmentos_disponible_total }}</td>
         <td class="nodo-col-acciones"></td>
       </tr>
     </tfoot>
   </table>
   </div>
+  <p class="px-4 py-3 text-xs text-body-subtle border-t border-base">«Ocupado» cuenta los casos aprobados de las convocatorias de cada subsegmento. El cupo del subsegmento es una referencia: el que decide es el del segmento.</p>
 </div>
 {% else %}
 <div class="py-10 px-6 text-center flex flex-col items-center gap-3">

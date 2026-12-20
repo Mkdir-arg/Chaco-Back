@@ -8,11 +8,15 @@ incluyen en vez de repetir el mapeo.
   RECHAZADO → badge-danger  «Rechazado»
   BAJA      → badge-gray    «Dado de baja»
 
+En una convocatoria informativa (``informativa``) el ENVIADO se muestra «Recibido»: el caso
+no se resuelve nunca (análisis 1509). Es solo la etiqueta; el estado guardado sigue siendo ENVIADO.
+
 «Lista de espera» NO es un estado: si el caso está en espera se SUMA un badge
 badge-warning «Lista de espera» junto al del estado (no lo reemplaza).
 
 Uso: {% include "programas/becas/_formulario_estado_badge.html" with estado=f.estado %}
 Parámetros opcionales:
+  informativa      — bool; la convocatoria del caso no otorga beneficio (``es_informativa``).
   en_espera_activa — bool; suma el badge «Lista de espera» al del estado.
   color_enviado    — tono del badge de ENVIADO (default "warning"). Se conserva por
                      compatibilidad con los includes existentes; no usarlo para
@@ -26,7 +30,7 @@ Parámetros opcionales:
 {% elif estado == 'BAJA' %}
   <span class="badge badge-gray badge-dot">Dado de baja</span>
 {% else %}
-  <span class="badge badge-{{ color_enviado|default:"warning" }} badge-dot">Enviado</span>
+  <span class="badge badge-{{ color_enviado|default:"warning" }} badge-dot">{% if informativa %}Recibido{% else %}Enviado{% endif %}</span>
 {% endif %}
 {% if en_espera_activa %}
   <span class="badge badge-warning">Lista de espera</span>

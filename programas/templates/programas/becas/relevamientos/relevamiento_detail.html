@@ -272,7 +272,7 @@
                   {% endif %}
                 </td>
                 <td class="nodo-td">
-                  {% include "programas/becas/_formulario_estado_badge.html" with estado=f.estado dot=True color_enviado="warning" %}
+                  {% include "programas/becas/_formulario_estado_badge.html" with estado=f.estado dot=True color_enviado="warning" informativa=relevamiento.convocatoria.es_informativa %}
                 </td>
                 <td class="nodo-td nodo-col-acciones text-right">
                   {% if puede_revisar %}

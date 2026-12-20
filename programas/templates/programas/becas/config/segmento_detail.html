@@ -129,7 +129,7 @@
     <div role="tabpanel" id="panel-info" aria-labelledby="tab-info" x-show="tab==='info'" x-cloak class="p-6 space-y-6">
 
       {# Stat cards de cupo #}
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-xl p-5 border border-base shadow-sm">
           <div class="flex items-center justify-between mb-3">
             <p class="text-sm text-body-subtle font-medium">Cupo total</p>
@@ -150,13 +150,22 @@
         </div>
         <div class="bg-white rounded-xl p-5 border border-base shadow-sm">
           <div class="flex items-center justify-between mb-3">
-            <p class="text-sm text-body-subtle font-medium">Cupo disponible</p>
+            <p class="text-sm text-body-subtle font-medium">Sin distribuir</p>
             <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-brand-soft text-fg-brand">
               <i class="fas fa-clock text-sm"></i>
             </div>
           </div>
           <p class="text-3xl font-bold text-heading">{{ cupo_sin_distribuir }}</p>
         </div>
+        <a href="{% url 'becas:cupo_segmento' segmento.pk %}" class="block bg-white rounded-xl p-5 border border-base shadow-sm hover:bg-secondary" aria-label="Beneficiarios: {{ cupo_stats.cupo_ocupado }} de {{ cupo_stats.cupo_maximo }}. Ver Cupo y beneficiarios">
+          <div class="flex items-center justify-between mb-3">
+            <p class="text-sm text-body-subtle font-medium">Beneficiarios</p>
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-success-soft text-fg-success">
+              <i class="fas fa-user-check text-sm" aria-hidden="true"></i>
+            </div>
+          </div>
+          <p class="text-3xl font-bold text-heading">{{ cupo_stats.cupo_ocupado }} <span class="text-base font-medium text-body-subtle">de {{ cupo_stats.cupo_maximo }}</span></p>
+        </a>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -306,7 +315,7 @@
             <div class="h-2 w-full rounded-full bg-tertiary overflow-hidden">
               <div class="h-2 rounded-full" style="width: {{ pct }}%; background: var(--gradient-brand)"></div>
             </div>
-            <p class="text-xs text-body-subtle mt-2">{{ cupo_sin_distribuir }} lugares disponibles</p>
+            <p class="text-xs text-body-subtle mt-2">{{ cupo_sin_distribuir }} lugares sin distribuir</p>
             <p class="text-xs text-body-subtle mt-1">El cupo de cada subsegmento es una referencia de distribución:
               aprobar o mandar a lista de espera se decide siempre contra el cupo del segmento.</p>
           </div>

@@ -493,13 +493,14 @@
     APROBADO: 'var(--color-emerald-600)',
     RECHAZADO: 'var(--color-rose-600)',
     BAJA: 'var(--color-gray-400)',
+    RECIBIDO: 'var(--color-brand-200)',
   };
   const nombreEstado = (f) => (f.clave === 'ENVIADO' ? 'Pendientes de revisión' : f.etiqueta);
   const nombreCanal = (f) => (f.clave === 'PUBLICO' ? 'Link público' : f.etiqueta);
 
   function pintarEstados(datos) {
     const total = datos.indicadores.formularios_recibidos;
-    const revisados = datos.estados.filter((f) => f.clave !== 'ENVIADO').reduce((a, f) => a + f.total, 0);
+    const revisados = datos.estados.filter((f) => f.clave !== 'ENVIADO' && f.clave !== 'RECIBIDO').reduce((a, f) => a + f.total, 0);
     subtitulo('estados', total ? `${fmt(total)} formularios · ${pct((revisados * 100) / total)} ya revisados` : '');
     estadoVacio('estados', total === 0);
     tabla(

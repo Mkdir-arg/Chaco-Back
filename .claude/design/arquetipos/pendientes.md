@@ -47,3 +47,5 @@ Novedades que habría que aprobar: <lista>
 ```
 
 No escribas el template.
+
+Nota (Cambio 650): en `revision/formulario_detalle.html` el badge de estado del caso rotula «Recibido» el Enviado de una convocatoria informativa; es solo la etiqueta (ficha `dominio/becas.md`).

@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 from io import StringIO
+from unittest import mock
 
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.contenttypes.models import ContentType
@@ -397,3 +398,57 @@ class ResumenCascadaTests(SimpleTestCase):
         marcados = {"convocatorias": 1}
         resumen_cascada(marcados, "convocatorias")
         self.assertEqual(marcados, {"convocatorias": 1})
+
+
+class AvisoCascadaVistaTests(_Base):
+    """#1502: el aviso de éxito de la vista lista lo que se eliminó en cascada (públicos sin abrir)."""
+
+    def _publico_sin_abrir(self, convocatoria, zona):
+        inicio = timezone.now() + timedelta(days=1)
+        rel = Relevamiento.objects.create(
+            convocatoria=convocatoria,
+            territorial=None,
+            fecha_asignada=inicio,
+            fecha_hasta=inicio + timedelta(days=6),
+            zona=zona,
+            tipo=Relevamiento.Tipo.PUBLICO,
+        )
+        Relevamiento.objects.filter(pk=rel.pk).update(estado=Relevamiento.Estado.EN_CURSO)
+        return rel
+
+    def _avisos(self, resp):
+        return [str(m) for m in resp.context["messages"]]
+
+    def test_convocatoria_con_dos_publicos_sin_abrir(self):
+        Relevamiento.objects.filter(pk=self.relevamiento.pk).delete()
+        self._publico_sin_abrir(self.convocatoria, "P1")
+        self._publico_sin_abrir(self.convocatoria, "P2")
+        self.client.force_login(self.eliminador)
+        resp = self.client.post(reverse("becas:convocatoria_eliminar", args=[self.convocatoria.pk]), follow=True)
+        self.assertEqual(
+            self._avisos(resp), ["Se eliminó la convocatoria «Conv A». También se eliminaron: 2 relevamientos."]
+        )
+
+    def test_programa_con_segmento_convocatoria_y_publico_sin_abrir(self):
+        Relevamiento.objects.filter(pk=self.relevamiento.pk).delete()
+        self._publico_sin_abrir(self.convocatoria, "P1")
+        self.client.force_login(self.eliminador)
+        resp = self.client.post(reverse("becas:programa_eliminar", args=[self.programa.pk]), follow=True)
+        (aviso,) = self._avisos(resp)
+        self.assertIn("1 segmento, 1 subsegmento, 1 convocatoria, 1 relevamiento", aviso)
+
+    def test_el_conteo_no_depende_de_lo_que_devuelve_update(self):
+        # Con filas «encontradas» o «modificadas» según el driver, update() puede devolver 0.
+        Relevamiento.objects.filter(pk=self.relevamiento.pk).delete()
+        self._publico_sin_abrir(self.convocatoria, "P1")
+        self._publico_sin_abrir(self.convocatoria, "P2")
+        with mock.patch("django.db.models.query.QuerySet.update", return_value=0):
+            marcados = eliminar(self.convocatoria, self.eliminador)
+        self.assertEqual(marcados["relevamientos"], 2)
+        self.assertEqual(resumen_cascada(marcados, "convocatorias"), " También se eliminaron: 2 relevamientos.")
+
+    def test_convocatoria_sin_hijos_no_agrega_cola(self):
+        Relevamiento.objects.filter(pk=self.relevamiento.pk).delete()
+        self.client.force_login(self.eliminador)
+        resp = self.client.post(reverse("becas:convocatoria_eliminar", args=[self.convocatoria.pk]), follow=True)
+        self.assertEqual(self._avisos(resp), ["Se eliminó la convocatoria «Conv A»."])

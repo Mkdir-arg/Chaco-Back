@@ -205,3 +205,4 @@ preparan en la vista (`motivo` vacío = acción disponible).
 - Tabla de la solapa «Equipo» de P4: la fila cuya membresía ya no es vigente (la persona perdió el rol) lleva
   `badge badge-warning badge-sm` «Rol no vigente» junto al rol. Ese responsable tampoco da el contacto del legajo:
   sale del primer responsable vigente (`responsable_de_contacto`, Cambio 459; ficha `dominio/becas.md`).
+- Tabla de la solapa «Subsegmentos» de la ficha del segmento (`config/_subsegmentos_panel.html`): «Ocupado» y «Disponible» son aprobados y cupo restante por fila, con «(excedido en N)» y sin negativos; fila «Sin subsegmento» si hay aprobados sin subsegmento. La columna de estado del caso (`_formulario_estado_badge.html`) rotula «Recibido» el Enviado de una convocatoria informativa (Cambio 650; ficha `dominio/becas.md`).

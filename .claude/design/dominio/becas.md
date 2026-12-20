@@ -13,7 +13,7 @@ y las pantallas los incluyen; no repiten el `if`.** Tests: `programas/tests/test
 
 | Objeto | Parcial | Reglas |
 |---|---|---|
-| Caso | `programas/templates/programas/becas/_formulario_estado_badge.html` | `estado`: Enviado `badge-warning`, Aprobado `badge-success`, Rechazado `badge-danger`, Baja `badge-gray` «Dado de baja». Con `en_espera_activa` **suma** un `badge badge-warning` «Lista de espera» sin dot: la lista de espera no es un estado. `color_enviado` y `dot` quedan por compatibilidad; el dot va siempre |
+| Caso | `programas/templates/programas/becas/_formulario_estado_badge.html` | `estado`: Enviado `badge-warning`, Aprobado `badge-success`, Rechazado `badge-danger`, Baja `badge-gray` «Dado de baja». Con `en_espera_activa` **suma** un `badge badge-warning` «Lista de espera» sin dot: la lista de espera no es un estado. Con `informativa` (convocatoria que no otorga beneficio) el Enviado se rotula «Recibido»: solo la etiqueta. `color_enviado` y `dot` quedan por compatibilidad; el dot va siempre |
 | Relevamiento | `programas/templates/programas/becas/relevamientos/_estado_badge.html` | `rel`: «Vencido» suma `badge-warning`, igual que la convocatoria vencida |
 | Convocatoria | `programas/templates/programas/becas/_convocatoria_estado_badge.html` | `convocatoria`: precedencia `pausa_efectiva` «Pausada» warning > activa y `esta_vencida` «Vencida» warning > `activo` «Activa» success > «Cerrada» gray |
 | Programa, segmento y subsegmento | `programas/templates/programas/becas/_pausable_estado_badge.html` | `objeto`: «Pausado» warning > `activo` False «Inactivo» gray > «Activo» success. Usa `pausa_efectiva`; `solo_manual=True` mira solo `pausado`, para las pantallas de programa que muestran el bloqueo del sistema externo como badge aparte |
@@ -262,7 +262,7 @@ disponibles. Un rótulo que promete un tope que el sistema no aplica es la clase
 Ola 5 PR 7 ya tuvo que corregir en otras cinco pantallas.
 
 **«Cupo disponible» son tres números distintos, y cada pantalla lee el suyo** (RED-49). El dato que
-alimenta la tarjeta «Cupo disponible» y el cuadro «Distribución del cupo» de
+alimenta la tarjeta «Sin distribuir» (antes «Cupo disponible»; la ficha suma «Beneficiarios», con `get_cupo_stats`, enlazada a Cupo; la solapa Subsegmentos muestra ocupado y disponible por fila) y el cuadro «Distribución del cupo» de
 `config/segmento_detail.html`, más la bajada de `config/subsegmento_form.html`, es
 **`cupo_sin_distribuir`** (`cupo_maximo` menos lo repartido entre subsegmentos). El de la tarjeta
 homónima de `cupo/segmento_detail.html` es `stats.cupo_disponible` (`get_cupo_stats`: lugares libres
