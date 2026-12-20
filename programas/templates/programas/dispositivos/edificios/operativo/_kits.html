@@ -1,7 +1,8 @@
+{# Marca de «bajar acá» (Cambio 651): `#recibir-kit` es el fragmento que arma `url_de_kits_del_edificio` y el `x-init` (solo si la URL trae ese fragmento: la solapa abierta a mano no se mueve) baja y deja el foco aunque el panel naciera oculto (x-cloak) y el salto del navegador llegara antes. `scrollIntoView` sin `behavior`: salto instantáneo, no hay animación que `prefers-reduced-motion` tenga que apagar. #}
 {# Solapa «Kits» de la página operativa del edificio (Cambio 568, PR 3): la tabla «Entregas a este edificio» o, con ?entrega=<id>, el detalle de una con su recepción. Diseño: Edificio-Kits y Edificio-Kits-Detalle. Contexto: `kits` (lo arma programas.services.edificio_kits). #}
 {% if kits.modo == "lista" %}
 <div class="space-y-5">
-  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="entregas-titulo">
+  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="entregas-titulo" id="recibir-kit" tabindex="-1" x-init="if (location.hash === '#recibir-kit') $nextTick(() => { $el.scrollIntoView({ block: 'start' }); $el.focus({ preventScroll: true }) })">
     <div class="px-5 py-4 border-b border-light flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0">
         <h2 id="entregas-titulo" class="text-heading font-bold">Entregas a este edificio</h2>
@@ -54,7 +55,7 @@
     <span class="text-xs text-body-subtle">{{ kits.posicion }}</span>
   </div>
 
-  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="entrega-titulo">
+  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="entrega-titulo" id="recibir-kit" tabindex="-1" x-init="if (location.hash === '#recibir-kit') $nextTick(() => { $el.scrollIntoView({ block: 'start' }); $el.focus({ preventScroll: true }) })">
     <div class="px-5 py-4 border-b border-light flex items-start justify-between gap-3 flex-wrap">
       <div class="min-w-0">
         <p class="text-xs font-semibold uppercase text-body-subtle">{% if kits.recibe %}Entrega en camino a este edificio{% else %}Entrega a este edificio{% endif %}</p>

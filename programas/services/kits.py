@@ -941,15 +941,18 @@ def aceptar_diferencia(entrega, usuario, motivo):
     return bloqueada
 
 
-def url_de_kits_del_edificio(url_pagina, entrega=None):
+def url_de_kits_del_edificio(url_pagina, entrega=None, *, bajar=False):
     """La solapa Kits de la página del edificio (``url_pagina``), abierta en ``entrega`` si se pasa (id o instancia).
 
     **Único lugar** donde se arma ese enlace: lo usan la recepción de la mesa, la lista y el detalle de la solapa y el
-    ítem «Recibir kit» del menú del edificio (Cambio 586).
+    ítem «Recibir kit» del menú del edificio (Cambio 586). Con ``bajar`` termina en ``#recibir-kit``, el bloque de la
+    solapa (lista o detalle con el formulario de recepción) al que baja la pantalla (Cambio 651): lo piden los enlaces que
+    vienen de afuera de la solapa; la barra de solapas y el «volver a la lista» abren la solapa sin bajar.
     """
 
     pk = getattr(entrega, "pk", entrega)
-    return f"{url_pagina}?tab=kits&entrega={pk}" if pk else f"{url_pagina}?tab=kits"
+    base = f"{url_pagina}?tab=kits&entrega={pk}" if pk else f"{url_pagina}?tab=kits"
+    return f"{base}#recibir-kit" if bajar else base
 
 
 def aviso_de_kits_por_recibir(cantidad, url, *, en_este_edificio=False, mas_vieja=None):
