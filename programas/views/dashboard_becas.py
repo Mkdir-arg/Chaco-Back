@@ -12,7 +12,7 @@ import logging
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponseBadRequest, HttpResponseServerError, JsonResponse
+from django.http import Http404, HttpResponseBadRequest, HttpResponseServerError, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.text import slugify
@@ -197,24 +197,50 @@ def programa_dashboard_respuestas(request, pk, convocatoria_pk, formato):
         convocatorias_visibles(request.user).filter(segmento__programa=programa).select_related("segmento"),
         pk=convocatoria_pk,
     )
+    loop = request.GET.get("loop", "")
     try:
         # SEC-22: el XLSX traía DNI, celular, email, GPS y respuestas de los casos del
         # link público aunque el usuario no tuviera RN-P13 y no los viera en pantalla.
-        reporte, alcance = dashboard_becas.respuestas_por_persona_en_lotes(
-            convocatoria,
-            incluir_publicos=puede_relevamiento_publico(request.user, programa=programa_becas(request.user)),
-        )
+        incluir_publicos = puede_relevamiento_publico(request.user, programa=programa_becas(request.user))
         nombre = f"becas_respuestas_{slugify(convocatoria.nombre) or convocatoria.pk}_{timezone.localdate():%Y-%m-%d}"
+        if loop and formato == "csv":
+            # RN-L14 (#1498): el CSV de un loop es un archivo aparte, con el mismo alcance.
+            return _csv_de_un_loop(request, convocatoria, loop, nombre, incluir_publicos)
+        reporte, alcance = dashboard_becas.respuestas_por_persona_en_lotes(
+            convocatoria, incluir_publicos=incluir_publicos
+        )
         if formato == "csv":
             # Lo que falle de acá en adelante pasa con la respuesta ya empezada: no hay
             # 500 que mandar, así que lo único que se puede hacer es dejarlo en el log y
             # cortar la descarga (el archivo queda incompleto, no silenciosamente corto).
             vigilado = ReportePerezoso(reporte.encabezados, _vigilar(reporte.filas, convocatoria_pk))
             return respuesta_csv_en_streaming(request, vigilado, nombre, alcance=alcance)
-        return respuesta_libro([("Respuestas", reporte)], nombre, alcance=alcance)
+        # RN-L14 (#1498): una hoja más por loop; sin loops el libro es el de siempre.
+        loops = dashboard_becas.respuestas_de_loops_en_lotes(convocatoria, incluir_publicos=incluir_publicos)
+        hojas = [("Respuestas", reporte)] + [(de_loop.titulo, de_loop.reporte) for de_loop in loops]
+        return respuesta_libro(hojas, nombre, alcance=alcance)
+    except Http404:
+        raise
     except Exception as exc:  # noqa: BLE001
         logger.exception("dashboard becas: fallo al exportar respuestas por persona (convocatoria=%s)", convocatoria_pk)
         return HttpResponseServerError(_mensaje_error("las respuestas por persona", exc))
+
+
+def _csv_de_un_loop(request, convocatoria, loop, nombre, incluir_publicos):
+    """El CSV de las filas de un loop de la convocatoria (``?loop=<clave>``). Un loop que el
+    formulario vigente no tiene es 404, como una convocatoria ajena."""
+    loops = dashboard_becas.respuestas_de_loops_en_lotes(convocatoria, incluir_publicos=incluir_publicos)
+    de_loop = next((r for r in loops if r.clave == loop), None)
+    if de_loop is None:
+        raise Http404("La convocatoria no tiene ese grupo repetible.")
+    vigilado = ReportePerezoso(de_loop.reporte.encabezados, _vigilar(de_loop.reporte.filas, convocatoria.pk))
+    alcance = (
+        f"Convocatoria {convocatoria.nombre} · {de_loop.titulo}: una fila por fila respondida, todos los "
+        f"estados, sin filtro de período · generado el {timezone.localtime():%d/%m/%Y %H:%M}"
+    )
+    return respuesta_csv_en_streaming(
+        request, vigilado, f"{nombre}_{slugify(de_loop.titulo) or 'loop'}", alcance=alcance
+    )
 
 
 def _vigilar(filas, convocatoria_pk):

@@ -432,7 +432,14 @@ necesita OK. No se clona para una pantalla nueva. Lo que vale como contrato:
   `text-xs text-body-subtle`. El JS escucha `dash-respuestas-abierto` para heredar la
   convocatoria del filtro y, al enviar, navega a la URL de descarga (`data-url-respuestas`, con
   `/0/` como marcador del id y `/FORMATO/` como marcador del formato). El pie dice «Descargar»,
-  no «Descargar Excel»: el formato lo elige el campo.
+  no «Descargar Excel»: el formato lo elige el campo. Grupo repetible (issue 1498): un tercer
+  `nodo-field` «Archivo» (`data-dash="respuestas-archivo-caja"`, oculto con `hidden`) aparece solo
+  en CSV y si la convocatoria tiene loops; las opciones salen de `json_script`
+  `dash-respuestas-loops` y el JS agrega `?loop=<clave>` a la URL. En XLSX los loops van como
+  hojas del mismo libro y el campo no se muestra.
+- **Tarjeta de respuestas por fila (RN-L13):** las preguntas por fila salen en el mismo selector
+  con «(por fila)»; el subtítulo dice `filas con respuesta` (campo `unidad` del JSON) y suma el
+  `aviso` de la pregunta general que también se hace por fila. Sin tarjeta ni pieza nueva.
 - Medidores de progreso: pista `h-2 rounded-full bg-brand-soft overflow-hidden` y relleno con
   `background: var(--text-fg-brand)` (`--text-fg-warning-subtle` o `--text-fg-danger` por
   severidad). Ocultar en impresión con la clase `dash-no-print` (regla `@media print` local del

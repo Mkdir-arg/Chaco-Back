@@ -32,7 +32,7 @@ import json
 import logging
 import re
 from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 
 from django.contrib.auth.models import User
@@ -65,8 +65,10 @@ from programas.services.autorizacion import (
     subsegmentos_visibles,
 )
 from programas.services.becas import get_campos_formulario
+from programas.services.filas import celdas
+from programas.services.foto_campos import repetibles_de
 from programas.services.reportes import Reporte, ReportePerezoso
-from programas.services.respuestas import campos_de, legible, planos_de
+from programas.services.respuestas import campos_de, id_de_fila, legible, planos_de
 
 logger = logging.getLogger(__name__)
 
@@ -177,6 +179,12 @@ class Pregunta:
     #: descartar las respuestas que el motor de condiciones oculta. Vacío = la
     #: pregunta se ve siempre y la cuenta agrupada en SQL ya es la correcta.
     plan: tuple = ()
+    #: RN-L13 (#1498): la clave del loop si la pregunta se grafica **por fila** (clave
+    #: ``fila:<convocatoria>:<campo>``); vacío = cuenta casos, como siempre.
+    loop: str = ""
+    convocatoria_id: int | None = None
+    #: Lo que la tarjeta avisa debajo del título (la pregunta general que también se hace por fila).
+    aviso: str = ""
 
 
 @dataclass
@@ -188,6 +196,10 @@ class Distribucion:
     multiple: bool
     base: int
     opciones: list  # [{"opcion", "total", "pct"}]
+    #: Qué cuenta la base: casos («formularios») o filas de un loop (RN-L13). Con valor
+    #: por defecto a nivel de clase: una entrada vieja de la caché se sigue leyendo.
+    unidad: str = "formularios"
+    aviso: str = ""
 
     def to_dict(self):
         return asdict(self)
@@ -787,8 +799,29 @@ def preguntas_graficables(user, programa):
         )
         for r in requisitos
     )
-    preguntas.extend(_preguntas_propias(user, programa))
+    propias, por_fila = _preguntas_propias(user, programa)
+    preguntas.extend(propias)
+    # RN-L13 (#1498): la pregunta del catálogo que algún formulario hace dentro de un loop
+    # sigue contando casos (las respuestas de afuera del loop) y avisa; las filas tienen
+    # su propio gráfico.
+    loops_de_general = defaultdict(list)
+    for pregunta in por_fila:
+        general = _CLAVE_GENERAL.get(pregunta.clave.split(":", 2)[2][:3])
+        if general:
+            loops_de_general[f"{general}:{pregunta.clave.split(':', 2)[2][3:]}"].append(pregunta.origen)
+    for i, pregunta in enumerate(preguntas):
+        if pregunta.clave in loops_de_general:
+            preguntas[i] = replace(
+                pregunta,
+                aviso="También se pregunta por fila en un grupo repetible: este gráfico cuenta casos y las "
+                "filas tienen su propio gráfico.",
+            )
+    preguntas.extend(por_fila)
     return preguntas
+
+
+#: El prefijo de la clave de un ítem del diseño → el de su pregunta general del dashboard.
+_CLAVE_GENERAL = {"pg-": "global", "rn-": "requisito"}
 
 
 def _planos_del_diseno(items):
@@ -856,7 +889,8 @@ def _claves_que_condicionan(plan, clave):
 
 def _preguntas_propias(user, programa):
     """Campos propios del constructor (``cp-…``) de opciones cerradas, de los diseños
-    de las convocatorias en alcance (G2-01).
+    de las convocatorias en alcance (G2-01), y las preguntas **por fila** de sus grupos
+    repetibles (RN-L13, #1498). Devuelve ``(propias, por_fila)``.
 
     No están en el catálogo (`PreguntaGlobal` / `RequisitoNativo`): viven en el
     diseño de **una** convocatoria y su respuesta no tiene lugar en ``data``, solo en
@@ -866,11 +900,15 @@ def _preguntas_propias(user, programa):
     La clave (``cp-`` + hex de ``uuid4``) es única en todo el repo, así que dos
     convocatorias con la misma pregunta son dos entradas distintas; el origen lleva el
     nombre de la convocatoria para poder distinguirlas en el selector.
+
+    Un selector dentro de un loop (propio o del catálogo) no entra como pregunta de casos:
+    sale como ``fila:<convocatoria>:<clave>``, con el plan del diseño para que cada fila
+    respete sus condiciones, y se cuenta fila por fila (:func:`_distribucion_por_fila`).
     """
     convocatorias = convocatorias_visibles(user).filter(segmento__programa=programa)
     items = list(
         ItemDiseno.objects.filter(diseno__convocatoria__in=convocatorias)
-        .select_related("diseno__convocatoria")
+        .select_related("diseno__convocatoria", "pregunta", "requisito")
         .order_by("diseno_id", "orden", "id")
     )
     por_diseno = defaultdict(list)
@@ -878,13 +916,24 @@ def _preguntas_propias(user, programa):
         por_diseno[item.diseno_id].append(item)
 
     selectores = set(TipoCampo.selectores())
-    preguntas = []
+    preguntas, por_fila = [], []
     for del_diseno in por_diseno.values():
         con_condicion = {i.pk for i in del_diseno if i.condicion}
+        loops = {i.pk: i for i in del_diseno if i.tipo == ItemDiseno.Tipo.GRUPO and i.es_repetible}
         planos = None
         for item in del_diseno:
+            if item.tipo != ItemDiseno.Tipo.CAMPO:
+                continue
+            loop = loops.get(item.padre_id)
+            if loop is not None:
+                pregunta = _pregunta_por_fila(item, loop, selectores)
+                if pregunta is not None:
+                    if planos is None:
+                        planos = tuple(_planos_del_diseno(del_diseno))
+                    por_fila.append(replace(pregunta, plan=planos))
+                continue
             propio = item.propio if isinstance(item.propio, dict) else None
-            if item.tipo != ItemDiseno.Tipo.CAMPO or propio is None or not _CLAVE_PROPIA.match(item.clave):
+            if propio is None or not _CLAVE_PROPIA.match(item.clave):
                 continue
             if propio.get("tipo") not in selectores:
                 continue
@@ -904,7 +953,32 @@ def _preguntas_propias(user, programa):
                     plan=planos if condicionado else (),
                 )
             )
-    return preguntas
+    return preguntas, por_fila
+
+
+def _pregunta_por_fila(item, loop, selectores):
+    """La :class:`Pregunta` por fila de un selector dentro de un loop, o ``None``."""
+    propio = item.propio if isinstance(item.propio, dict) else None
+    objeto = item.pregunta or item.requisito
+    if propio is not None:
+        tipo, opciones = propio.get("tipo"), propio.get("opciones")
+    elif objeto is not None:
+        tipo, opciones = objeto.tipo, objeto.opciones
+    else:
+        return None
+    if tipo not in selectores:
+        return None
+    convocatoria = item.diseno.convocatoria
+    return Pregunta(
+        clave=f"fila:{convocatoria.pk}:{item.clave}",
+        texto=item.titulo,
+        tipo=TipoCampo(tipo).label,
+        origen=f"Por fila en «{loop.titulo}» · {convocatoria.nombre}",
+        opciones=_opciones_texto(opciones),
+        multiple=tipo == TipoCampo.SELECTOR_MULTIPLE,
+        loop=loop.clave,
+        convocatoria_id=convocatoria.pk,
+    )
 
 
 def _como_dict(valor):
@@ -1026,6 +1100,7 @@ def _armar_distribucion(pregunta, conteo, base):
         multiple=pregunta.multiple,
         base=base,
         opciones=opciones,
+        aviso=pregunta.aviso,
     )
 
 
@@ -1061,6 +1136,9 @@ def distribuciones_respuestas(user, programa, filtros, claves=None, alcance=None
 
     resultado = []
     for pregunta in catalogo:
+        if pregunta.loop:
+            resultado.append(_distribucion_por_fila(pregunta, formularios))
+            continue
         conteo, base = Counter(), 0
         # Una pregunta que una condición puede ocultar se agrupa **también** por las
         # claves de las que depende, así el motor sigue devolviendo una fila por
@@ -1087,6 +1165,34 @@ def distribuciones_respuestas(user, programa, filtros, claves=None, alcance=None
                 conteo[v] += total
         resultado.append(_armar_distribucion(pregunta, conteo, base))
     return resultado
+
+
+def _distribucion_por_fila(pregunta, formularios):
+    """RN-L13 (#1498): la distribución de un selector dentro de un loop, **contando filas**.
+
+    No hay forma portable de abrir las filas en SQL (``JSON_TABLE`` no existe en SQLite ni
+    se comporta igual en MariaDB), así que se agrega en Python: de a ``LOTE_RESPUESTAS``
+    casos de la convocatoria del loop, leyendo solo ``respuestas``. Cada fila respeta las
+    condiciones del diseño (lo oculto en esa fila no es una respuesta) y la base son las
+    filas que respondieron la pregunta.
+    """
+    campo = pregunta.clave.split(":", 2)[2]
+    pks = list(formularios.filter(relevamiento__convocatoria_id=pregunta.convocatoria_id).values_list("pk", flat=True))
+    conteo, base = Counter(), 0
+    for lote in _lotes(pks):
+        for respuestas in Formulario.objects.filter(pk__in=lote).order_by().values_list("respuestas", flat=True):
+            respuestas = _como_dict(respuestas)
+            if not condiciones.filas_de(respuestas.get(pregunta.loop)):
+                continue
+            efectivas = condiciones.aplicar(list(pregunta.plan), respuestas)[2] if pregunta.plan else respuestas
+            for fila in condiciones.filas_de(efectivas.get(pregunta.loop)):
+                valores = _valores_de(fila.get(campo))
+                if not valores:
+                    continue
+                base += 1
+                for valor in valores if pregunta.multiple else valores[:1]:
+                    conteo[valor] += 1
+    return replace(_armar_distribucion(pregunta, conteo, base), unidad="filas")
 
 
 def _la_condicion_la_oculta(pregunta, fuentes, valor, valores_fuente):
@@ -1298,12 +1404,13 @@ def bloques_exportacion(datos, distribuciones=()):
             for d in distribuciones
             for o in d.opciones
         )
+        # RN-L13 (#1498): una pregunta por fila cuenta filas; solo entonces la última columna
+        # lo dice, así el archivo de un programa sin grupos repetibles no cambia.
+        por_fila = any(getattr(d, "unidad", "formularios") == "filas" for d in distribuciones)
+        base = "Base (formularios o filas con respuesta)" if por_fila else "Formularios con respuesta"
         bloques["respuestas"] = (
             "Respuestas",
-            Reporte(
-                ("Pregunta", "Origen", "Tipo", "Opción", "Respuestas", "% de la base", "Formularios con respuesta"),
-                filas,
-            ),
+            Reporte(("Pregunta", "Origen", "Tipo", "Opción", "Respuestas", "% de la base", base), filas),
         )
     return bloques
 
@@ -1456,6 +1563,12 @@ def formulario_vigente(convocatoria):
     persona. **No escribe nada** (BEC-16: reconciliar en un GET no puede guardar) y
     cuesta tres consultas fijas, no una por caso.
     """
+    return _campos_y_planos(_definicion_vigente(convocatoria))
+
+
+def _definicion_vigente(convocatoria):
+    """La foto (anidada) del formulario que la convocatoria sirve hoy: ver
+    :func:`formulario_vigente`. Tres consultas fijas, sin escribir nada."""
     from programas.services.diseno import catalogo_convocatoria, items_vigentes, plan_por_defecto, serializar
 
     catalogo = catalogo_convocatoria(convocatoria)
@@ -1463,8 +1576,26 @@ def formulario_vigente(convocatoria):
     items = (
         items_vigentes(diseno, catalogo) if diseno is not None else plan_por_defecto(convocatoria, catalogo=catalogo)
     )
-    definicion = {"items": serializar(items, None)}
+    return {"items": serializar(items, None)}
+
+
+def _campos_y_planos(definicion):
     return {campo["clave"]: campo for campo in campos_de(definicion)}, planos_de(definicion)
+
+
+def _claves_de_loops(definicion):
+    """``(grupos, campos)``: las claves de los loops y las de sus campos.
+
+    La lista de filas de un grupo nunca es una celda de la hoja de casos (va en la hoja de
+    su loop, #1498). Un campo de loop tampoco abre columna, salvo que un caso lo haya
+    respondido **en la raíz** —antes de que el grupo fuera repetible o de mover el campo
+    adentro—: esa respuesta se conserva como «ya no está en el formulario».
+    """
+    grupos, de_campos = set(), set()
+    for grupo, campos in repetibles_de(definicion):
+        grupos.add(grupo["clave"])
+        de_campos.update(campo["clave"] for campo in campos)
+    return grupos, de_campos
 
 
 def _lotes(pks, tamano=None):
@@ -1499,7 +1630,8 @@ def _adjuntos_de_los_casos(pks):
     diccionario no crezca con la convocatoria entera."""
     adjuntos = {}
     for form_id, pg_id, rn_id, clave_propia, archivo in (
-        AdjuntoFormulario.objects.filter(formulario_id__in=pks)
+        # Los de las celdas de un loop van en la hoja del loop (#1498).
+        AdjuntoFormulario.objects.filter(formulario_id__in=pks, fila="")
         .order_by()
         .values_list("formulario_id", "pregunta_global_id", "requisito_nativo_id", "clave", "archivo")
     ):
@@ -1556,7 +1688,7 @@ def _claves_sin_columna(pks, campos_vigentes, planos, en_definicion):
     return extra
 
 
-def _filas_por_persona(pks, relevamientos, claves, campos_vigentes, planos, convocatoria_pk=None):
+def _filas_por_persona(pks, relevamientos, claves, campos_vigentes, planos, convocatoria_pk=None, de_loops=frozenset()):
     """Las filas del export, **de a lotes**: cada lote cuesta dos consultas acotadas —el
     caso con sus respuestas, y sus adjuntos— y ninguna mira más de ``LOTE_RESPUESTAS``
     casos.
@@ -1586,7 +1718,7 @@ def _filas_por_persona(pks, relevamientos, claves, campos_vigentes, planos, conv
         # ``respuestas`` manda sobre lo que el contrato anterior dejó en ``data``: las dos
         # se escriben juntas, pero solo la primera tiene los campos propios y ya pasó por
         # el motor de condiciones.
-        celdas_de, ocultas = _celdas_de_las_respuestas(casos, campos_vigentes, planos)
+        celdas_de, ocultas = _celdas_de_las_respuestas(casos, campos_vigentes, planos, omitir=de_loops)
         for form_id in lote:
             f = casos.get(form_id)
             if f is None:  # borrado entre la lista de ids y el lote
@@ -1636,7 +1768,7 @@ def _filas_por_persona(pks, relevamientos, claves, campos_vigentes, planos, conv
         )
 
 
-def _celdas_de_las_respuestas(casos, campos, planos):
+def _celdas_de_las_respuestas(casos, campos, planos, omitir=frozenset()):
     """``{pk: {clave: celda}}`` y ``{pk: ocultas}`` de un lote de casos ya leídos (G2-01).
 
     Trabaja sobre el ``respuestas`` que la consulta del lote ya trajo: hasta PERF-03 esto
@@ -1662,7 +1794,7 @@ def _celdas_de_las_respuestas(casos, campos, planos):
         ocultas_por_caso[pk] = ocultos
         valores = {}
         for clave, valor in respuestas.items():
-            if clave in ocultos:
+            if clave in ocultos or clave in omitir:
                 continue
             texto = _texto_legible(campos.get(clave) or {}, valor)
             if texto:
@@ -1713,7 +1845,9 @@ def respuestas_por_persona_en_lotes(convocatoria, *, incluir_publicos):
     Programa Becas—, así que este servicio no vuelve a consultar capacidades ni puede
     quedar abierto por omisión.
     """
-    campos_vigentes, planos_vigentes = formulario_vigente(convocatoria)
+    definicion_vigente = _definicion_vigente(convocatoria)
+    campos_vigentes, planos_vigentes = _campos_y_planos(definicion_vigente)
+    de_loops, campos_de_loops = _claves_de_loops(definicion_vigente)
     globales, requisitos = get_campos_formulario(convocatoria)
     definicion = [(f"pg-{p.pk}", p, "Pregunta general") for p in globales] + [
         (f"rn-{r.pk}", r, "Requisito") for r in requisitos
@@ -1731,7 +1865,9 @@ def respuestas_por_persona_en_lotes(convocatoria, *, incluir_publicos):
         .order_by("relevamiento_id", "numero")
         .values_list("pk", flat=True)
     )
-    extra_claves = _claves_sin_columna(pks, campos_vigentes, planos_vigentes, en_definicion)
+    extra_claves = _claves_sin_columna(
+        pks, campos_vigentes, planos_vigentes, (en_definicion - campos_de_loops) | de_loops
+    )
 
     # Preguntas respondidas que ya no están en el formulario: se conservan como columnas propias.
     extras = []
@@ -1759,7 +1895,12 @@ def respuestas_por_persona_en_lotes(convocatoria, *, incluir_publicos):
         # no se los confunda con una pregunta que ya no está en el formulario.
         if (campo.get("origen") or OrigenRequisito.PREGUNTA) == OrigenRequisito.PREGUNTA
     ]
-    columnas += [(clave, texto) for clave, texto in del_catalogo.items() if clave not in campos_vigentes]
+    columnas += [
+        (clave, texto)
+        for clave, texto in del_catalogo.items()
+        # Una pregunta del catálogo que el formulario hace dentro de un loop va en la hoja del loop.
+        if clave not in campos_vigentes and clave not in de_loops and clave not in campos_de_loops
+    ]
     columnas += extras
     # Dos preguntas con el mismo texto (una general y un requisito) no pueden confundirse en la planilla.
     repetidos = Counter(texto for _, texto in columnas)
@@ -1771,8 +1912,148 @@ def respuestas_por_persona_en_lotes(convocatoria, *, incluir_publicos):
         f"Convocatoria {convocatoria.nombre} · {convocatoria.segmento.nombre} · {len(pks)} casos, "
         f"todos los estados, sin filtro de período · generado el {timezone.localtime():%d/%m/%Y %H:%M}"
     )
-    filas = _filas_por_persona(pks, relevamientos, claves, campos_vigentes, planos_vigentes, convocatoria.pk)
+    filas = _filas_por_persona(
+        pks, relevamientos, claves, campos_vigentes, planos_vigentes, convocatoria.pk, de_loops=de_loops
+    )
     return ReportePerezoso(encabezados, filas), alcance
+
+
+#: Las columnas fijas de la hoja (o el CSV) de un loop (RN-L14): quién es el caso y qué fila.
+COLUMNAS_FIJAS_LOOP = ("ID caso", "DNI", "Apellido y nombre", "N.º de fila")
+
+
+@dataclass(frozen=True)
+class ReporteDeLoop:
+    """Las filas de un loop de la convocatoria, listas para su hoja o su CSV (#1498)."""
+
+    clave: str
+    titulo: str
+    reporte: ReportePerezoso
+
+
+def loops_de_convocatoria(convocatoria):
+    """``[(clave, titulo)]`` de los loops del formulario vigente, en orden de pantalla."""
+    return [
+        (grupo["clave"], grupo.get("titulo") or "Grupo repetible")
+        for grupo, _ in repetibles_de(_definicion_vigente(convocatoria))
+    ]
+
+
+def loops_por_convocatoria(convocatorias):
+    """``{pk de convocatoria: [{clave, titulo}]}`` de los grupos repetibles de sus
+    diseños, en orden de pantalla y en una consulta: lo que ofrece el modal de
+    exportación para el CSV de cada loop (#1498). Solo las convocatorias que tienen."""
+    por_convocatoria = defaultdict(list)
+    for convocatoria_id, clave, etiqueta in (
+        ItemDiseno.objects.filter(
+            diseno__convocatoria__in=convocatorias,
+            tipo=ItemDiseno.Tipo.GRUPO,
+            padre__isnull=True,
+            repeticion__isnull=False,
+            # Un grupo sin preguntas no tiene hoja: pediría un 404 en el CSV.
+            hijos__isnull=False,
+        )
+        .distinct()
+        .order_by("diseno__convocatoria_id", "orden", "pk")
+        .values_list("diseno__convocatoria_id", "clave", "etiqueta")
+    ):
+        por_convocatoria[convocatoria_id].append({"clave": clave, "titulo": etiqueta or "Grupo repetible"})
+    return dict(por_convocatoria)
+
+
+def respuestas_de_loops_en_lotes(convocatoria, *, incluir_publicos):
+    """Un :class:`ReporteDeLoop` por loop del formulario vigente (RN-L14, #1498): **una
+    fila por fila respondida**, con el ID, el DNI y el nombre del caso, el número de fila
+    y una columna por pregunta del loop.
+
+    Mismo alcance que :func:`respuestas_por_persona_en_lotes` —los mismos casos, en el
+    mismo orden, con el mismo ``incluir_publicos`` (SEC-22)— y la misma forma de leer: de
+    a ``LOTE_RESPUESTAS`` casos, dos consultas acotadas por lote y por loop (el caso y los
+    adjuntos de las celdas). Lo que una condición ocultó **en esa fila** sale vacío, igual
+    que en la revisión; el archivo de una celda muestra su nombre. Una convocatoria sin
+    loops devuelve ``[]`` y su archivo no cambia.
+    """
+    definicion = _definicion_vigente(convocatoria)
+    loops = repetibles_de(definicion)
+    if not loops:
+        return []
+    relevamientos = _relevamientos_de(convocatoria, incluir_publicos=incluir_publicos)
+    pks = list(
+        Formulario.objects.filter(relevamiento_id__in=list(relevamientos))
+        .order_by("relevamiento_id", "numero")
+        .values_list("pk", flat=True)
+    )
+    salida = []
+    for grupo, campos in loops:
+        repetidos = Counter(campo.get("texto", "") for campo in campos)
+        encabezados = COLUMNAS_FIJAS_LOOP + tuple(
+            f"{campo.get('texto', '')} [{campo['clave']}]"
+            if repetidos[campo.get("texto", "")] > 1
+            else campo.get("texto", "")
+            for campo in campos
+        )
+        filas = _filas_de_loop(pks, definicion, grupo, campos)
+        salida.append(
+            ReporteDeLoop(grupo["clave"], grupo.get("titulo") or "Grupo repetible", ReportePerezoso(encabezados, filas))
+        )
+    return salida
+
+
+def _filas_de_loop(pks, definicion, grupo, campos):
+    """Las filas de un loop, de a lotes (ver :func:`respuestas_de_loops_en_lotes`)."""
+    claves = [campo["clave"] for campo in campos]
+    posicion = {clave: i for i, clave in enumerate(claves)}
+    planos = planos_de(definicion)
+    for lote in _lotes(pks):
+        adjuntos = _adjuntos_de_las_celdas(lote, posicion)
+        casos = {
+            f["pk"]: f
+            for f in Formulario.objects.filter(pk__in=lote)
+            .order_by()
+            .values(
+                "pk",
+                "ciudadano_id",
+                "ciudadano__dni",
+                "ciudadano__apellido",
+                "ciudadano__nombre",
+                "datos_identificacion",
+                "respuestas",
+            )
+        }
+        for form_id in lote:
+            f = casos.get(form_id)
+            if f is None:  # borrado entre la lista de ids y el lote
+                continue
+            respuestas = _como_dict(f["respuestas"])
+            if not condiciones.filas_de(respuestas.get(grupo["clave"])):
+                continue
+            _, _, efectivas = condiciones.aplicar(planos, respuestas)
+            dni, nombre = _identificacion(f)
+            por_numero = {}
+            for celda in celdas(definicion, efectivas):
+                if celda.grupo["clave"] != grupo["clave"] or celda.campo["clave"] not in posicion:
+                    continue
+                fila = por_numero.setdefault(celda.numero, [""] * len(claves))
+                valor = _texto_legible(celda.campo, celda.valor) if celda.visible else ""
+                nombres = adjuntos.get((form_id, celda.campo["clave"], id_de_fila(celda.fila)))
+                fila[posicion[celda.campo["clave"]]] = " | ".join(nombres) if nombres and celda.visible else valor
+            for numero in sorted(por_numero):
+                yield (f["pk"], dni, nombre, numero, *por_numero[numero])
+
+
+def _adjuntos_de_las_celdas(pks, posicion):
+    """``{(caso, clave, fila): [nombres]}`` de los adjuntos de las celdas del lote."""
+    adjuntos = {}
+    for form_id, pg_id, rn_id, clave_propia, fila, archivo in (
+        AdjuntoFormulario.objects.filter(formulario_id__in=pks)
+        .exclude(fila="")
+        .order_by()
+        .values_list("formulario_id", "pregunta_global_id", "requisito_nativo_id", "clave", "fila", "archivo")
+    ):
+        clave = clave_propia or (f"pg-{pg_id}" if pg_id else f"rn-{rn_id}")
+        if clave in posicion:
+            adjuntos.setdefault((form_id, clave, id_de_fila(fila)), []).append(_nombre_archivo(archivo))
+    return adjuntos
 
 
 def respuestas_por_persona(convocatoria, *, incluir_publicos):

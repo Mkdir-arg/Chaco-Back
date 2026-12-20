@@ -1050,6 +1050,9 @@ ESQUEMA_DASHBOARD_BECAS = {
         "multiple": None,
         "base": None,
         "opciones": [{"opcion": None, "total": None, "pct": None}],
+        # Issue 1498 (RN-L13): qué cuenta la base («formularios» o «filas») y el aviso de la tarjeta.
+        "unidad": None,
+        "aviso": None,
     },
     "avisos": [],
     "opciones": {"relevamientos": [{"id": None, "nombre": None, "tipo": None, "territorial": None, "estado": None}]},

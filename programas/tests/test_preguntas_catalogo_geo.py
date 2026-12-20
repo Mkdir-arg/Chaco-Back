@@ -390,6 +390,7 @@ class DashboardConCatalogoTests(TestCase):
         class _P:
             clave, texto, tipo, origen, multiple = "global:1", "Provincia", "Selector", "Pregunta general", False
             opciones = []
+            aviso = ""
 
         distribucion = _armar_distribucion(_P, {"Chaco": 3, "Corrientes": 1}, 4)
         self.assertEqual([o["opcion"] for o in distribucion.opciones], ["Chaco", "Corrientes"])
