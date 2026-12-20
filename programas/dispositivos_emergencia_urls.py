@@ -36,6 +36,11 @@ urlpatterns = [
     path(f"{CASO}alojar/", llegadas.FamiliaAlojadaView.as_view(), name="emergencia_alojar"),
     path(f"{CASO}diferencia/", llegadas.CerrarConDiferenciaView.as_view(), name="emergencia_diferencia"),
     path(f"{CASO}cancelar/", llegadas.CancelarIngresoView.as_view(), name="emergencia_cancelar"),
+    path(
+        f"{BASE}consultar-persona/",
+        llegadas.ConsultarPersonaGuardiaView.as_view(),
+        name="emergencia_consultar_persona",
+    ),
     path(f"{BASE}avisar/", llegadas.AvisarALaMesaView.as_view(), name="emergencia_avisar"),
     path(
         f"{BASE}ingresar-con-caso/",
