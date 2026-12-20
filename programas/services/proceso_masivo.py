@@ -672,6 +672,8 @@ def candidatos(
     if not solo_enviar:
         estados.append(Formulario.Estado.ENVIADO)
     casos = casos.filter(estado__in=estados).filter(Q_PROGRAMA_VALIDA_SIIS)
+    # Análisis #1509 (RN-I2/RN-I3): una convocatoria informativa no aprueba ni va a SIIS.
+    casos = casos.filter(relevamiento__convocatoria__ocupa_cupo=True)
     if programa is not None:
         casos = casos.filter(relevamiento__convocatoria__segmento__programa=programa)
     if convocatoria is not None:

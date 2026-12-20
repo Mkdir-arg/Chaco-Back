@@ -616,6 +616,13 @@
       badge.className = `badge badge-dot ${c.activa ? 'badge-success' : 'badge-gray'}`;
       badge.textContent = c.estado;
       sub.appendChild(badge);
+      if (c.ocupa_cupo === false) {
+        // Análisis 1509: convocatoria informativa, sin cupo ni pendientes.
+        const informativa = document.createElement('span');
+        informativa.className = 'badge badge-gray';
+        informativa.textContent = 'Informativa';
+        sub.appendChild(informativa);
+      }
       titulo.appendChild(nombre);
       titulo.appendChild(sub);
       const rels = document.createElement('div');
@@ -638,8 +645,8 @@
         recibidos,
         fmt(c.aprobados),
         fmt(c.rechazados),
-        fmt(c.pendientes),
-        celdaMedidor(ratioCupo, c.cupo_segmento ? `${fmt(c.cupo_ocupado)}/${fmt(c.cupo_segmento)}` : 'sin cupo', nivel),
+        c.ocupa_cupo === false ? '—' : fmt(c.pendientes),
+        c.ocupa_cupo === false ? 'no ocupa cupo' : celdaMedidor(ratioCupo, c.cupo_segmento ? `${fmt(c.cupo_ocupado)}/${fmt(c.cupo_segmento)}` : 'sin cupo', nivel),
       ];
     });
     tabla('convocatorias', ['Convocatoria', 'Relevamientos', 'Recibidos', 'Aprobados', 'Rechazados', 'Pendientes', 'Cupo del segmento'], cuerpo, true, true);

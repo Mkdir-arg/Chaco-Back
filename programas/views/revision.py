@@ -64,9 +64,11 @@ from programas.services.autorizacion import (
 from programas.services.avisos_resolucion import CAMPO_TRAZA_AVISO, enviar_aviso_resolucion, resultado_vigente
 from programas.services.becas import alta_incompleta, registrar_traza, resolver_ciudadano_offline
 from programas.services.cupo import (
+    CONVOCATORIA_INFORMATIVA,
     MENSAJE_CASO_EN_ESPERA,
     aprobar_o_poner_en_espera,
     cerrar_espera_activa,
+    es_caso_informativo,
 )
 from programas.services.identidad import gran_base_activa
 from programas.services.listados import PaginadorConConteo
@@ -513,6 +515,9 @@ def revision_formularios(request, relevamiento_pk):
     # sobre las mismas 20.000 filas. Los pendientes son siempre los de todo el
     # relevamiento, con o sin filtro por estado.
     conteos = casos.aggregate(total=Count("pk"), pendientes=Count("pk", filter=Q(estado=Formulario.Estado.ENVIADO)))
+    if relevamiento.convocatoria.es_informativa:
+        # Análisis #1509: en una informativa no hay cola de revisión.
+        conteos["pendientes"] = 0
     formularios = casos.order_by("numero")
     estado = request.GET.get("estado")
 
@@ -695,6 +700,8 @@ def formulario_detalle(request, pk):
             "posicion_espera": posicion_espera,
             "puede_ver_cupo": posicion_espera is not None
             and puede_alguna(request.user, [CAP_CUPO_VER, CAP_BENEFICIARIO_VER]),
+            # Análisis #1509: sin acciones de resolución ni de SIIS.
+            "es_informativo": es_caso_informativo(formulario),
         },
     )
 
@@ -1094,6 +1101,10 @@ def formulario_rechazar(request, pk):
         if formulario.estado != Formulario.Estado.ENVIADO:
             messages.error(request, "Solo se pueden rechazar casos pendientes de resolución.")
             return redirect(_url_caso(request, formulario))
+        if es_caso_informativo(formulario):
+            # Análisis #1509: en una informativa no hay resolución (ni el correo de rechazo).
+            messages.error(request, CONVOCATORIA_INFORMATIVA)
+            return redirect(_url_caso(request, formulario))
         motivo = (request.POST.get("motivo") or "").strip()
         if not motivo:
             messages.error(request, "Debés indicar el motivo del rechazo.")
@@ -1355,6 +1366,11 @@ def relevamiento_terminar(request, pk):
     if request.method == "POST":
         if rel.estado not in ESTADOS_TERMINABLES:
             messages.error(request, "Solo se puede terminar un relevamiento finalizado o en revisión.")
+        elif rel.convocatoria.es_informativa:
+            # Análisis #1509 (RF-6): en una convocatoria informativa los casos no se
+            # resuelven, así que ninguno queda «sin revisar».
+            _terminar(rel)
+            messages.success(request, "Relevamiento terminado.")
         else:
             # BEC-10 (decisión D-B10): un caso en lista de espera **ya está
             # revisado**. Entró, se le miró el cupo y no había: queda esperando
@@ -1368,8 +1384,12 @@ def relevamiento_terminar(request, pk):
                 aclaracion = f" ({en_espera} en lista de espera no cuentan)" if en_espera else ""
                 messages.error(request, f"Quedan {pendientes} caso(s) sin revisar{aclaracion}.")
             else:
-                rel.estado = Relevamiento.Estado.TERMINADO
-                rel.cerrado_automaticamente_en = None
-                rel.save(update_fields=["estado", "cerrado_automaticamente_en", "modificado"])
+                _terminar(rel)
                 messages.success(request, "Relevamiento terminado.")
     return redirect("becas:revision_formularios", relevamiento_pk=rel.pk)
+
+
+def _terminar(rel):
+    rel.estado = Relevamiento.Estado.TERMINADO
+    rel.cerrado_automaticamente_en = None
+    rel.save(update_fields=["estado", "cerrado_automaticamente_en", "modificado"])

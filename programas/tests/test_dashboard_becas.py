@@ -1028,6 +1028,7 @@ ESQUEMA_DASHBOARD_BECAS = {
                 "rechazados": None,
                 "bajas": None,
                 "pendientes": None,
+                "ocupa_cupo": None,
                 "revisado_pct": None,
                 "cupo_segmento": None,
                 "cupo_ocupado": None,

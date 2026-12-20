@@ -33,6 +33,9 @@ claves que pone `formulario_detalle` llegan igual que antes (las fija
   {% page_header titulo=titulo_caso volver_url=volver_url volver_label=volver_label migas=migas_origen|default:migas_jerarquia %}
     {% bajada %}{% if formulario.ciudadano %}{{ formulario.ciudadano.nombre }} {{ formulario.ciudadano.apellido }} · DNI {{ formulario.ciudadano.dni }} · {% endif %}{{ relevamiento.nombre }}{% endbajada %}
     {% include "programas/becas/_formulario_estado_badge.html" with estado=formulario.estado dot=True color_enviado="warning" %}
+    {% if es_informativo %}
+      <span class="badge badge-gray">Informativa</span>
+    {% endif %}
     {% if posicion_espera %}
       <span class="badge badge-warning">Lista de espera · posición {{ posicion_espera }}</span>
     {% endif %}
@@ -50,6 +53,9 @@ claves que pone `formulario_detalle` llegan igual que antes (las fija
   antes de decidir: tono «warning» con la pieza canónica, no una caja a mano.{% endcomment %}
   {% if observaciones_carga %}
     {% include "components/_alerta.html" with tono="warning" titulo="Observaciones de la carga" texto=observaciones_carga %}
+  {% endif %}
+  {% if es_informativo %}
+    {% include "components/_alerta.html" with tono="info" titulo="Convocatoria informativa" texto="Las respuestas se recaban sin otorgar beneficio: el caso no se aprueba, no ocupa cupo y no va a SIIS." %}
   {% endif %}
 
 {% include "programas/becas/revision/_detalle/_conflicto_duplicado.html" %}
@@ -74,7 +80,7 @@ claves que pone `formulario_detalle` llegan igual que antes (las fija
 {% include "programas/becas/revision/_detalle/_respuestas.html" %}
 
   {# 6. Resultado SIIS #}
-{% if siis_aplica %}
+{% if siis_aplica and not es_informativo %}
 {% include "programas/becas/revision/_detalle/_siis_resultado.html" %}
 
 {% include "programas/becas/revision/_detalle/_siis_envio.html" %}

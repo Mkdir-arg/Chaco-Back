@@ -1087,6 +1087,9 @@ def _reservar(formulario, base, payload, faltantes, *, exigir_aprobado=True, est
             raise ValueError("El caso ya no existe.")
         if validos is not None and estado not in validos:
             raise ValueError("Solo se informan a SIIS los casos aprobados.")
+        if not formulario.relevamiento.convocatoria.ocupa_cupo:
+            # Análisis #1509 (RN-I3): una convocatoria informativa no informa altas.
+            raise ValueError("Los casos de una convocatoria informativa no se informan a SIIS.")
         vigente = EnvioSIIS.objects.filter(formulario_id=formulario.pk, vigente=True).first()
         if vigente is not None:
             raise CasoYaInformado(vigente)

@@ -3106,6 +3106,15 @@ class Convocatoria(EliminableMixin, PausableMixin, TimeStamped):
         blank=True,
         verbose_name="Padrón de habilitados (archivo)",
     )
+    # Convocatoria informativa (análisis #1509): sin tildar, la convocatoria solo
+    # recaba información. Sus casos nunca se aprueban, no entran en lista de espera,
+    # no van a SIIS y no cuentan como pendientes. Se fija con el alcance (BEC-06).
+    ocupa_cupo = models.BooleanField(
+        default=True,
+        db_default=True,
+        verbose_name="Otorga beneficio (ocupa cupo)",
+        help_text="Destildalo si la convocatoria solo recaba información: sus casos no se aprueban ni ocupan cupo.",
+    )
 
     class Meta:
         verbose_name = "Convocatoria"
@@ -3135,7 +3144,12 @@ class Convocatoria(EliminableMixin, PausableMixin, TimeStamped):
         self._validar_alcance_congelado()
 
     #: Los campos cuyo cambio hay que detectar sin releer la fila (BEC-06).
-    CAMPOS_DE_ALCANCE = ("segmento_id", "subsegmento_id")
+    CAMPOS_DE_ALCANCE = ("segmento_id", "subsegmento_id", "ocupa_cupo")
+
+    @property
+    def es_informativa(self):
+        """No otorga beneficio: solo recaba información (análisis #1509)."""
+        return not self.ocupa_cupo
 
     @classmethod
     def from_db(cls, db, field_names, values):
@@ -3163,17 +3177,24 @@ class Convocatoria(EliminableMixin, PausableMixin, TimeStamped):
         anterior = getattr(self, "_alcance_original", None)
         if not self.pk or anterior is None:
             return
-        if anterior == tuple(getattr(self, campo) for campo in self.CAMPOS_DE_ALCANCE):
+        actual = tuple(getattr(self, campo) for campo in self.CAMPOS_DE_ALCANCE)
+        if anterior == actual:
             return
         if not self.relevamientos.exists():
             return
+        if anterior[:2] != actual[:2]:
+            raise ValidationError(
+                {
+                    "segmento": (
+                        "No se puede cambiar el segmento ni el subsegmento de una convocatoria que ya "
+                        "tiene relevamientos: habría que mover también el cupo y la lista de espera."
+                    )
+                }
+            )
+        # Solo cambió `ocupa_cupo`: con casos cargados, pasar a informativa dejaría
+        # aprobados y lista de espera huérfanos, y al revés casos sin resolver.
         raise ValidationError(
-            {
-                "segmento": (
-                    "No se puede cambiar el segmento ni el subsegmento de una convocatoria que ya "
-                    "tiene relevamientos: habría que mover también el cupo y la lista de espera."
-                )
-            }
+            {"ocupa_cupo": "No se puede cambiar si otorga beneficio: la convocatoria ya tiene relevamientos."}
         )
 
     @property

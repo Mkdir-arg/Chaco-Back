@@ -24,6 +24,7 @@ import uuid
 from collections import Counter
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections
 
@@ -68,7 +69,10 @@ class Command(BaseCommand):
         except alta.ArchivoInvalido as error:
             raise CommandError(str(error)) from error
 
-        servicio = alta.AltaDeOficio(relevamiento, usuario)
+        try:
+            servicio = alta.AltaDeOficio(relevamiento, usuario)
+        except ValidationError as error:
+            raise CommandError(error.messages[0]) from error
         validas = [f for f in filas if f["previo"] is None]
         self.stdout.write(
             f"Relevamiento {relevamiento.pk} ({relevamiento.convocatoria.nombre}): "

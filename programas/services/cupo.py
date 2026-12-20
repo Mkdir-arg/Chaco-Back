@@ -16,6 +16,23 @@ from programas.services.marca_de_oficio import marcar as marcar_alta_de_oficio
 
 #: El mensaje de todas las carreras perdidas: alguien ya resolvió el caso.
 CASO_YA_RESUELTO = "El caso ya fue resuelto por otra operación: recargá la pantalla."
+#: Análisis #1509 (RN-I2): un caso de una convocatoria informativa no se resuelve.
+CONVOCATORIA_INFORMATIVA = (
+    "La convocatoria es informativa: solo recaba información, así que sus casos no se aprueban "
+    "ni entran en lista de espera."
+)
+
+
+def es_caso_informativo(formulario):
+    """El caso es de una convocatoria que no otorga beneficio (análisis #1509)."""
+    return not formulario.relevamiento.convocatoria.ocupa_cupo
+
+
+def validar_no_informativo(formulario):
+    """RN-I2: la barrera real. Todo camino a ``APROBADO`` o a la lista de espera pasa
+    por acá —revisión, proceso masivo, alta de oficio, promoción—, no por la UI."""
+    if es_caso_informativo(formulario):
+        raise ValidationError(CONVOCATORIA_INFORMATIVA)
 
 
 # El candado de la fila del caso (BEC-01) se pide con esta consulta, escrita a
@@ -147,6 +164,8 @@ def motivo_bloqueo_aprobacion(formulario, validacion=_VALIDACION_SIN_BUSCAR):
     obligatorio es haber consultado: sin ese registro auditable no hay
     aprobación.
     """
+    if es_caso_informativo(formulario):
+        return CONVOCATORIA_INFORMATIVA
     bloqueo = _motivo_bloqueo_identidad(formulario)
     if bloqueo:
         return bloqueo
@@ -204,9 +223,13 @@ def validar_aprobacion(formulario):
         raise ValidationError(motivo)
 
 
-def estado_relevante_becas(estados, en_espera):
+def estado_relevante_becas(estados, en_espera, respondio_informativa=False):
     """Determina ``(texto, color)`` del estado más relevante de un ciudadano en
     Becas a partir de sus estados de formulario y si tiene lista de espera activa.
+
+    ``estados`` son los de las convocatorias que otorgan beneficio: los casos de una
+    informativa (análisis #1509) no se resuelven, así que no cuentan. Si la persona
+    solo tiene casos informativos, ``respondio_informativa`` da «Respondió formulario».
 
     ``color`` es el sufijo semántico (success/warning/danger/gray) usado tanto
     por las clases ``badge-*`` como por los tokens de color del punto de la
@@ -221,6 +244,8 @@ def estado_relevante_becas(estados, en_espera):
         return "Rechazado", "danger"
     if Formulario.Estado.BAJA in estados:
         return "Dado de baja", "gray"
+    if not estados and respondio_informativa:
+        return "Respondió formulario", "gray"
     return "Pendiente", "gray"
 
 
@@ -291,6 +316,7 @@ def promover_lista_espera(lista_espera, user):
                 f"El caso ya no está pendiente de resolución ({estado}): se lo sacó de la lista de espera sin aprobarlo."
             )
         else:
+            validar_no_informativo(formulario)
             stats = get_cupo_stats(segmento)
             if stats["cupo_disponible"] <= 0:
                 raise ValidationError(f"No hay cupo disponible en el segmento '{segmento.nombre}'.")
@@ -356,6 +382,7 @@ def aprobar_o_poner_en_espera(formulario, user):
     """
     if formulario.estado != Formulario.Estado.ENVIADO:
         raise ValidationError("Solo se pueden aprobar formularios en estado ENVIADO.")
+    validar_no_informativo(formulario)
 
     validar_aprobacion(formulario)
 
@@ -388,6 +415,7 @@ def aprobar_de_oficio(formulario, user):
     """
     if formulario.estado != Formulario.Estado.ENVIADO:
         raise ValidationError("Solo se pueden aprobar formularios en estado ENVIADO.")
+    validar_no_informativo(formulario)
     bloqueo = _motivo_bloqueo_identidad(formulario)
     if bloqueo:
         raise ValidationError(bloqueo)
@@ -420,6 +448,7 @@ def agregar_a_lista_espera(formulario, segmento, user):
     # molestar al candado. La que decide es la relectura de abajo.
     if formulario.estado != Formulario.Estado.ENVIADO:
         raise ValidationError("Solo se pueden agregar formularios en estado ENVIADO a la lista de espera.")
+    validar_no_informativo(formulario)
 
     # Serializa altas concurrentes en el mismo segmento: sin este lock, dos
     # requests simultáneos pueden leer el mismo Max("posicion") y crear

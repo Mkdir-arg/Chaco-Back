@@ -20,6 +20,15 @@ y las pantallas los incluyen; no repiten el `if`.** Tests: `programas/tests/test
 
 Todos con `badge badge-<tono> badge-dot`. **Pausado nunca es danger** y apagado es gris, no rojo.
 
+**Convocatoria informativa** (`Convocatoria.ocupa_cupo` en falso, análisis 1509): no es un estado
+sino un **badge adicional** `badge badge-gray` «Informativa», sin dot, al lado del badge de estado
+de la convocatoria (listado, detalle), del relevamiento (detalle) y del caso (encabezado de la
+revisión). En el caso, además, una `_alerta.html` tono `info` «Convocatoria informativa» y sin las
+secciones de SIIS ni «Acciones de revisión». En el formulario de convocatoria es un checkbox
+`CHECKBOX_CLASS` con su ayuda, igual que «Activa», y se congela con el alcance (BEC-06). En el
+dashboard la fila suma el mismo badge en `becas-dashboard.js`, y Pendientes y Cupo muestran «—» y
+«no ocupa cupo».
+
 Un módulo nuevo arma **su propio** parcial de badges con el mismo patrón:
 `programas/templates/programas/dispositivos/_estado_badge.html` es el de Dispositivos. El mapeo también puede vivir en el servicio o selector del módulo, que
 entrega texto y `tono` y el template dibuja `badge badge-dot badge-{{ tono }}` sin decidir nada:

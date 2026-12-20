@@ -426,6 +426,17 @@ def _convocatorias(alcance):
     )
 
 
+def _pendientes(forms_por_conv, convocatorias):
+    """Casos ``ENVIADO`` sin contar los de convocatorias informativas (análisis #1509):
+    esos no se resuelven, así que no son cola de revisión."""
+    informativas = {conv.pk for conv in convocatorias if not conv.ocupa_cupo}
+    return sum(
+        conteo.get(Formulario.Estado.ENVIADO, 0)
+        for conv_id, conteo in forms_por_conv.items()
+        if conv_id not in informativas
+    )
+
+
 def _tabla_convocatorias(alcance, forms_por_conv, cupos, convocatorias):
     rels_por_conv = defaultdict(Counter)
     for r in alcance.relevamientos:
@@ -456,7 +467,9 @@ def _tabla_convocatorias(alcance, forms_por_conv, cupos, convocatorias):
                 "aprobados": aprobados,
                 "rechazados": rechazados,
                 "bajas": bajas,
-                "pendientes": forms.get(Formulario.Estado.ENVIADO, 0),
+                # Análisis #1509: los casos de una informativa no se resuelven.
+                "pendientes": forms.get(Formulario.Estado.ENVIADO, 0) if conv.ocupa_cupo else 0,
+                "ocupa_cupo": conv.ocupa_cupo,
                 "revisado_pct": _pct(revisados, recibidos),
                 "cupo_segmento": cupo,
                 "cupo_ocupado": ocupado,
@@ -621,7 +634,7 @@ def metricas(user, programa, filtros, alcance=None):
         variacion_periodo_anterior=_variacion(alcance, filtros, total),
         aprobados=aprobados,
         tasa_aprobacion=_pct(aprobados, total),
-        pendientes=por_estado.get(Formulario.Estado.ENVIADO, 0),
+        pendientes=_pendientes(forms_por_conv, convocatorias),
         cupo_total=sum(cupo for cupo, _ in cupos.values()),
         cupo_ocupado=sum(ocupado for _, ocupado in cupos.values()),
         lista_espera=lista_espera,
@@ -1334,6 +1347,7 @@ def bloques_exportacion(datos, distribuciones=()):
                     "Segmento",
                     "Subsegmento",
                     "Estado",
+                    "Tipo",
                     "Inicio",
                     "Fin",
                     "Relevamientos",
@@ -1353,6 +1367,7 @@ def bloques_exportacion(datos, distribuciones=()):
                         c["segmento"],
                         c["subsegmento"],
                         c["estado"],
+                        "Con beneficio" if c["ocupa_cupo"] else "Informativa",
                         c["fecha_inicio"],
                         c["fecha_fin"],
                         c["relevamientos"],
