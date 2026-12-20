@@ -217,7 +217,7 @@
               </td>
               <td class="nodo-td text-body">{{ f.relevamiento.nombre }}</td>
               <td class="nodo-td text-center">
-                {% include "programas/becas/_formulario_estado_badge.html" with estado=f.estado %}
+                {% include "programas/becas/_formulario_estado_badge.html" with estado=f.estado informativa=convocatoria.es_informativa %}
               </td>
               <td class="nodo-td text-body">{{ f.creado|date:"d/m/Y" }}</td>
             </tr>
