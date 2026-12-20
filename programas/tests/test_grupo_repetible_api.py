@@ -12,7 +12,7 @@ from django.test import SimpleTestCase
 from django.urls import reverse
 
 from programas.models import AdjuntoFormulario, Formulario, ItemDiseno, PreguntaGlobal, Relevamiento, TipoCampo
-from programas.services.campo import ADJUNTO_SIN_FILA
+from programas.services.campo import ADJUNTO_SIN_FILA, PREFIJO_ADJUNTO_OBSERVADO
 from programas.services.diseno import obtener_o_crear_diseno
 from programas.services.validacion_relevamiento import avisos_de_archivos_obligatorios, clave_de_adjunto
 from programas.tests.test_app_de_campo import _CampoBase
@@ -82,6 +82,8 @@ class ArchivoDeUnaFilaTests(_ConLoop):
         self.assertEqual(resp.json()["fila"], FILA_B)
         adjunto = AdjuntoFormulario.objects.get(formulario=formulario)
         self.assertEqual((adjunto.pregunta_global_id, adjunto.fila), (self.dni.pk, FILA_B))
+        formulario.refresh_from_db()
+        self.assertNotIn(PREFIJO_ADJUNTO_OBSERVADO, formulario.observaciones_carga or "")
 
         # El reintento de la cola reemplaza el de esa fila; otra fila es otro adjunto.
         self._subir(formulario, clave=f"pg-{self.dni.pk}", fila=FILA_B)

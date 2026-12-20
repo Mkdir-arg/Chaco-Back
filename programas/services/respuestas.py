@@ -26,12 +26,13 @@ from django.utils.dateparse import parse_date
 from core.utils_fechas import fecha_local
 from programas.models import OrigenRequisito, TipoCampo
 from programas.services import condiciones
-from programas.services.foto_campos import (  # noqa: F401  (campos_de se reexporta)
+from programas.services.foto_campos import (  # noqa: F401  (campos_de y planos_de se reexportan)
     ETIQUETA_FILA_DEFECTO,
     _es_campo,
     campos_de,
     es_repetible,
     etiqueta_de_fila,
+    planos_de,
     recorrer,
 )
 
@@ -114,27 +115,6 @@ def huella_definicion(foto):
     la persona tiene delante ya no es lo que se le va a validar."""
     plano = json.dumps(foto or {}, sort_keys=True, default=str, ensure_ascii=True)
     return hashlib.sha256(plano.encode("utf-8")).hexdigest()[:16]
-
-
-def planos_de(definicion):
-    """Lo que necesita el motor de condiciones: ``clave, tipo, padre, condicion``
-    en orden."""
-    planos = []
-    for item, grupo in recorrer((definicion or {}).get("items")):
-        if grupo is None:
-            plano = {"clave": item["clave"], "tipo": "grupo", "padre": None, "condicion": item.get("condicion")}
-            if es_repetible(item):
-                plano["repetible"] = True
-            planos.append(plano)
-        elif item.get("tipo") == "texto" and not _es_campo(item):
-            planos.append(
-                {"clave": item["clave"], "tipo": "texto", "padre": grupo["clave"], "condicion": item.get("condicion")}
-            )
-        else:
-            planos.append(
-                {"clave": item["clave"], "tipo": "campo", "padre": grupo["clave"], "condicion": item.get("condicion")}
-            )
-    return planos
 
 
 def aplicar(definicion, respuestas, hoy=None):

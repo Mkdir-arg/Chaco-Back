@@ -5,6 +5,7 @@ campo, filas que dice el oculto ``…__filas``, condiciones fila por fila, archi
 forma de las filas, y el componente canónico que las dibuja.
 """
 
+import time
 import uuid
 
 from django.template.loader import render_to_string
@@ -111,6 +112,22 @@ class FormularioDelTipoTests(SimpleTestCase):
         self.assertFalse(muchas.is_valid())
         self.assertIn("hasta 50 filas", " ".join(muchas.non_field_errors()))
 
+    def test_un_post_con_miles_de_ids_se_corta_en_el_tope_y_es_rapido(self):
+        ids = ",".join(str(uuid.uuid4()) for _ in range(10000))
+        inicio = time.perf_counter()
+        form = self._form({"formulario-g-hogar__filas": ids})
+        duracion = time.perf_counter() - inicio
+        self.assertLess(duracion, 1.0)
+        self.assertFalse(form.is_valid())
+        self.assertIn("hasta 50 filas", " ".join(form.non_field_errors()))
+        [loop] = form.grupos()
+        self.assertEqual(len(loop["filas"]), MAXIMO_FILAS)
+
+    def test_un_id_de_fila_no_canonico_no_pasa(self):
+        form = self._form({"formulario-g-hogar__filas": f"urn:uuid:{uuid.uuid4()}"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("mal armada", " ".join(form.non_field_errors()))
+
     def test_el_archivo_de_una_fila_lleva_su_fila(self):
         datos = _post({"_fila": FILA_A, "cp-nombre": "Ana", "cp-edad": "40"})
         form = self._form(datos, {f"formulario-cp-dni__{FILA_A}": _pdf("dni.pdf")}, archivo=True)
@@ -150,6 +167,11 @@ class PasoDosDelLinkTests(SimpleTestCase):
         self.assertIn(f"cp-nombre__{FILA_A}", form.errors)
         self.assertNotIn(f"cp-escuela__{FILA_A}", form.errors, "a los 40 no se pide escuela")
         self.assertIn(f"cp-escuela__{FILA_B}", form.errors)
+
+    def test_la_fila_vacia_por_defecto_no_exige_nada_y_no_se_guarda(self):
+        form = self._form(_post({"_fila": FILA_A}, prefijo=""))
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.respuestas()["g-hogar"], [])
 
     def test_guarda_las_filas_y_el_archivo_con_su_fila(self):
         form = self._form(

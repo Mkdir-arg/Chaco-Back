@@ -102,6 +102,9 @@
         if (ocultos.has(clave)) { return; }
         // Los obligatorios de cada fila que quedaron a la vista y sin responder.
         filas.filas(caja).forEach(function (fila, i) {
+          // Una fila sin ninguna respuesta se descarta al guardar: no se le exige nada.
+          var vacia = !Object.keys(leidas[i] || {}).some(function (k) { return k !== '_fila'; });
+          if (vacia) { return; }
           var etiqueta = (fila.querySelector('[data-loop-numero]') || {}).textContent || '';
           fila.querySelectorAll('[data-obligatorio]').forEach(function (celda) {
             var clave_celda = celda.getAttribute('data-item');
