@@ -15,6 +15,8 @@
   Y el bloque del alta de relevamiento: si la convocatoria no admite altas (pausada o cerrada), el botón
   y el modal se reemplazan por `_alerta.html` (`tono="danger"`) con el motivo que calcula la vista
   (`motivo_sin_alta`); no se oculta sin explicar.
+  La solapa «Casos» pasa `informativa=convocatoria.es_informativa` al badge de estado del caso:
+  en una convocatoria informativa el ENVIADO se muestra «Recibido» (Cambio 652).
 
 ## Cuándo
 
