@@ -46,4 +46,3 @@ def responder_consulta_de_identidad(request):
         consulta = responder_consulta_de_persona(request.POST, buscar_en_legajos=True)
         respuesta = JsonResponse(consulta.data, status=consulta.status_code)
     return sin_cache(respuesta)
-
