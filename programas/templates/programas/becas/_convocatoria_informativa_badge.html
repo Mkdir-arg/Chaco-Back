@@ -1,0 +1,6 @@
+{% comment %}
+Badge adicional «Informativa» de una convocatoria que no ocupa cupo (análisis 1509). No es un
+estado: se suma al badge de estado, como «Lista de espera». Único lugar con el `if`.
+
+Uso: {% include "programas/becas/_convocatoria_informativa_badge.html" with convocatoria=c %}
+{% endcomment %}{% if not convocatoria.ocupa_cupo %}<span class="badge badge-gray">Informativa</span>{% endif %}

@@ -26,6 +26,7 @@ from django.utils.dateparse import parse_date
 from core.utils_fechas import fecha_local
 from programas.models import OrigenRequisito, TipoCampo
 from programas.services import condiciones
+from programas.services.filas import celdas, id_de_fila, separar_por_fila, tabla_del_loop  # noqa: F401
 from programas.services.foto_campos import (  # noqa: F401  (campos_de y planos_de se reexportan)
     ETIQUETA_FILA_DEFECTO,
     _es_campo,
@@ -300,7 +301,7 @@ def legible(item, valor):
 EXTENSIONES_IMAGEN = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 
 
-def respuestas_legibles(formulario, definicion=None, adjuntos=None):
+def respuestas_legibles(formulario, definicion=None):
     """La foto del caso con cada campo resuelto, en orden de pantalla:
     ``[{grupo, oculto, items: [fila]}]``. Cada fila de campo trae ``label``,
     ``valor``, ``es_multiple``, ``es_archivo``, ``adjunto``, ``es_imagen`` y
@@ -312,8 +313,6 @@ def respuestas_legibles(formulario, definicion=None, adjuntos=None):
     fila respondida con ``etiqueta`` («Integrante 2») y ``celdas`` con la misma forma que
     un campo suelto, ``oculto`` incluido (lo oculto **en esa fila**). Los adjuntos de las
     celdas salen por ``(clave, fila)`` de la misma consulta que los del campo suelto."""
-    from programas.services.filas import celdas
-
     definicion = definicion or formulario.definicion
     if not definicion:
         return None
@@ -321,10 +320,7 @@ def respuestas_legibles(formulario, definicion=None, adjuntos=None):
     # BEC-03: a la fecha de carga, no a la de hoy. Ver `fecha_de_referencia`.
     hoy = fecha_de_referencia(formulario)
     _, ocultos, efectivas = aplicar(definicion, respuestas, hoy=hoy)
-    if adjuntos is None:
-        adjuntos, de_filas = _adjuntos_del_caso(formulario)
-    else:
-        de_filas = {}
+    adjuntos, de_filas = _adjuntos_del_caso(formulario)
     por_loop = {}
     for celda in celdas(definicion, efectivas, hoy):
         por_loop.setdefault(celda.grupo["clave"], []).append(celda)
@@ -339,7 +335,8 @@ def respuestas_legibles(formulario, definicion=None, adjuntos=None):
                 fila.update({"tipo": "texto", "texto": item.get("texto", "")})
             bloque["items"].append(fila)
         if grupo.get("repetible"):
-            bloque["loop"] = _loop_legible(grupo, por_loop.get(grupo["clave"], []), de_filas)
+            campos = [item for item in grupo.get("items") or [] if _es_campo(item)]
+            bloque["loop"] = tabla_del_loop(grupo, campos, por_loop.get(grupo["clave"], []), de_filas, _celda_legible)
         bloques.append(bloque)
     return bloques
 
@@ -366,65 +363,31 @@ def _campo_legible(item, valor, adjunto):
     }
 
 
-def _loop_legible(grupo, celdas_del_loop, de_filas):
-    """``{columnas, filas}`` de un loop: una columna por pregunta y una fila por fila
-    respondida, con sus celdas en el orden de las columnas (#1497)."""
-    columnas = [item.get("texto", "") for item in grupo.get("items") or [] if _es_campo(item)]
-    filas = {}
-    for celda in celdas_del_loop:
-        fila = filas.setdefault(
-            celda.numero, {"numero": celda.numero, "etiqueta": etiqueta_de_fila(grupo, celda.numero), "celdas": []}
-        )
-        adjunto = de_filas.get((celda.campo["clave"], id_de_fila(celda.fila)))
-        fila["celdas"].append(
-            {"clave": celda.campo["clave"], "oculto": not celda.visible}
-            | _campo_legible(celda.campo, celda.valor, adjunto)
-        )
-    etiqueta = (grupo.get("repetible") or {}).get("etiqueta_fila") or ETIQUETA_FILA_DEFECTO
-    return {"etiqueta": etiqueta, "columnas": columnas, "filas": list(filas.values())}
+def _celda_legible(celda, adjunto):
+    """Una celda del loop para la revisión: el campo resuelto, su clave y si en esa fila se ocultó."""
+    return {"clave": celda.campo["clave"], "oculto": not celda.visible} | _campo_legible(
+        celda.campo, celda.valor, adjunto
+    )
 
 
-def id_de_fila(valor):
-    """El ``_fila`` en su forma canónica (uuid con guiones), para cruzar la fila de una
-    respuesta con la ``fila`` de su adjunto aunque uno haya llegado sin guiones."""
-    import uuid
-
-    try:
-        return str(uuid.UUID(str(valor)))
-    except (TypeError, ValueError, AttributeError):
-        return str(valor or "")
+def _clave_del_adjunto(adjunto):
+    """A qué ítem de la foto pertenece un adjunto de Becas (``cp-…``, ``pg-<pk>`` o ``rn-<pk>``)."""
+    if adjunto.clave:
+        return adjunto.clave
+    if adjunto.pregunta_global_id:
+        return f"pg-{adjunto.pregunta_global_id}"
+    if adjunto.requisito_nativo_id:
+        return f"rn-{adjunto.requisito_nativo_id}"
+    return None
 
 
 def _adjuntos_del_caso(formulario):
     """``({clave: adjunto}, {(clave, fila): adjunto})`` en una sola consulta: el más nuevo
-    de cada campo suelto y de cada celda (G1-07, ver :func:`_adjuntos_por_clave`)."""
-    sueltos, de_filas = {}, {}
-    for adjunto in formulario.adjuntos.order_by("-creado", "-pk"):
-        if adjunto.clave:
-            clave = adjunto.clave
-        elif adjunto.pregunta_global_id:
-            clave = f"pg-{adjunto.pregunta_global_id}"
-        elif adjunto.requisito_nativo_id:
-            clave = f"rn-{adjunto.requisito_nativo_id}"
-        else:
-            continue
-        if adjunto.fila:
-            de_filas.setdefault((clave, id_de_fila(adjunto.fila)), adjunto)
-        else:
-            sueltos.setdefault(clave, adjunto)
-    return sueltos, de_filas
+    de cada campo suelto y de cada celda.
 
-
-def _adjuntos_por_clave(formulario):
-    """Los adjuntos por clave de ítem (``pg-<pk>``, ``rn-<pk>`` o ``cp-…``).
-
-    Con varias filas para el mismo campo gana la **más nueva** (G1-07). Antes
-    ganaba la más vieja —el ``ordering`` del modelo es ``-creado`` y el bucle
-    pisaba, así que la última iterada era la primera subida—: el territorial que
-    volvía a sacar la foto porque la primera había salido movida seguía viendo la
-    movida en la revisión, y no había forma de corregirla desde el teléfono.
-    Desde esta misma ficha no se crean filas nuevas por campo, pero producción ya
-    tiene las que se crearon antes. Los de las celdas de un loop (#1496) no entran:
-    se leen por ``(clave, fila)`` en :func:`_adjuntos_del_caso`.
+    Con varias filas para el mismo campo gana la **más nueva** (G1-07). Antes ganaba la
+    más vieja —el ``ordering`` del modelo es ``-creado`` y el bucle pisaba—: el territorial
+    que volvía a sacar la foto porque la primera había salido movida seguía viendo la
+    movida en la revisión. Los de las celdas de un loop (#1496) van aparte, por ``(clave, fila)``.
     """
-    return _adjuntos_del_caso(formulario)[0]
+    return separar_por_fila(formulario.adjuntos.order_by("-creado", "-pk"), _clave_del_adjunto)

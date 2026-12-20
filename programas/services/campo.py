@@ -550,7 +550,7 @@ def observar_adjunto(formulario, referencia, plantilla=ADJUNTO_OBSERVADO, **dato
     sin repetir la línea cuando la cola reintenta.
 
     Por defecto, que el campo ya no está en el formulario: el documento se
-    guarda, pero ``_adjuntos_por_clave`` lo indexa por una clave que la
+    guarda, pero ``_adjuntos_del_caso`` lo indexa por una clave que la
     definición del caso no tiene, así que la pantalla de revisión no lo muestra.
     Sin esta línea el revisor ve el campo *faltante* y no se entera de que el
     archivo llegó. Con ``plantilla=ADJUNTO_TARDIO`` (+ ``estado=…``) es la otra
@@ -596,7 +596,7 @@ def guardar_adjunto(formulario, *, archivo, pregunta_global=None, requisito_nati
     **a propósito**, porque producción ya tiene filas duplicadas de antes y una
     restricción no se podría crear sobre ellas. O sea que puede haber dos filas
     del mismo campo; con duplicados —los viejos y los de esa carrera— se opera
-    sobre el más nuevo, que es también el que ``_adjuntos_por_clave`` le muestra
+    sobre el más nuevo, que es también el que ``_adjuntos_del_caso`` le muestra
     al revisor.
 
     Si el campo ya no está en el formulario del relevamiento (G1-07, el diseño

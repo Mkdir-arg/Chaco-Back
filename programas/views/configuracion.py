@@ -329,6 +329,11 @@ class ProgramaSiisDetailView(CapacidadRequeridaMixin, LoginRequiredMixin, Detail
         if ctx["puede_dashboard"]:
             ctx["puede_exportar_dashboard"] = puede_exportar_dashboard(self.request.user)
             ctx["dashboard_form"] = DashboardBecasFiltroForm(user=self.request.user, programa=programa)
+            if ctx["puede_exportar_dashboard"]:
+                from programas.services.dashboard_becas import loops_por_convocatoria
+
+                # El CSV de cada grupo repetible es un archivo aparte (#1498).
+                ctx["dashboard_loops"] = loops_por_convocatoria(ctx["dashboard_form"].fields["convocatoria"].queryset)
         # Alta de beneficiarios en SIIS: los identificadores del programa
         # (``id_plan_soc``, ``jurid``, ``id_fun_x_plan``) los configura el
         # administrador del programa; el resto solo los ve.

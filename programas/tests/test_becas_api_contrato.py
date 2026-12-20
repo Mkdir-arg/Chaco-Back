@@ -57,6 +57,7 @@ CLAVES_RELEVAMIENTO_LIST = [
     "cupo_completo",
     "pausado",
     "pausa_motivo",
+    "ocupa_cupo",
 ]
 
 CLAVES_RELEVAMIENTO_DETAIL = [*CLAVES_RELEVAMIENTO_LIST, "definicion_formulario"]
@@ -182,6 +183,7 @@ class ContratoAppDeCampoTests(_BaseApiTest):
         self.assertIsInstance(detalle["cupo_completo"], bool)
         self.assertIsInstance(detalle["pausado"], bool)
         self.assertIsInstance(detalle["pausa_motivo"], str)
+        self.assertIs(detalle["ocupa_cupo"], True)
         self.assertIsInstance(detalle["estado"], str)
         self.assertIsInstance(detalle["nombre"], str)
         # El nombre de la convocatoria y la localidad llegan por la cadena

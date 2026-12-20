@@ -404,6 +404,8 @@ _Q_SIIS_BLOQUEADO = Q(
 #: se consultan ni se informan: ni el masivo ni los comandos los tocan. Pública:
 #: la usan también ``validar_casos_siis`` y ``enviar_casos_siis``.
 Q_PROGRAMA_VALIDA_SIIS = Q(relevamiento__convocatoria__segmento__programa__siis_programa_id__isnull=False)
+#: Análisis #1509 (RN-I2/RN-I3): solo las convocatorias con beneficio aprueban y van a SIIS.
+Q_CONVOCATORIA_CON_BENEFICIO = Q(relevamiento__convocatoria__ocupa_cupo=True)
 
 
 def _sin_pausa_vigente(casos):
@@ -672,6 +674,7 @@ def candidatos(
     if not solo_enviar:
         estados.append(Formulario.Estado.ENVIADO)
     casos = casos.filter(estado__in=estados).filter(Q_PROGRAMA_VALIDA_SIIS)
+    casos = casos.filter(Q_CONVOCATORIA_CON_BENEFICIO)
     if programa is not None:
         casos = casos.filter(relevamiento__convocatoria__segmento__programa=programa)
     if convocatoria is not None:

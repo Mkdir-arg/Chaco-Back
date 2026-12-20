@@ -110,11 +110,11 @@ class ArchivoDeUnaFilaTests(_ConLoop):
         self.assertEqual(mal.status_code, 400)
 
     def test_el_adjunto_de_una_fila_no_pasa_por_el_del_campo_suelto(self):
-        from programas.services.respuestas import _adjuntos_por_clave
+        from programas.services.respuestas import _adjuntos_del_caso
 
         formulario = self._alta([{"_fila": FILA_A, "cp-nombre": "Ana"}])
         self._subir(formulario, clave=f"pg-{self.dni.pk}", fila=FILA_A)
-        self.assertEqual(_adjuntos_por_clave(formulario), {})
+        self.assertEqual(_adjuntos_del_caso(formulario)[0], {})
 
 
 class AvisosDelRelevamientoTests(SimpleTestCase):

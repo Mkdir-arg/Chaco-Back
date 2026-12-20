@@ -5,14 +5,14 @@ El archivo que la persona sube se escribe en dos lugares distintos —
 …/adjuntos/`` de la API (app de campo)— y se lee en uno solo:
 ``respuestas.respuestas_legibles``, que lo busca con la clave del ítem de la
 **foto** de la definición (``pg-<pk>`` / ``rn-<pk>``, ``diseno.clave_pregunta``)
-contra el índice que arma ``_adjuntos_por_clave``.
+contra el índice que arma ``_adjuntos_del_caso``.
 
 Hasta acá las dos mitades se probaban por separado y con datos distintos: el
 alta afirmaba que la fila ``AdjuntoFormulario`` se creaba
 (``portal.tests.test_inscripcion_envio``, ``programas.tests.test_becas_api``) y
 la revisión se probaba con un adjunto fabricado a mano en el test
 (``test_becas_revision``). Nadie cruzaba el puente. Cambiar el prefijo de la
-clave en ``clave_pregunta`` sin tocar ``_adjuntos_por_clave`` hace que la foto
+clave en ``clave_pregunta`` sin tocar ``_adjuntos_del_caso`` hace que la foto
 del DNI desaparezca de la pantalla del revisor **sin error ni log**: el revisor
 la ve como «faltante» y rechaza el caso.
 
@@ -146,7 +146,7 @@ class AdjuntoLlegaALaRevisionTests(TestCase):
         self.assertIsNotNone(
             fila["adjunto"],
             f"El adjunto existe (pk={adjunto.pk}) pero la revisión lo resuelve en None: "
-            "la clave del ítem y el índice de `_adjuntos_por_clave` dejaron de coincidir.",
+            "la clave del ítem y el índice de `_adjuntos_del_caso` dejaron de coincidir.",
         )
         self.assertEqual(fila["adjunto"].pk, adjunto.pk)
         self.assertEqual(fila["adjunto"].pregunta_global_id, self.pregunta.pk)
