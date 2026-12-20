@@ -74,6 +74,7 @@
     {% with field=form.fecha_inicio %}{% include "components/_field.html" %}{% endwith %}
     {% with field=form.fecha_fin %}{% include "components/_field.html" %}{% endwith %}
     {% with field=form.descripcion %}{% include "components/_field.html" %}{% endwith %}
+    {% include "programas/becas/_ocupa_cupo_campo.html" with field=form.ocupa_cupo %}
     <label class="flex items-center gap-2 text-sm text-body cursor-pointer">{{ form.activo }} Activa</label>
 
     <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-light">

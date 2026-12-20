@@ -1,0 +1,14 @@
+{% comment %}
+Check «Otorga beneficio (ocupa cupo)» de la convocatoria (análisis 1509). Único lugar que lo
+dibuja: el alta (modal y pantalla) y la edición lo incluyen, porque un checkbox que no viaja
+en el POST se lee como falso y volvía informativa a la convocatoria sin que nadie lo pidiera.
+Con relevamientos el campo llega `disabled` desde el form (BEC-06) y toma el valor guardado.
+
+Uso: {% include "programas/becas/_ocupa_cupo_campo.html" with field=form.ocupa_cupo %}
+{% endcomment %}
+<div>
+  <label class="flex items-center gap-2 text-sm text-body cursor-pointer">{{ field }} {{ field.label }}</label>
+  {% if field.help_text %}<p class="mt-1 text-xs text-body-subtle">{{ field.help_text }}</p>{% endif %}
+  {% for error in field.errors %}<p class="mt-1 text-xs text-fg-danger">{{ error }}</p>{% endfor %}
+  <p class="mt-1 text-xs text-fg-danger hidden" data-error="ocupa_cupo"></p>
+</div>

@@ -1874,6 +1874,8 @@ class ContextoDetalleTests(_BaseRevisionTest):
     CLAVES_DE_LA_VISTA = frozenset(
         {
             "advertencia_aprobacion",
+            # Análisis #1509: convocatoria informativa, sin acciones de resolución.
+            "es_informativo",
             # G1-14: el panel «Aviso al ciudadano». ``resultado_aviso`` vacío
             # significa «el caso no está resuelto» y el panel no se dibuja.
             "aviso_por_correo_activo",

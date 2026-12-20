@@ -93,6 +93,8 @@ class Command(ComandoSiisBase):
             Formulario.objects.select_related("ciudadano", "relevamiento__convocatoria__segmento__programa")
             .annotate(ultima_validacion=Coalesce(Subquery(ultima), Value(SIN_VALIDACION)))
             .filter(proceso_masivo.Q_PROGRAMA_VALIDA_SIIS)
+            # Análisis #1509: un caso informativo no se aprueba, no hay qué validar.
+            .filter(proceso_masivo.Q_CONVOCATORIA_CON_BENEFICIO)
             .order_by("pk")
         )
         if options["convocatoria"]:

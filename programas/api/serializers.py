@@ -92,6 +92,8 @@ class RelevamientoListSerializer(serializers.ModelSerializer):
     cupo_completo = serializers.BooleanField(read_only=True)
     pausado = serializers.SerializerMethodField()
     pausa_motivo = serializers.SerializerMethodField()
+    # Análisis #1509: false = convocatoria informativa (solo recaba información).
+    ocupa_cupo = serializers.BooleanField(source="convocatoria.ocupa_cupo", read_only=True)
 
     class Meta:
         model = Relevamiento
@@ -113,6 +115,7 @@ class RelevamientoListSerializer(serializers.ModelSerializer):
             "cupo_completo",
             "pausado",
             "pausa_motivo",
+            "ocupa_cupo",
         ]
 
     # El hint de retorno no es decorativo: drf-spectacular lo lee para tipar el

@@ -1751,7 +1751,16 @@ class ConvocatoriaForm(forms.ModelForm):
 
     class Meta:
         model = Convocatoria
-        fields = ["nombre", "segmento", "subsegmento", "fecha_inicio", "fecha_fin", "descripcion", "activo"]
+        fields = [
+            "nombre",
+            "segmento",
+            "subsegmento",
+            "fecha_inicio",
+            "fecha_fin",
+            "descripcion",
+            "ocupa_cupo",
+            "activo",
+        ]
         widgets = {
             "nombre": forms.TextInput(attrs={"class": INPUT_CLASS}),
             "segmento": forms.Select(attrs={"class": INPUT_CLASS}),
@@ -1765,6 +1774,7 @@ class ConvocatoriaForm(forms.ModelForm):
                 attrs={"class": INPUT_CLASS, "type": "date"},
             ),
             "descripcion": _text_widget(),
+            "ocupa_cupo": forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
             "activo": forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
         }
 
@@ -1793,7 +1803,7 @@ class ConvocatoriaForm(forms.ModelForm):
         self._congelar_alcance_si_ya_tiene_relevamientos()
 
     #: Lo que se bloquea una vez que la convocatoria tiene relevamientos (BEC-06).
-    CAMPOS_DE_ALCANCE = ("segmento", "subsegmento")
+    CAMPOS_DE_ALCANCE = ("segmento", "subsegmento", "ocupa_cupo")
 
     def _congelar_alcance_si_ya_tiene_relevamientos(self):
         """El segmento y el subsegmento dejan de editarse en cuanto hay relevamientos.

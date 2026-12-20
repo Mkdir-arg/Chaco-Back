@@ -182,6 +182,10 @@ class AltaDeOficio:
     """Procesa filas contra un relevamiento público, con un usuario responsable."""
 
     def __init__(self, relevamiento, usuario):
+        if relevamiento.convocatoria.es_informativa:
+            # Análisis #1509 (RN-I2): el alta de oficio aprueba, y una convocatoria
+            # informativa no otorga beneficio. Se corta antes de leer el archivo.
+            raise ValidationError("La convocatoria es informativa: no admite altas de oficio.")
         self.relevamiento = relevamiento
         self.convocatoria = relevamiento.convocatoria
         self.usuario = usuario
