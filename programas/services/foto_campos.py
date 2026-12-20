@@ -82,3 +82,24 @@ def _es_campo(item):
     return item.get("tipo_item") == "campo" or (
         item.get("tipo") not in ("grupo", "texto") and "clave" in item and "tipo" in item
     )
+
+
+def planos_de(definicion):
+    """Lo que necesita el motor de condiciones: ``clave, tipo, padre, condicion``
+    en orden."""
+    planos = []
+    for item, grupo in recorrer((definicion or {}).get("items")):
+        if grupo is None:
+            plano = {"clave": item["clave"], "tipo": "grupo", "padre": None, "condicion": item.get("condicion")}
+            if es_repetible(item):
+                plano["repetible"] = True
+            planos.append(plano)
+        elif item.get("tipo") == "texto" and not _es_campo(item):
+            planos.append(
+                {"clave": item["clave"], "tipo": "texto", "padre": grupo["clave"], "condicion": item.get("condicion")}
+            )
+        else:
+            planos.append(
+                {"clave": item["clave"], "tipo": "campo", "padre": grupo["clave"], "condicion": item.get("condicion")}
+            )
+    return planos
