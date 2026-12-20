@@ -74,12 +74,7 @@
     {% with field=form.fecha_inicio %}{% include "components/_field.html" %}{% endwith %}
     {% with field=form.fecha_fin %}{% include "components/_field.html" %}{% endwith %}
     {% with field=form.descripcion %}{% include "components/_field.html" %}{% endwith %}
-    {# Análisis 1509: sin tildar, la convocatoria es informativa (no ocupa cupo). #}
-    <div>
-      <label class="flex items-center gap-2 text-sm text-body cursor-pointer">{{ form.ocupa_cupo }} {{ form.ocupa_cupo.label }}</label>
-      {% if form.ocupa_cupo.help_text %}<p class="mt-1 text-xs text-body-subtle">{{ form.ocupa_cupo.help_text }}</p>{% endif %}
-      {% for error in form.ocupa_cupo.errors %}<p class="mt-1 text-xs text-fg-danger">{{ error }}</p>{% endfor %}
-    </div>
+    {% include "programas/becas/_ocupa_cupo_campo.html" with field=form.ocupa_cupo %}
     <label class="flex items-center gap-2 text-sm text-body cursor-pointer">{{ form.activo }} Activa</label>
 
     <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-light">

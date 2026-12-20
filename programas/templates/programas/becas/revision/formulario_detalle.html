@@ -33,9 +33,7 @@ claves que pone `formulario_detalle` llegan igual que antes (las fija
   {% page_header titulo=titulo_caso volver_url=volver_url volver_label=volver_label migas=migas_origen|default:migas_jerarquia %}
     {% bajada %}{% if formulario.ciudadano %}{{ formulario.ciudadano.nombre }} {{ formulario.ciudadano.apellido }} · DNI {{ formulario.ciudadano.dni }} · {% endif %}{{ relevamiento.nombre }}{% endbajada %}
     {% include "programas/becas/_formulario_estado_badge.html" with estado=formulario.estado dot=True color_enviado="warning" %}
-    {% if es_informativo %}
-      <span class="badge badge-gray">Informativa</span>
-    {% endif %}
+    {% include "programas/becas/_convocatoria_informativa_badge.html" with convocatoria=relevamiento.convocatoria %}
     {% if posicion_espera %}
       <span class="badge badge-warning">Lista de espera · posición {{ posicion_espera }}</span>
     {% endif %}

@@ -136,7 +136,8 @@ class CupoSegmentoDetailView(SegmentoScopedMixin, CapacidadRequeridaMixin, Login
             if es_admin_becas(usuario, programa=programa)
             else list(convocatorias_visibles(usuario, programa=programa).values_list("pk", flat=True))
         )
-        relevamientos = Relevamiento.objects.filter(convocatoria__segmento=segmento)
+        # Análisis #1509: los casos de una convocatoria informativa no esperan cupo.
+        relevamientos = Relevamiento.objects.filter(convocatoria__segmento=segmento, convocatoria__ocupa_cupo=True)
         if convocatorias is not None:
             relevamientos = relevamientos.filter(convocatoria_id__in=convocatorias)
         if not puede_relevamiento_publico(usuario, programa=programa):

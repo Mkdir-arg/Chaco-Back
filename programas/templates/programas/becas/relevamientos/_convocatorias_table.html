@@ -34,7 +34,7 @@
           (views/relevamientos.py::_convocatorias_qs) para que no haga consultas
           por fila.{% endcomment %}
           {% include "programas/becas/_convocatoria_estado_badge.html" with convocatoria=c %}
-          {% if not c.ocupa_cupo %}<span class="badge badge-gray">Informativa</span>{% endif %}
+          {% include "programas/becas/_convocatoria_informativa_badge.html" with convocatoria=c %}
         </td>
         <td class="nodo-td nodo-col-acciones text-right">
           <div class="flex items-center justify-end gap-1">

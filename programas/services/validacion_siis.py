@@ -28,7 +28,7 @@ def validar_formulario_en_siis(formulario, solicitado_por):
     """Consulta SIIS de forma síncrona y registra siempre el intento auditable."""
     programa = formulario.relevamiento.convocatoria.segmento.programa
     ciudadano = formulario.ciudadano
-    if not formulario.relevamiento.convocatoria.ocupa_cupo:
+    if formulario.relevamiento.convocatoria.es_informativa:
         # Análisis #1509 (RN-I3): un caso informativo no se aprueba, no hay qué consultar.
         raise ValueError("Los casos de una convocatoria informativa no se consultan en SIIS.")
     if programa is None:

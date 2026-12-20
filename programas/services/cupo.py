@@ -25,7 +25,7 @@ CONVOCATORIA_INFORMATIVA = (
 
 def es_caso_informativo(formulario):
     """El caso es de una convocatoria que no otorga beneficio (análisis #1509)."""
-    return not formulario.relevamiento.convocatoria.ocupa_cupo
+    return formulario.relevamiento.convocatoria.es_informativa
 
 
 def validar_no_informativo(formulario):

@@ -127,6 +127,19 @@ class PantallasDeRevisionTests(_BaseInformativaTest):
         self.assertSigueEnviado()
 
 
+class CupoDelSegmentoTests(_BaseInformativaTest):
+    def test_los_informativos_no_aparecen_como_pendientes_de_cupo(self):
+        self.client.force_login(self.admin)
+        ctx = self.client.get(reverse("becas:cupo_segmento", args=[self.seg_a.pk])).context
+        self.assertEqual(ctx["n_pendientes"], 0)
+
+    def test_con_beneficio_siguen_apareciendo(self):
+        Convocatoria.objects.filter(pk=self.conv_a.pk).update(ocupa_cupo=True)
+        self.client.force_login(self.admin)
+        ctx = self.client.get(reverse("becas:cupo_segmento", args=[self.seg_a.pk])).context
+        self.assertEqual(ctx["n_pendientes"], 1)
+
+
 class SiisYMasivoTests(_BaseProcesoTest):
     def setUp(self):
         super().setUp()
@@ -188,6 +201,45 @@ class CheckDeLaConvocatoriaTests(TestCase):
         self._relevamiento()
         form = ConvocatoriaForm(instance=Convocatoria.objects.get(pk=self.conv.pk))
         self.assertTrue(form.fields["ocupa_cupo"].disabled)
+
+
+class PantallasDeLaConvocatoriaTests(TestCase):
+    """El check viaja en cada pantalla que guarda la convocatoria: un checkbox que no
+    se dibuja no viaja en el POST y Django lo lee como falso (volvía informativa a
+    toda convocatoria creada desde el modal)."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser("admin_info", password="x")
+        self.client.force_login(self.admin)
+        self.segmento = Segmento.objects.create(nombre="Seg", cupo_maximo=10)
+        self.conv = Convocatoria.objects.create(
+            nombre="Beca", segmento=self.segmento, fecha_inicio=date(2026, 1, 1), fecha_fin=date(2026, 12, 31)
+        )
+
+    def _input_ocupa_cupo(self, html):
+        import re
+
+        return re.search(r"<input[^>]*name=\"ocupa_cupo\"[^>]*>", html)
+
+    def test_el_modal_de_alta_lo_dibuja_tildado(self):
+        html = self.client.get(reverse("becas:convocatorias")).content.decode()
+        campo = self._input_ocupa_cupo(html)
+        self.assertIsNotNone(campo)
+        self.assertIn("checked", campo.group(0))
+
+    def test_la_edicion_del_detalle_lo_dibuja_con_el_valor_guardado(self):
+        html = self.client.get(reverse("becas:convocatoria_detalle", args=[self.conv.pk])).content.decode()
+        campo = self._input_ocupa_cupo(html)
+        self.assertIsNotNone(campo)
+        self.assertIn("checked", campo.group(0))
+
+    def test_el_form_sin_el_check_en_el_post_lo_toma_como_destildado(self):
+        """Por eso las pantallas lo dibujan: es la regla de Django para un checkbox."""
+        form = ConvocatoriaForm(
+            data={"nombre": "X", "segmento": self.segmento.pk, "fecha_inicio": "2026-02-01", "fecha_fin": "2026-11-30"}
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertFalse(form.cleaned_data["ocupa_cupo"])
 
 
 class EstadoDeLaPersonaTests(SimpleTestCase):

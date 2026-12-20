@@ -155,7 +155,7 @@ class Command(ComandoSiisBase):
             .filter(proceso_masivo.Q_PROGRAMA_VALIDA_SIIS)
             # Análisis #1509 (RN-I3): las convocatorias informativas no van a SIIS,
             # aunque se pida --estados ENVIADO.
-            .filter(relevamiento__convocatoria__ocupa_cupo=True)
+            .filter(proceso_masivo.Q_CONVOCATORIA_CON_BENEFICIO)
             .order_by("pk")
         )
         if options["convocatoria"]:

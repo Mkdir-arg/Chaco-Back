@@ -1367,7 +1367,7 @@ def bloques_exportacion(datos, distribuciones=()):
                         c["segmento"],
                         c["subsegmento"],
                         c["estado"],
-                        "Con beneficio" if c["ocupa_cupo"] else "Informativa",
+                        "Con beneficio" if c.get("ocupa_cupo", True) else "Informativa",
                         c["fecha_inicio"],
                         c["fecha_fin"],
                         c["relevamientos"],

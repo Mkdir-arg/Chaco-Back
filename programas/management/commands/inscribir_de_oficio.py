@@ -65,14 +65,14 @@ class Command(BaseCommand):
         relevamiento = self._relevamiento(opciones["token"], opciones["relevamiento"])
         usuario = self._usuario(opciones["usuario"])
         try:
+            servicio = alta.AltaDeOficio(relevamiento, usuario)
+        except ValidationError as error:
+            raise CommandError(error.messages[0]) from error
+        try:
             filas = alta.preparar_filas(alta.leer_filas(opciones["archivo"]))
         except alta.ArchivoInvalido as error:
             raise CommandError(str(error)) from error
 
-        try:
-            servicio = alta.AltaDeOficio(relevamiento, usuario)
-        except ValidationError as error:
-            raise CommandError(error.messages[0]) from error
         validas = [f for f in filas if f["previo"] is None]
         self.stdout.write(
             f"Relevamiento {relevamiento.pk} ({relevamiento.convocatoria.nombre}): "

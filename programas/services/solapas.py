@@ -284,7 +284,9 @@ class SolapasService:
             estados = {estado for estado, ocupa_cupo in filas if ocupa_cupo}
 
             en_espera = ListaEspera.objects.filter(formulario__ciudadano=ciudadano, promovido=False).exists()
-            texto, color = estado_relevante_becas(estados, en_espera, respondio_informativa=len(estados) < len(filas))
+            texto, color = estado_relevante_becas(
+                estados, en_espera, respondio_informativa=any(not ocupa_cupo for _, ocupa_cupo in filas)
+            )
         else:
             if not resumen_becas["formularios"]:
                 return None
@@ -356,7 +358,7 @@ class SolapasService:
             # Análisis #1509: los casos de una convocatoria informativa no se resuelven.
             estados = {f.estado for f in formularios if f.relevamiento.convocatoria.ocupa_cupo}
             en_espera = any(f.en_espera_activa for f in formularios)
-            informativa = any(not f.relevamiento.convocatoria.ocupa_cupo for f in formularios)
+            informativa = any(f.relevamiento.convocatoria.es_informativa for f in formularios)
             estado_texto, estado_color = estado_relevante_becas(estados, en_espera, respondio_informativa=informativa)
         else:
             estado_texto, estado_color = "—", "gray"

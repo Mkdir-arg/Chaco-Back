@@ -11,7 +11,7 @@
   {% page_header titulo=convocatoria.nombre volver_url=url_convocatorias volver_label="convocatorias" migas=migas %}
     {% bajada %}{{ convocatoria.segmento.nombre }}{% if convocatoria.subsegmento %} · {{ convocatoria.subsegmento.nombre }}{% endif %}{% endbajada %}
     {% include "programas/becas/_convocatoria_estado_badge.html" with convocatoria=convocatoria %}
-    {% if not convocatoria.ocupa_cupo %}<span class="badge badge-gray">Informativa</span>{% endif %}
+    {% include "programas/becas/_convocatoria_informativa_badge.html" with convocatoria=convocatoria %}
     {% if request.user|puede:"becas.programa.administrar" %}
     <a href="{% url 'becas:gestionar_pausa' 'convocatoria' convocatoria.pk %}" class="btn-nodo {% if convocatoria.pausado %}btn-brand{% else %}btn-danger{% endif %} btn-sm">
       {% if convocatoria.pausado %}Reanudar{% else %}Pausar{% endif %}
@@ -104,6 +104,7 @@
                 </select>
               </div>
             </div>
+            {% include "programas/becas/_ocupa_cupo_campo.html" with field=form_convocatoria.ocupa_cupo %}
             <div class="flex flex-wrap gap-3 pt-2">
               <button type="submit" class="btn-nodo btn-brand btn-base"><i class="fas fa-check"></i> Guardar cambios</button>
             </div>
