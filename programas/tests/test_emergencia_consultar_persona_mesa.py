@@ -322,7 +322,32 @@ class SoloLoQueCompletaElFormularioTests(BaseLlegadas):
                 self.assertEqual(cuerpo["origen"], "legajo")
                 self.assertEqual(set(cuerpo["data"]), CLAVES_PERMITIDAS)
                 self.assertEqual(cuerpo["data"], {"nombre": "Joaquin", "apellido": "FARIÑA", "sexo": "M"})
-                self.assertEqual(cuerpo["datos_api"] if "datos_api" in cuerpo else None, None)
+                self.assertEqual(set(cuerpo), {"success", "origen", "data"})
+
+    def test_una_clave_nueva_de_la_consulta_de_la_app_no_llega_a_la_web(self):
+        """Lista blanca también en el primer nivel: visto en rojo filtrando solo ``data`` y ``datos_api``."""
+        consulta = {
+            "success": True,
+            "origen": "personas",
+            "data": {"nombre": "Ana", "apellido": "Paz", "sexo": "F", "domicilio": "Mitre 1"},
+            "diferencias": {"fecha_nacimiento": ["1984-03-02", "1985-03-02"]},
+        }
+        with mock.patch("programas.respuestas_personas.responder_consulta_de_persona", return_value=(consulta, 200)):
+            for nombre, usuario, url in self._puertas():
+                with self.subTest(puerta=nombre):
+                    self.client.force_login(usuario)
+                    cuerpo = self.client.post(url, {"dni": DNI, "sexo": "F"}).json()
+                    self.assertEqual(set(cuerpo), {"success", "origen", "data"})
+                    self.assertEqual(set(cuerpo["data"]), CLAVES_PERMITIDAS)
+
+    def test_el_boton_y_las_sugerencias_completan_los_mismos_campos(self):
+        self.client.force_login(self.mesa)
+        form = self.client.get(URL_NUEVO).context["form"]
+        self.assertEqual(form.completa_nombre_y_apellido, "nombre:id_nombre,apellido:id_apellido")
+        for nombre, usuario, url in (("mesa", self.mesa, URL_NUEVO), ("puerta", self.guardia, self._url("avisar"))):
+            with self.subTest(puerta=nombre):
+                self.client.force_login(usuario)
+                self.assertContains(self.client.get(url), f'data-consulta-completa="{form.completa_nombre_y_apellido}"')
 
     def test_desde_base_de_personas_solo_viajan_nombre_apellido_y_sexo(self):
         for nombre, usuario, url in self._puertas():
