@@ -10,7 +10,7 @@ Nada de acá consulta la base ni decide una regla: los números salen de
   columna «Stock registrado» muestra lo que hay en sus edificios, rotulado así y nunca «estimado». Si ninguna fila
   lleva stock, ni la columna ni la palabra aparecen; en las filas sin stock, la celda es «—». El faltante no cambia.
 * **«Preparar entrega»** (paso 2 de E4) solo con ``operar`` o ``supervisar`` y el dispositivo
-  ``ACTIVO``: sin eso, la URL ni se calcula.
+  ``ACTIVO`` y con stock: sin eso, la URL ni se calcula. Si solo le falta llevar stock, la celda dice «No recibe kits».
 * **Enlaces a «Insumos» y «Plazos de atención»** (la configuración de la mesa) solo con ``supervisar``.
 * **Ubicación reservada** (RN-009-13): «Dispositivo de ubicación reservada», sin nombre ni localidad.
 """

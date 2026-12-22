@@ -111,8 +111,8 @@ class NuevaEntregaForm(forms.Form):
     """La entrega nueva en una sola pantalla (Cambio 586): destino, cantidades, salida y nota.
 
     Un campo ``cantidad_<id>`` por cada ítem del catálogo activo (RN-4.1): vacío es «este ítem no va»; un cero no es
-    una cantidad. El destino viaja oculto (``dispositivo``) y la vista lo vuelve a validar contra los destinos
-    posibles. ``salida`` dice si la entrega sale ya (se crea y se marca en camino en una sola operación) o queda
+    una cantidad. El destino viaja oculto (``dispositivo``): la vista exige que esté activo y ``crear_entrega``, que
+    lleve stock. ``salida`` dice si la entrega sale ya (se crea y se marca en camino en una sola operación) o queda
     preparada. ``repone_a`` viaja oculto cuando la entrega repone a otra (HU-4.5) y ``uuid_cliente`` nace al abrir la
     pantalla: reenviar el mismo armado (volver atrás en el navegador) devuelve la entrega ya creada en vez de otra
     (Cambio 535). **No guarda nada en la sesión**: se crea lo que este envío trae.

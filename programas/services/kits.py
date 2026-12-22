@@ -388,7 +388,7 @@ def _edificio_de_la_entrega(destino, edificio, original):
 
     Un edificio pedido tiene que estar vinculado al destino. Con varios edificios y sin una entrega que reponer
     de la que sacarlo, elegirlo es obligatorio (decisión del PM, 21-nov-2026); con uno solo queda fijo, y con un
-    destino sin edificios vinculados devuelve ``None``, que :func:`crear_entrega` rechaza (RN-010-07).
+    destino sin edificios vinculados se rechaza (RN-010-07).
     """
 
     from programas.models import Edificio
@@ -414,7 +414,8 @@ def _edificio_de_la_entrega(destino, edificio, original):
     if inactivo is not None:
         # Todos sus edificios están inactivos: no se la deja sin edificio, se pide resolver el estado.
         raise ValidationError({"edificio": EDIFICIO_INACTIVO.format(nombre=inactivo.nombre)})
-    return None
+    # RN-010-07: lo que reciba se suma al stock de un edificio. Sin ninguno vinculado se pide vincular uno (decisión 10).
+    raise ValidationError({"edificio": SIN_EDIFICIO_PARA_EL_STOCK.format(nombre=destino.nombre)})
 
 
 def _exigir_edificio_activo(pk):
@@ -504,9 +505,6 @@ def crear_entrega(
             raise
         return existente
     edificio_id = _edificio_de_la_entrega(destino, edificio, original)
-    if edificio_id is None:
-        # RN-010-07: lo que reciba se suma al stock de un edificio, así que no se envía a una institución que no tiene a cuál sumarlo. Se pide vincular uno (decisión 10).
-        raise ValidationError({"edificio": SIN_EDIFICIO_PARA_EL_STOCK.format(nombre=destino.nombre)})
 
     ahora = timezone.now()
     try:

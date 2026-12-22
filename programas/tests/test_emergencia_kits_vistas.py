@@ -788,6 +788,13 @@ class DetalleDeEntregaTests(BaseVistasKits):
         self.assertNotContains(respuesta, "Reponer lo que faltó")
         self.assertIn("form_aceptar", respuesta.context)
 
+    def test_solo_de_mas_sin_stock_no_dice_que_no_se_puede_reponer(self):
+        """No faltó nada: el motivo no es el stock."""
+        recibida = self._recibir(self._en_camino(), {self.colchon.pk: 10, self.alimentos.pk: 5})
+        self._dejar_de_llevar_stock()
+
+        self.assertNotContains(self._detalle(recibida), "No se puede reponer")
+
     def test_solo_de_mas_no_ofrece_reponer_pero_si_aceptar(self):
         """Reponer precarga lo que faltó: si solo llegó de más, no hay nada que reponer."""
         recibida = self._recibir(self._en_camino(), {self.colchon.pk: 10, self.alimentos.pk: 5})
