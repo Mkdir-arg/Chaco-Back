@@ -38,7 +38,7 @@ Frená y preguntá si hay migraciones, cambios de permisos, escrituras en sistem
 
 El release a main y el espejo a testing están autorizados dentro de la cadena y no cuentan como escritura en sistemas externos. Los frenos se miran sobre todo lo que entra en el release y sobre todos los commits de main pendientes de espejar, no solo sobre mi cambio. `ecom/main` es producción y siempre requiere mi confirmación escrita.
 
-Hecho = lo probé yo con un caso real. Nunca lo marques vos.
+Hecho = lo probé yo, o lo probó Lisandro y el issue [TEST] está cerrado con todos sus casos en Pasa. Nunca lo marques sin esa evidencia.
 
 ## Comandos
 
