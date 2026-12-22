@@ -32,11 +32,11 @@ Trabajar code-first.
 
 ## Listo para probar y hecho
 
-Listo para probar = PR abierto, /auditoria pr sin observaciones bloqueantes ni mayores, CI en verde, merge a development y espejo a testing. Si pido un cambio, hacé toda la cadena sin pedir OK entre pasos y avisame una sola vez al final, con los pasos para probarlo.
+Listo para probar = PR abierto, /auditoria pr sin observaciones bloqueantes ni mayores, CI en verde, merge a development, release a main con el release-gate en verde y espejo de main a testing. Si pido un cambio, hacé toda la cadena sin pedir OK entre pasos y avisame una sola vez al final, con los pasos para probarlo.
 
 Frená y preguntá si hay migraciones, cambios de permisos, escrituras en sistemas externos, borrado de datos, una decisión del cliente o tres tarjetas del proyecto en QA. Producción siempre requiere mi confirmación escrita.
 
-El espejo a testing está autorizado dentro de la cadena y no cuenta como escritura en sistemas externos. Los frenos se miran sobre todo lo que viaja en el espejo (los commits pendientes de `development`), no solo sobre mi cambio.
+El release a main y el espejo a testing están autorizados dentro de la cadena y no cuentan como escritura en sistemas externos. Los frenos se miran sobre todo lo que entra en el release y sobre todos los commits de main pendientes de espejar, no solo sobre mi cambio. `ecom/main` es producción y siempre requiere mi confirmación escrita.
 
 Hecho = lo probé yo con un caso real. Nunca lo marques vos.
 
@@ -422,15 +422,17 @@ receta `gh` de `AGENTS.md`.
 ## Ramas y releases
 
 `development` es la rama de trabajo y la rama por defecto. `main` es una release
-generada automáticamente por `.github/workflows/publish-main.yml` y **no se toca a
-mano**. El snapshot excluye los archivos de desarrollo (`.claude/`, `docs/`,
+generada automáticamente por `.github/workflows/publish-main.yml` (corre en cada
+push a `development`, con el CI del PR en verde) y **no se toca a mano**. El snapshot excluye los archivos de desarrollo (`.claude/`, `docs/`,
 `AGENTS.md`, `CLAUDE.md`, los scripts de auditoría…) vía `export-ignore` en
 `.gitattributes`, y un guard del workflow rechaza el release si alguno se cuela o si
 falta un archivo de runtime. El detalle operativo vive en
 [`docs/internal/branching.md`](docs/internal/branching.md).
 
 `main` se espeja después al GitLab de ECOM, que tiene CI/CD propio (`test` → testing,
-`main` → **producción**, deploy automático). Ese espejo va en **dos pasos separados, con
+`main` → **producción**, deploy automático). La cadena es merge a `development` →
+release a `main` (automático, autorizado) → `release-gate` en verde → espejo de `main` a
+`ecom/test` (autorizado si no hay frenos). Ese espejo va en **dos pasos separados, con
 una verificación humana en el medio**: `/pushGitLabecomTEST` (corre el `release-gate` y
 espeja `test`) y, después de que alguien pruebe testing, `/pushGitLabecomPRD` (exige el
 mismo árbol en `ecom/test`, el gate en verde y una segunda confirmación escribiendo

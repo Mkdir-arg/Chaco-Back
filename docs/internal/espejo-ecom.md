@@ -167,10 +167,15 @@ Espeja el release a `ecom/test`, que despliega `https://datanach.ecomdev.ar/` (t
 3. Revisar si `ecom/test` tiene commits de ellos (clon superficial; receta en
    `branching.md`). Si tocaron `.gitlab-ci.yml`, nuestra copia tiene que quedar byte a
    byte igual: se comparan blobs antes de seguir.
-4. **Frenos.** El espejo a testing está autorizado y no cuenta como «escritura en
-   sistemas externos». Revisar todos los commits pendientes (`git log <sha-remoto>..main`,
-   no solo el cambio propio) contra la lista de frenos de `CLAUDE.md` («Listo para probar
-   y hecho»). Si ninguno aplica, el `release-gate` está verde y el paso 3 no encontró
+4. **Frenos.** La cadena es merge a `development` → release a `main`
+   (`publish-main.yml`, automático en cada push a `development`) → `release-gate` en
+   verde → espejo de `main` a `ecom/test`. El release y el espejo a testing están
+   autorizados y no cuentan como «escritura en sistemas externos». Los frenos se miran
+   sobre todo lo que entró en el release (los commits de `development` que llevó a
+   `main`; el límite anterior sale del `development@<sha>` en el asunto del commit de
+   release previo) y sobre todos los commits de `main` pendientes de espejar
+   (`git log <sha-remoto>..main`), no solo el cambio propio, contra la lista de frenos de
+   `CLAUDE.md` («Listo para probar y hecho»). Si ninguno aplica, el `release-gate` está verde y el paso 3 no encontró
    cambios de ellos, pushear `test` con el commit de alineación (sin `--force`) sin pedir
    OK e informar después el SHA, el gate y los commits espejados. Si alguno aplica, o el
    paso 3 encontró cambios de ellos, mostrarlo y frenar hasta un «sí» explícito.

@@ -59,12 +59,18 @@ documentos se contradicen, mandan ellos.
      con `git rev-parse HEAD:.gitlab-ci.yml` en los dos lados.
    - Si lo único que difiere es código nuestro más viejo, seguí.
 
-4. **Frenos.** El espejo a testing está autorizado y no cuenta como «escritura en
-   sistemas externos». Antes de pushear, revisá **todos** los commits pendientes
-   (`git log --oneline <sha-remoto>..main`, no solo el cambio propio) contra la lista de
-   frenos de `CLAUDE.md` («Listo para probar y hecho»): migraciones, cambios de permisos,
-   escrituras en sistemas externos, borrado de datos, una decisión del cliente o tres
-   tarjetas del proyecto en QA.
+4. **Frenos.** La cadena es merge a `development` → release a `main`
+   (`publish-main.yml`, automático en cada push a `development`) → `release-gate` en
+   verde → espejo de `main` a `ecom/test`. El release y el espejo a testing están
+   autorizados y no cuentan como «escritura en sistemas externos». Los frenos se miran
+   sobre **todo lo que entró en el release** (los commits de `development` que ese
+   release llevó a `main`: `git log --oneline <sha-development-del-release-anterior>..<sha>`,
+   donde el anterior sale del `development@<sha>` en el asunto del commit de release
+   previo de `main`) **y sobre todos los commits de `main` pendientes de espejar**
+   (`git log --oneline <sha-remoto>..main`), no solo el cambio propio. Se contrastan con
+   la lista de frenos de `CLAUDE.md` («Listo para probar y hecho»): migraciones, cambios
+   de permisos, escrituras en sistemas externos, borrado de datos, una decisión del
+   cliente o tres tarjetas del proyecto en QA.
    - Si ninguno aplica, el `release-gate` está verde y el paso 3 no encontró cambios de
      ellos: **espejá sin pedir OK** e informá después el SHA, el gate y los commits
      espejados.
@@ -95,6 +101,8 @@ documentos se contradicen, mandan ellos.
 ## Reglas
 
 - Si hay un freno (paso 4) y el usuario no confirma, no hacés nada.
+- `ecom/main` es producción y siempre requiere la confirmación escrita del usuario: este
+  comando no lo toca.
 - Nunca `main`, nunca `origin`, nunca forzar, nunca embeber el PAT.
 - Si el push falla por red o timeout, avisá y **no reintentes a ciegas**. El HTTP 500 en el
   push es tamaño de paquete, no red: se resuelve en tandas (`branching.md`).
