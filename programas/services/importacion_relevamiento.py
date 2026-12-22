@@ -1,11 +1,11 @@
 """Importación de personas por Excel a un relevamiento (análisis #1470).
 
-Por ahora, la plantilla (#1472): un ``.xlsx`` armado con el formulario que hoy se pide en el
+La plantilla (#1472): un ``.xlsx`` armado con el formulario que hoy se pide en el
 relevamiento, según su canal.
 
 La hoja «Personas» lleva **la clave de cada columna en una fila oculta**
 (:data:`FILA_CLAVES`). Es el contrato con quien la lea: los encabezados son para la persona
-que completa y pueden cambiar; la clave no (G-4). Las claves son las columnas fijas del caso
+que completa y pueden cambiar; la clave no (G-4). La lee ``lectura_importacion``. Las claves son las columnas fijas del caso
 (``dni``, ``celular``, ``apoderado_dni``…) o la clave del campo en el diseño (``pg-…``,
 ``rn-…``, ``cp-…``).
 """
@@ -58,6 +58,9 @@ class Columna(NamedTuple):
     ayuda: str
     obligatoria: bool = False
     opciones: tuple = ()
+    tipo: str = ""
+    #: Las opciones salen del catálogo geográfico y no del campo, así que ``revisar_carga`` no las controla.
+    del_catalogo: bool = False
 
 
 COLUMNAS_PERSONA = (
@@ -107,7 +110,14 @@ def _columna_de(campo, definicion):
         opciones = tuple(definicion["catalogos"]["provincias"])
     elif fuente == PreguntaGlobal.FuenteOpciones.LOCALIDAD:
         ayuda = f"Una localidad de la provincia elegida, escrita como en la hoja «{HOJA_LOCALIDADES}»"
-    return Columna(campo["clave"], campo.get("texto") or campo["clave"], ayuda, opciones=opciones)
+    return Columna(
+        campo["clave"],
+        campo.get("texto") or campo["clave"],
+        ayuda,
+        opciones=opciones,
+        tipo=campo["tipo"],
+        del_catalogo=fuente == PreguntaGlobal.FuenteOpciones.PROVINCIA,
+    )
 
 
 def plantilla(relevamiento):

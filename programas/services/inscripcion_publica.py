@@ -96,6 +96,17 @@ def dni_en_convocatoria(convocatoria, dni):
     return en_convocatoria.filter(dni_titular=dni).exists() or en_convocatoria.filter(ciudadano__dni=dni).exists()
 
 
+def dnis_en_convocatoria(convocatoria, dnis):
+    """Cuáles de esos DNI ya tienen caso: :func:`dni_en_convocatoria` para muchas personas.
+
+    También en dos consultas, para que cada una use su índice. ``dnis`` va en lotes: lo parte
+    quien llama."""
+    en_convocatoria = _formularios_que_ocupan_el_dni(convocatoria)
+    return set(en_convocatoria.filter(dni_titular__in=dnis).values_list("dni_titular", flat=True)) | set(
+        en_convocatoria.filter(ciudadano__dni__in=dnis).values_list("ciudadano__dni", flat=True)
+    )
+
+
 def crear_formulario_publico(relevamiento, *, identificacion, form, client_uuid):
     """Crea el formulario de una inscripción pública validada.
 

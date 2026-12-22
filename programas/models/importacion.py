@@ -1,8 +1,8 @@
 """Importación de personas por Excel a un relevamiento de Becas (análisis #1470, task #1471).
 
 Una fila por archivo subido: quién lo subió, en qué quedó la validación y cuánto avanzó el alta de los casos.
-Es lo que va a leer el detalle del relevamiento para mostrar el historial y el avance. Acá está solo el esquema:
-todavía no la escribe nadie.
+Es lo que va a leer el detalle del relevamiento para mostrar el historial y el avance. La escribe
+``services/validacion_importacion.py``. ``FilaImportacion`` guarda cada persona ya leída mientras espera el alta.
 
 Va en un módulo aparte para no inflar ``models/__init__.py``, como ``stock.py``; la FK al relevamiento es por nombre.
 """
@@ -84,3 +84,33 @@ class ImportacionRelevamiento(TimeStamped):
         if campos is not None and "estado" in campos:
             kwargs["update_fields"] = {*campos, "clave_en_curso"}
         super().save(*args, **kwargs)
+
+
+class FilaImportacion(TimeStamped):
+    """Una persona del Excel ya validada, a la espera de que se cree su caso (#1473).
+
+    La identidad se consulta a Base de Personas al validar, fuera de cualquier lock, y se guarda acá para que el
+    alta no salga a la red (E-2). Va en una tabla y no en un JSON de la importación para que el alta lea de a
+    lotes y para que el historial no cargue los datos de todas las personas.
+
+    Solo existe mientras la importación está ``LISTA`` o ``EN_CURSO``: son datos personales, sin uso después.
+    """
+
+    importacion = models.ForeignKey(
+        ImportacionRelevamiento, on_delete=models.CASCADE, related_name="filas", verbose_name="Importación"
+    )
+    numero = models.PositiveIntegerField(verbose_name="Fila del Excel")
+    datos = models.JSONField(verbose_name="Datos leídos")
+    identidad = models.JSONField(verbose_name="Identidad resuelta")
+    observaciones = models.JSONField(default=list, blank=True, verbose_name="Observaciones de la lectura")
+
+    class Meta:
+        verbose_name = "Fila de una importación"
+        verbose_name_plural = "Filas de una importación"
+        ordering = ["importacion", "numero"]
+        constraints = [
+            models.UniqueConstraint(fields=["importacion", "numero"], name="importacion_fila_unica"),
+        ]
+
+    def __str__(self):
+        return f"Fila {self.numero} de la importación {self.importacion_id}"

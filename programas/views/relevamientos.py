@@ -1013,6 +1013,14 @@ def relevamiento_reasignar(request, pk):
 PADRON_LOCALIDADES_MAX = 10
 
 
+def _descarga_xlsx(contenido, nombre):
+    respuesta = HttpResponse(
+        contenido, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    respuesta["Content-Disposition"] = f'attachment; filename="{nombre}.xlsx"'
+    return respuesta
+
+
 def _clave_resumen_padron(clave):
     return f"padron_ultima_carga:{clave}"
 
@@ -1166,12 +1174,7 @@ def convocatoria_padron_plantilla(request, pk):
     get_object_or_404(convocatorias_visibles(request.user), pk=pk)
     from programas.services.padron import plantilla_padron
 
-    respuesta = HttpResponse(
-        plantilla_padron(),
-        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
-    respuesta["Content-Disposition"] = 'attachment; filename="plantilla-padron-habilitados.xlsx"'
-    return respuesta
+    return _descarga_xlsx(plantilla_padron(), "plantilla-padron-habilitados")
 
 
 @login_required
@@ -1186,12 +1189,7 @@ def relevamiento_importacion_plantilla(request, pk):
         raise PermissionDenied("No puede importar personas a un relevamiento.")
     from programas.services.importacion_relevamiento import plantilla
 
-    respuesta = HttpResponse(
-        plantilla(rel),
-        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
-    respuesta["Content-Disposition"] = f'attachment; filename="plantilla-personas-relevamiento-{rel.pk}.xlsx"'
-    return respuesta
+    return _descarga_xlsx(plantilla(rel), f"plantilla-personas-relevamiento-{rel.pk}")
 
 
 @login_required
