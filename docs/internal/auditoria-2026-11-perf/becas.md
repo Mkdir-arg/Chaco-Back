@@ -92,7 +92,7 @@ Relaciones que NO se fusionaron (otro problema en el mismo archivo; van cruzadas
 | B-LIM-04 | «Aprobar → informar a SIIS → avisar al ciudadano» está escrito tres veces, con orden y regla d… | ALTA | CONFIRMADO | M | 7 | `programas/services/proceso_masivo.py` |
 | B-LIM-05 | Las reglas del catálogo y los reordenamientos escriben desde las vistas, no desde `services/` | ALTA | CONFIRMADO | M | 7 | `programas/views/configuracion.py` |
 | B-LIM-06 | La API de campo tiene el dominio del alta y de la identidad escrito en la vista | ALTA | CONFIRMADO | M | 7 | `programas/api/views.py` |
-| B-SEG-02 | La identidad validada de una persona se puede modificar desde otro caso | MEDIA | CONFIRMADO | S | 0 | Becas · revisión |
+| B-SEG-02 | La identidad validada de una persona se puede modificar desde otro caso | MEDIA | RESUELTO (Cambio 662) | S | 0 | Becas · revisión |
 | B-SEG-03 | El cupo de un link público se puede agotar con inscripciones sin valor | MEDIA | PLAUSIBLE | S-M | 0 | Becas · inscripción pública |
 | B-SEG-04 | El link público escribe en legajos sin identidad validada | MEDIA | PLAUSIBLE | S-M | 0 | Becas · inscripción pública |
 | B-ERR-02 | «Revalidar con Base de Personas» guarda el sexo sin normalizar y da 500 con `FEMENINO`/`MASCUL… | MEDIA | CONFIRMADO | S | 5 | `programas/views/revision.py` |
@@ -1143,13 +1143,13 @@ _Pasada 1: severidad MEDIA · estado CONFIRMADO (lectura) · esfuerzo S-M._
 ---
 
 ### B-SEG-02 · La identidad validada de una persona se puede modificar desde otro caso
-**Severidad:** MEDIA · **Estado:** CONFIRMADO (lectura) · **Eje:** SEG · **Origen:** nuevo · **Ola:** 0 · **Esfuerzo:** S
+**Severidad:** MEDIA · **Estado:** RESUELTO (Cambio 662) · **Eje:** SEG · **Origen:** nuevo · **Ola:** 0 · **Esfuerzo:** S
 - **ID de la pasada 1:** B1-SEG-01
 - **Escenario:** Se puede cambiar un dato de identidad ya validado de una persona desde un caso de otro segmento.
-- **Detalle técnico:** Detalle técnico reservado hasta el arreglo; se agrega al informe con el PR que lo cierra.
-- **Solución:** Reservada hasta el arreglo; propuesta por defecto: DECISIÓN CLIENTE: proteger el dato de identidad con las reglas de todos los casos de la persona.
-- **Tests a agregar:** Reservada hasta el arreglo.
-- **Verificación:** Reservada hasta el arreglo.
+- **Detalle técnico:** `formulario_actualizar_genero` miraba solo si el caso abierto tenía la identidad validada, y el sexo es del legajo, compartido por todos los casos de la persona.
+- **Solución:** se aplicó la propuesta por defecto: con un caso validado, el sexo es de solo lectura desde todos (`services/identidad.py::sexo_protegido`).
+- **Tests:** `RevalidacionRenaperTests`, los tres `test_el_sexo_*`.
+- **Verificación:** mutación; ver el Cambio 662.
 - **Regla para no repetirlo:** **skill** · `.claude/skills/seguridad-django/SKILL.md` · «Un dato del legajo transversal que se edita desde un caso de programa se protege con las reglas de todos los casos de la persona.»
 
 ---

@@ -379,6 +379,59 @@ class RevalidacionRenaperTests(_BaseRevisionTest):
             ).exists()
         )
 
+    def _caso_validado_en_otro_segmento(self, **extra):
+        self.form_b.ciudadano = self.ciudadano
+        self.form_b.validado_renaper = True
+        for campo, valor in extra.items():
+            setattr(self.form_b, campo, valor)
+        self.form_b.save()
+
+    def _cambiar_sexo(self, genero):
+        url = reverse("becas:formulario_actualizar_genero", args=[self.form_a.pk])
+        respuesta = self.client.post(url, {"genero": genero}, follow=True)
+        self.ciudadano.refresh_from_db()
+        return url, respuesta
+
+    def test_el_sexo_validado_en_otro_caso_de_la_persona_es_de_solo_lectura(self):
+        """B-SEG-02: el legajo es compartido; vale la regla más estricta de sus casos."""
+        variantes = {
+            "validado": {},
+            "forzado": {"identidad_forzada": True, "origen_validacion": Formulario.OrigenValidacion.FORZADA},
+            "rechazado": {"estado": Formulario.Estado.RECHAZADO},
+        }
+        for usuario in (self.admin, self.coord_a):
+            for nombre, extra in variantes.items():
+                with self.subTest(usuario=usuario.username, otro_caso=nombre):
+                    self._caso_validado_en_otro_segmento(**extra)
+                    self.client.force_login(usuario)
+
+                    url, respuesta = self._cambiar_sexo("M")
+
+                    self.assertEqual(self.ciudadano.genero, "F")
+                    self.assertFalse(TracaFormulario.objects.filter(formulario=self.form_a).exists())
+                    self.assertContains(respuesta, "el sexo es de solo lectura")
+                    self.assertNotContains(respuesta, url)
+
+    def test_el_sexo_faltante_se_completa_aunque_otro_caso_este_validado(self):
+        self._caso_validado_en_otro_segmento()
+        Ciudadano.objects.filter(pk=self.ciudadano.pk).update(genero="")
+        self.client.force_login(self.admin)
+
+        self._cambiar_sexo("M")
+
+        self.assertEqual(self.ciudadano.genero, "M")
+
+    def test_el_sexo_se_corrige_si_ningun_caso_de_la_persona_esta_validado(self):
+        self._caso_validado_en_otro_segmento(validado_renaper=False)
+        # Un caso validado de otra persona no cuenta.
+        otra = Ciudadano.objects.create(dni="60600601", nombre="Otra", apellido="Persona", genero="F")
+        Formulario.objects.create(relevamiento=self.rel_b, ciudadano=otra, validado_renaper=True)
+        self.client.force_login(self.admin)
+
+        self._cambiar_sexo("M")
+
+        self.assertEqual(self.ciudadano.genero, "M")
+
     @patch("programas.views.revision.consultar_persona")
     def test_admin_revalida_corrige_ciudadano_y_registra_traza(self, consultar):
         consultar.return_value = {
@@ -1914,6 +1967,7 @@ class ContextoDetalleTests(_BaseRevisionTest):
             "puede_enviar_siis",
             "puede_reenviar_aviso",
             "puede_revalidar_renaper",
+            "sexo_protegido",
             "puede_validar_siis",
             "puede_ver_cupo",
             "relevamiento",
