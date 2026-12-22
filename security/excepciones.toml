@@ -11,7 +11,8 @@
 #   vence_el  fecha en la que vuelve a bloquear
 #   ticket    dónde se sigue (ficha de la auditoría o issue)
 
-# Excepciones vigentes: ninguna. Es lo normal.
+# Excepciones vigentes: una, la de CVE-2026-137940 (Pillow, `PIL.ImageMath`, sin parche), al final del
+# archivo. Lo normal es que no haya ninguna.
 #
 # Las siete de twisted (Cambios 315 y 363, PR #988) se retiraron el 26/11/2026 al pinear
 # twisted 26.10.0, la primera final corregida: `pip-audit -r` de los tres
@@ -31,3 +32,9 @@
 #     motivo = "por qué se convive con ella hoy, en una frase"
 #     vence_el = 2027-01-02
 #     ticket = "FICHA o issue donde se sigue"
+
+[[pip_audit]]
+id = "CVE-2026-137940"
+motivo = "pillow 13.0.0 no tiene parche para PIL.ImageMath, que no se usa ni se carga; lo cubre core/tests/test_pillow_imagemath.py"
+vence_el = 2027-01-05
+ticket = "https://github.com/Mkdir-arg/Chaco-Back/issues/1530"
