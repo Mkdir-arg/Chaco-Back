@@ -265,6 +265,9 @@ input[type="checkbox"].nodo-switch:disabled {
    Mira el ancho del componente y no el de la ventana (paso 2, ficha y modal miden distinto); angosto,
    siguen las tarjetas. El HTML es el mismo: un campo oculto por su condición deja su lugar vacío. */
 .nodo-filas-repetibles--tabla { container-type: inline-size; }
+/* En navegadores viejos `container-type` encierra la lista del buscador: sin esto la tapa el grupo de abajo. */
+.nodo-filas-repetibles--tabla:focus-within { position: relative; z-index: 30; }
+/* Una regla por columna, acá y en `:nth-child` más abajo, hasta `MAXIMO_COLUMNAS_TABLA` (programas/forms_dinamicos.py). */
 .nodo-filas-repetibles--tabla[data-loop-columnas="1"] { --nodo-columnas: 1; }
 .nodo-filas-repetibles--tabla[data-loop-columnas="2"] { --nodo-columnas: 2; }
 .nodo-filas-repetibles--tabla[data-loop-columnas="3"] { --nodo-columnas: 3; }
@@ -341,6 +344,7 @@ input[type="checkbox"].nodo-switch:disabled {
     }
     .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos .nodo-field { padding-left: 8px; padding-right: 6px; font-size: 13px; }
     .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos input[type="date"].nodo-field { padding-left: 4px; padding-right: 2px; }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos .nodo-buscador__input { min-width: 0; }
 }
 .nodo-filas-repetibles__tope {
     margin-top: 6px;

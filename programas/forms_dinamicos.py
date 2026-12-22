@@ -276,6 +276,7 @@ def serializar_valor(valor):
 MARCA_FILA_NUEVA = "__FILA__"
 
 #: Un loop se carga en tabla si tiene hasta estas columnas y todas entran en un renglón.
+#: Si se sube, agregar las columnas nuevas en `nodo-forms.css` (`data-loop-columnas` y `:nth-child`).
 MAXIMO_COLUMNAS_TABLA = 5
 TIPOS_DE_UN_RENGLON = (TipoCampo.STRING, TipoCampo.INT, TipoCampo.DATE, TipoCampo.SELECTOR)
 
