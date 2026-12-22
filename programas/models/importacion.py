@@ -93,7 +93,11 @@ class FilaImportacion(TimeStamped):
     alta no salga a la red (E-2). Va en una tabla y no en un JSON de la importación para que el alta lea de a
     lotes y para que el historial no cargue los datos de todas las personas.
 
-    Solo existe mientras la importación está ``LISTA`` o ``EN_CURSO``: son datos personales, sin uso después.
+    ``formulario`` es el caso que se creó con ella, en la misma transacción: al reanudar, las que lo tienen no se
+    vuelven a crear.
+
+    Se borra al terminar, después de mandar el comprobante, o cuando otra subida reemplaza a una sin confirmar:
+    son datos personales, sin uso después.
     """
 
     importacion = models.ForeignKey(
@@ -103,6 +107,14 @@ class FilaImportacion(TimeStamped):
     datos = models.JSONField(verbose_name="Datos leídos")
     identidad = models.JSONField(verbose_name="Identidad resuelta")
     observaciones = models.JSONField(default=list, blank=True, verbose_name="Observaciones de la lectura")
+    formulario = models.ForeignKey(
+        "programas.Formulario",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="filas_importacion",
+        verbose_name="Caso creado",
+    )
 
     class Meta:
         verbose_name = "Fila de una importación"

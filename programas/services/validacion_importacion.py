@@ -100,11 +100,11 @@ def iniciar(relevamiento, archivo, usuario, *, ejecutor=None):
         importacion = ImportacionRelevamiento.objects.create(
             relevamiento=rel, usuario=usuario, archivo=archivo, latido=timezone.now()
         )
-        transaction.on_commit(partial(ejecutor or _en_un_hilo, partial(_trabajo, importacion.pk)))
+        transaction.on_commit(partial(ejecutor or en_un_hilo, partial(_trabajo, importacion.pk)))
     return importacion
 
 
-def _en_un_hilo(funcion):
+def en_un_hilo(funcion):
     def correr():
         try:
             funcion()
@@ -130,10 +130,10 @@ def _cerrar_anteriores(relevamiento):
             cambios.update(estado=Estado.CON_ERRORES, errores=[problema(REEMPLAZADA)], terminada_en=timezone.now())
         ImportacionRelevamiento.objects.filter(pk=anterior.pk).update(**cambios)
         anterior.filas.all().delete()
-        _borrar_tras_commit(anterior.archivo)
+        borrar_tras_commit(anterior.archivo)
 
 
-def _borrar_tras_commit(archivo):
+def borrar_tras_commit(archivo):
     if archivo:
         transaction.on_commit(partial(archivo.storage.delete, archivo.name))
 
@@ -166,7 +166,7 @@ def validar(importacion):
         return _terminar(importacion, errores=[problema(exc.messages[0])])
 
     latir = _Latido(importacion, len(lectura.filas))
-    padron = _revisar_contra_la_base(relevamiento, lectura)
+    padron = revisar_contra_la_base(relevamiento, lectura)
     identidades = {}
     if not any(error["fila"] is None for error in lectura.errores):
         # Con el archivo rechazado entero —más filas que lugares— no se sale a consultar por todas.
@@ -181,7 +181,7 @@ def validar(importacion):
     return _dejar_lista(importacion, lectura, identidades)
 
 
-def _revisar_contra_la_base(relevamiento, lectura):
+def revisar_contra_la_base(relevamiento, lectura):
     """Repetidos, duplicados, padrón y cupo del segmento (RN-4). Devuelve las filas del padrón."""
     convocatoria = relevamiento.convocatoria
     errores = lectura.errores
@@ -299,7 +299,7 @@ class _Latido:
 # ── Resultado ────────────────────────────────────────────────────────────────
 
 
-def _acotar(problemas):
+def acotar(problemas):
     if len(problemas) <= MAX_PROBLEMAS:
         return problemas
     return [*problemas[:MAX_PROBLEMAS], problema(f"Y {len(problemas) - MAX_PROBLEMAS} más.")]
@@ -333,7 +333,7 @@ def _dejar_lista(importacion, lectura, identidades):
             total_filas=len(lectura.filas),
             procesadas=0,
             errores=[],
-            advertencias=_acotar(lectura.advertencias),
+            advertencias=acotar(lectura.advertencias),
             latido=timezone.now(),
             modificado=timezone.now(),
         )
@@ -354,8 +354,8 @@ def _terminar(importacion, *, errores, lectura=None):
             ImportacionRelevamiento.objects.filter(pk=importacion.pk).update(
                 estado=Estado.CON_ERRORES,
                 archivo=nuevo,
-                errores=_acotar(errores),
-                advertencias=_acotar(lectura.advertencias) if lectura else [],
+                errores=acotar(errores),
+                advertencias=acotar(lectura.advertencias) if lectura else [],
                 total_filas=len(lectura.filas) if lectura else 0,
                 procesadas=0,
                 latido=ahora,
