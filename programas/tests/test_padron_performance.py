@@ -210,26 +210,38 @@ class ConsultasConstantesTests(_BaseCruce):
             f"el cruce pasó de {con_5} consultas con 5 casos a {con_25} con 25: volvió a escribir por caso",
         )
 
-    def test_crear_los_legajos_del_link_tampoco_crece(self):
-        """B-SEG-04: los casos del link sin validar llegan al cruce sin legajo."""
-        consultas = {}
-        for cantidad, base_dni in ((5, 30_500_000), (25, 30_600_000)):
-            convocatoria, relevamiento = self._convocatoria(f"link{cantidad}")
-            entradas = self._poblar(relevamiento, cantidad, base_dni)
-            Formulario.objects.filter(relevamiento=relevamiento).delete()
-            Ciudadano.objects.filter(dni__in=[e["dni"] for e in entradas]).delete()
-            Relevamiento.objects.filter(pk=relevamiento.pk).update(tipo=Relevamiento.Tipo.PUBLICO, territorial=None)
-            for entrada in entradas:
-                Formulario.objects.create(
-                    relevamiento=relevamiento,
-                    datos_identificacion={"dni": entrada["dni"], "sexo": entrada["sexo"], "origen": "manual"},
+    def _cruce_de_un_link(self, sufijo, cantidad, base_dni, legajo_previo):
+        convocatoria, relevamiento = self._convocatoria(sufijo)
+        entradas = self._poblar(relevamiento, cantidad, base_dni)
+        Formulario.objects.filter(relevamiento=relevamiento).delete()
+        Ciudadano.objects.filter(dni__in=[e["dni"] for e in entradas]).delete()
+        Relevamiento.objects.filter(pk=relevamiento.pk).update(tipo=Relevamiento.Tipo.PUBLICO, territorial=None)
+        for entrada in entradas:
+            Formulario.objects.create(
+                relevamiento=relevamiento,
+                datos_identificacion={"dni": entrada["dni"], "sexo": entrada["sexo"], "origen": "manual"},
+            )
+            if legajo_previo:
+                Ciudadano.objects.create(dni=entrada["dni"], **legajo_previo)
+        self._sembrar_padron(convocatoria, entradas)
+        with CaptureQueriesContext(connection) as capturadas:
+            self.assertEqual(validar_casos_pendientes(convocatoria), cantidad)
+        casos = Formulario.objects.filter(relevamiento=relevamiento)
+        self.assertFalse(casos.filter(ciudadano=None).exists())
+        self.assertFalse(casos.filter(ciudadano__genero="").exists())
+        self.assertEqual(all(caso.datos_siis for caso in casos), bool(legajo_previo))
+        return len(capturadas.captured_queries)
+
+    def test_los_legajos_del_link_tampoco_crecen_por_caso(self):
+        """B-SEG-04: los casos del link sin validar llegan al cruce sin legajo, y el legajo
+        puede no existir todavía o haber aparecido después del envío, con otro nombre."""
+        for indice, previo in enumerate((None, {"nombre": "Otro", "apellido": "Nombre"})):
+            with self.subTest(legajo_previo=previo):
+                base = 30_500_000 + indice * 200_000
+                self.assertEqual(
+                    self._cruce_de_un_link(f"link5-{indice}", 5, base, previo),
+                    self._cruce_de_un_link(f"link25-{indice}", 25, base + 100_000, previo),
                 )
-            self._sembrar_padron(convocatoria, entradas)
-            with CaptureQueriesContext(connection) as capturadas:
-                self.assertEqual(validar_casos_pendientes(convocatoria), cantidad)
-            consultas[cantidad] = len(capturadas.captured_queries)
-            self.assertFalse(Formulario.objects.filter(relevamiento=relevamiento, ciudadano=None).exists())
-        self.assertEqual(consultas[5], consultas[25])
 
     def test_la_version_por_caso_si_crecia(self):
         """Control del test de arriba: sin esto, un empate pasaría aunque el cruce no

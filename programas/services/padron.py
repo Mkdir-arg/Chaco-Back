@@ -575,11 +575,14 @@ def validar_casos_pendientes(objetivo, usuario=None):
     heredan (los que tienen padrón propio no se tocan). Solo casos pendientes
     y no forzados; nunca desvalida. Completa en el ciudadano lo vacío (no pisa)
     y deja traza por caso. Devuelve cuántos validó.
+
+    B-SEG-04: un caso del link público puede llegar sin legajo. Ahí el padrón le gana a
+    lo declarado, y el legajo se crea con esa identidad en el mismo cruce.
     """
     from core.performance.cache_utils import invalidar_ciudadanos_tras_commit
     from legajos.models import Ciudadano
     from programas.models import TracaFormulario
-    from programas.services.acreditacion import crear_legajos_del_cruce
+    from programas.services.acreditacion import vincular_legajos_del_cruce
     from programas.services.becas import trazas_de
 
     # El padrón entero en memoria (está acotado a 2 MB, cientos de filas): el
@@ -711,16 +714,15 @@ def validar_casos_pendientes(objetivo, usuario=None):
     for inicio in range(0, len(solo_constantes), LOTE_CASOS):
         Formulario.objects.filter(pk__in=solo_constantes[inicio : inicio + LOTE_CASOS]).update(**constantes)
     if con_json:
-        Formulario.objects.bulk_update(
-            con_json,
-            [*constantes, "datos_identificacion", "dni_titular"],
-            batch_size=200,
-        )
-        crear_legajos_del_cruce([f for f in con_json if isinstance(f.datos_identificacion, dict)])
+        campos = [*constantes, "datos_identificacion", "dni_titular"]
+        vinculados = vincular_legajos_del_cruce(con_json)
+        Formulario.objects.bulk_update(vinculados, [*campos, "ciudadano"], batch_size=200)
+        ya_escritos = {caso.pk for caso in vinculados}
+        Formulario.objects.bulk_update([f for f in con_json if f.pk not in ya_escritos], campos, batch_size=200)
     # ``bulk_update`` no dispara ``post_save``, así que la caché del legajo se avisa
     # a mano, una sola vez para todo el cruce (PERF-16).
     # Sin `claves_extra`: estos ya existían, así que ningún contador de la home cambia
-    # (RED-51). Los que nacen en el cruce los avisa ``crear_legajos_del_cruce``.
+    # (RED-51). Los que nacen en el cruce los avisa ``vincular_legajos_del_cruce``.
     invalidar_ciudadanos_tras_commit(ciudadanos_tocados)
     return len(solo_constantes) + len(con_json)
 

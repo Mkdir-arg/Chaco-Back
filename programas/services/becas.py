@@ -382,9 +382,9 @@ def _completar_contacto(ciudadano, formulario):
 _ETIQUETA_IDENTIDAD = {"nombre": "nombre", "apellido": "apellido", "fecha_nacimiento": "fecha de nacimiento"}
 
 
-def _anotar_identidad_acreditada(formulario, ciudadano, datos):
-    """SIIS-08: deja constancia cuando el legajo que ya existía no coincide con
-    la identidad que acreditó el padrón o Base de Personas.
+def marca_de_identidad_acreditada(ciudadano, datos):
+    """SIIS-08: la constancia de que el legajo que ya existía no coincide con la
+    identidad que acreditó el padrón o Base de Personas.
 
     Un legajo creado antes con datos autodeclarados —o falsos, G1-01— recibe un
     caso validado y se queda como estaba: se completan ``genero`` y ``localidad``
@@ -400,7 +400,9 @@ def _anotar_identidad_acreditada(formulario, ciudadano, datos):
     caso se destraba solo cuando alguien corrige el legajo, sin necesitar que
     nadie se acuerde de borrar una marca.
 
-    Devuelve True si tocó ``formulario.datos_siis``.
+    Devuelve ``(marca, cambios)`` —lo que se suma a ``datos_siis`` y las líneas de la
+    traza—, o ``(None, [])`` si no hay nada que anotar. No escribe: la usan el camino por
+    caso y el cruce del padrón, que va en lotes.
     """
     from programas.services.identidad import (
         CLAVE_IDENTIDAD_ACREDITADA,
@@ -410,7 +412,7 @@ def _anotar_identidad_acreditada(formulario, ciudadano, datos):
 
     origen = str(datos.get("origen") or "").strip().lower()
     if origen not in ORIGENES_ACREDITADOS:
-        return False
+        return None, []
     acreditada = {
         "nombre": datos.get("nombre") or "",
         "apellido": datos.get("apellido") or "",
@@ -419,18 +421,29 @@ def _anotar_identidad_acreditada(formulario, ciudadano, datos):
     }
     diferencias = diferencias_con_el_legajo(ciudadano, acreditada)
     if not diferencias:
-        return False
+        return None, []
+    cambios = [
+        (f"Identidad acreditada ({origen}) · {_ETIQUETA_IDENTIDAD[campo]}", del_legajo, acreditado)
+        for campo, (del_legajo, acreditado) in diferencias.items()
+    ]
+    return {CLAVE_IDENTIDAD_ACREDITADA: acreditada}, cambios
+
+
+def sumar_a_datos_siis(formulario, marca):
     corrientes = formulario.datos_siis if isinstance(formulario.datos_siis, dict) else {}
-    formulario.datos_siis = {**corrientes, CLAVE_IDENTIDAD_ACREDITADA: acreditada}
-    registrar_traza(
-        formulario,
-        None,
-        [
-            (f"Identidad acreditada ({origen}) · {_ETIQUETA_IDENTIDAD[campo]}", del_legajo, acreditado)
-            for campo, (del_legajo, acreditado) in diferencias.items()
-        ],
-    )
-    return True
+    formulario.datos_siis = {**corrientes, **marca}
+
+
+def _anotar_identidad_acreditada(formulario, ciudadano, datos):
+    """La marca de :func:`marca_de_identidad_acreditada` en un caso, con su traza.
+
+    Devuelve True si tocó ``formulario.datos_siis``.
+    """
+    marca, cambios = marca_de_identidad_acreditada(ciudadano, datos)
+    if marca:
+        sumar_a_datos_siis(formulario, marca)
+        registrar_traza(formulario, None, cambios)
+    return bool(marca)
 
 
 def alta_incompleta(formulario):
@@ -478,6 +491,14 @@ def datos_del_legajo(datos):
     }
 
 
+def completar_identidad(ciudadano, nuevos):
+    """Completa en memoria el sexo y la localidad que falten. Devuelve los campos tocados."""
+    completar = [campo for campo in ("genero", "localidad_id") if nuevos[campo] and not getattr(ciudadano, campo)]
+    for campo in completar:
+        setattr(ciudadano, campo, nuevos[campo])
+    return completar
+
+
 def _vincular_titular(formulario, *, solo_existente):
     """Vincula el caso a su legajo por DNI. Devuelve los campos del caso que cambió.
 
@@ -496,9 +517,7 @@ def _vincular_titular(formulario, *, solo_existente):
         nuevos = datos_del_legajo(datos)
         ciudadano, creado = Ciudadano.objects.get_or_create(dni=dni, defaults=nuevos)
         if not creado:
-            completar = [c for c in ("genero", "localidad_id") if nuevos[c] and not getattr(ciudadano, c)]
-            for campo in completar:
-                setattr(ciudadano, campo, nuevos[campo])
+            completar = completar_identidad(ciudadano, nuevos)
             if completar:
                 ciudadano.save(update_fields=[*completar, "modificado"])
             if _anotar_identidad_acreditada(formulario, ciudadano, datos):

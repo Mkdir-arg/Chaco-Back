@@ -173,8 +173,7 @@ class AprobacionTests(_Base):
         self.assertEqual((caso.ciudadano.nombre, caso.ciudadano.telefono), ("Real", "111"))
         self.assertEqual(caso.ciudadano.email, "real@correo.com")
 
-    @patch("programas.services.cupo.validar_aprobacion")
-    def test_aprobar_no_cambia_un_apoderado_ya_vinculado(self, _validar):
+    def _casos_con_el_apoderado_corregido(self, origen):
         """El DNI del apoderado se corrige en su legajo y el caso conserva el que se declaró."""
         for nombre, extra in {
             "app": {"relevamiento": self.rel_a, "created_by": self.territorial},
@@ -183,18 +182,29 @@ class AprobacionTests(_Base):
             with self.subTest(nombre):
                 Formulario.objects.all().delete()
                 Ciudadano.objects.all().delete()
-                caso = self._caso(origen="padron", **extra)
+                titular = Ciudadano.objects.create(dni=DNI, nombre="Real", apellido="Persona")
+                caso = self._caso(origen=origen, **extra)
+                self.assertEqual(caso.ciudadano, titular)
                 apoderada = caso.apoderado_ciudadano or Ciudadano.objects.create(dni="20111222", nombre="Ana")
                 apoderada.dni = "20999888"
                 apoderada.save()
                 Formulario.objects.filter(pk=caso.pk).update(apoderado_ciudadano=apoderada)
 
-                aprobar_o_poner_en_espera(Formulario.objects.get(pk=caso.pk), self.admin)
+                yield Formulario.objects.get(pk=caso.pk)
 
                 caso.refresh_from_db()
-                self.assertEqual(caso.estado, Formulario.Estado.APROBADO)
                 self.assertEqual(caso.apoderado_ciudadano, apoderada)
                 self.assertFalse(Ciudadano.objects.filter(dni="20111222").exists())
+
+    @patch("programas.services.cupo.validar_aprobacion")
+    def test_aprobar_no_cambia_un_apoderado_ya_vinculado(self, _validar):
+        for caso in self._casos_con_el_apoderado_corregido("padron"):
+            self.assertEqual(aprobar_o_poner_en_espera(caso, self.admin), "aprobado")
+
+    def test_validar_a_mano_no_cambia_un_apoderado_ya_vinculado(self):
+        for caso in self._casos_con_el_apoderado_corregido("manual"):
+            self._post("formulario_forzar_identidad", caso, {"motivo": "Presentó el DNI en la oficina"})
+            self.assertTrue(caso.identidad_forzada)
 
 
 class ComprobanteTests(_Base):

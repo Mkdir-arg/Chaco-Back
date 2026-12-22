@@ -1394,7 +1394,8 @@ def formulario_forzar_identidad(request, pk):
             ]
         )
         # Un caso del link sin legajo lo crea acá, con lo declarado que el operador da por bueno.
-        resolver_ciudadano_offline(formulario)
+        if not formulario.ciudadano_id:
+            resolver_ciudadano_offline(formulario)
         registrar_traza(
             formulario,
             request.user,
