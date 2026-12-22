@@ -185,7 +185,7 @@ persona en Dispositivos no las libera** (excepción a la D2 del Cambio 409, ver 
 4. En E5 la mesa ve enviado / recibido / diferencia, deja una **observación** (no cambia cantidades) y puede **reponer**: una
    entrega nueva precargada con lo que faltó.
 
-No hay stock ni depósitos: las cantidades son las del remito.
+Solo reciben kits los dispositivos cuyo tipo lleva stock de insumos: lo recibido entra a su stock. No hay depósito central.
 
 ### Etapa 5 · Seguir (E1)
 

@@ -787,6 +787,9 @@ class DetalleDeEntregaTests(BaseVistasKits):
         self.assertContains(respuesta, "No se puede reponer")
         self.assertNotContains(respuesta, "Reponer lo que faltó")
         self.assertIn("form_aceptar", respuesta.context)
+        self.assertContains(respuesta, "hasta que la mesa la acepte.")
+        self.assertNotContains(respuesta, "una de las dos salidas")
+        self.assertNotContains(respuesta, "Reponer arma otra entrega")
 
     def test_solo_de_mas_sin_stock_no_dice_que_no_se_puede_reponer(self):
         """No faltó nada: el motivo no es el stock."""

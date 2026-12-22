@@ -29,6 +29,8 @@ Va **dentro del `<form>` del consumidor**, que pone la card, el csrf y el pie. N
   `<auto_id>-ayuda` (la nombra `aria-describedby`) y el error por fila en `<auto_id>-error` con `data-error`.
 - Un `texto` vacío en una celda de `info` dibuja «—»; la `nota` va debajo en `text-xs text-body-subtle`.
 - Sin `filas` no dibuja nada. Lleva su propio `overflow-x-auto`.
+- Bajo `lg` ocupa el ancho del wrapper (`nodo-tabla-cantidades` en `nodo-tables.css`): los rótulos parten y el control
+  queda a la vista en el celular, sin desplazar de costado.
 - Los campos se arman con `programas/forms_cantidades.py` (`campo_de_cantidad`, con `help_text="Unidad: <unidad>."`,
   vacío si el insumo no tiene unidad, Cambio 631; ese `help_text` es lo que hace que `campo_control` agregue `<auto_id>-ayuda` al `aria-describedby` del control; el texto visible de ese
   `<span>` es `fila.unidad`, `_tabla_cantidades.html:32`) y su guarda: un insumo pedido que ya no tiene fila no se descarta en silencio. En

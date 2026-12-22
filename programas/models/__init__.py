@@ -4543,6 +4543,10 @@ class EnvioSIIS(models.Model):
     #: reintentos (:func:`~programas.services.proceso_masivo.casos_con_errores_agotados`).
     LIBERADO = "INCIERTO_LIBERADO"
 
+    #: Rechazos que decidió Datañach **sin llamar a SIIS** (``siis_envio._reservar``): la
+    #: pantalla no puede decir «Rechazado por SIIS» de un alta que SIIS nunca vio.
+    CODIGOS_SIN_LLAMAR_A_SIIS = frozenset({"ALTA_DE_OFICIO", "EXCLUIDO_POR_LISTA", "DUPLICADO_LOCAL"})
+
     #: **No es una columna.** Lo marca el servicio en el objeto que devuelve:
     #: ``True`` si este intento lo hizo esta llamada, ``False`` si lo que volvió
     #: es un envío que ya estaba. Lo usa el freno para no contar como falla de
@@ -4633,6 +4637,16 @@ class EnvioSIIS(models.Model):
         if "update_fields" in kwargs and kwargs["update_fields"] is not None:
             kwargs["update_fields"] = {*kwargs["update_fields"], "vigente", "clave_persona_plan"}
         return super().save(*args, **kwargs)
+
+    @property
+    def frenado_sin_llamar(self):
+        """El rechazo es una regla de Datañach, no una respuesta de SIIS."""
+        return self.estado == self.Estado.RECHAZADO and self.codigo_error in self.CODIGOS_SIN_LLAMAR_A_SIIS
+
+    @property
+    def estado_visible(self):
+        """El rótulo del estado en pantalla, sin atribuirle a SIIS lo que frenó Datañach."""
+        return "No informado" if self.frenado_sin_llamar else self.get_estado_display()
 
     @property
     def reintentable(self):

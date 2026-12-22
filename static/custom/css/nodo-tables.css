@@ -104,4 +104,15 @@ tfoot > tr > td.nodo-col-acciones {
         width: max-content;
         min-width: 100%;
     }
+    /* La tabla de cantidades no: el control es la última columna y quedaba fuera de la vista en el celular.
+       Ocupa el wrapper y los rótulos parten; el scroll queda solo para lo que no entra. */
+    .overflow-x-auto > table.nodo-tabla-cantidades {
+        width: 100%;
+        min-width: 100%; /* gana al max(32rem, 100%) de responsive.css */
+    }
+    .nodo-tabla-cantidades .nodo-th,
+    .nodo-tabla-cantidades .nodo-td {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
 }
