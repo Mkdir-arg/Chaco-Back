@@ -27,7 +27,7 @@ REPORTES = {
     },
     "produccion": {
         "titulo": "Producción territorial",
-        "descripcion": "Actividad y resultados de cada territorial en un período.",
+        "descripcion": "Actividad y resultados de cada territorial en un período. No cuenta los casos importados por Excel.",
         "funcion": datasets.reporte_produccion,
     },
     "embudo": {

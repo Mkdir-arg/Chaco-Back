@@ -27,6 +27,7 @@ from programas.models import (
     ValidacionSIS,
 )
 from programas.services.autorizacion import programa_becas
+from programas.services.marca_importacion import marcar as marcar_importado
 from programas.services.reportes_becas import (
     beneficiarios_queryset,
     reporte_avance,
@@ -180,6 +181,17 @@ class ReportesBecasTests(TestCase):
         self.assertEqual(fila_avance[14:17], (0, "100.0%", "1/300"))
         fila_produccion = produccion.filas[0]
         self.assertEqual(fila_produccion[5:9], (2, 1, 1, "50.0%"))
+
+    def test_produccion_no_cuenta_los_importados(self):
+        """CA-13: 5 de campo y 20 importados en el mismo relevamiento son 5 del territorial."""
+        for _ in range(5):
+            self._formulario(self.rel_propio, Formulario.Estado.APROBADO)
+        for _ in range(20):
+            marcar_importado(self._formulario(self.rel_propio, Formulario.Estado.APROBADO), self.admin)
+
+        filas = reporte_produccion(self.admin, segmento_id=self.segmento.pk).filas
+
+        self.assertEqual([fila[5:9] for fila in filas], [(5, 5, 0, "100.0%")])
 
     def test_avance_mantiene_query_count_con_muchos_formularios(self):
         reporte_avance(self.admin)
