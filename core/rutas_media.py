@@ -41,6 +41,8 @@ PREFIJO_FOTO_INSPECCION = "dispositivos/inspecciones/"
 PREFIJO_ADJUNTO_BECAS = "becas/adjuntos/"
 #: Excel del padrón de habilitados (convocatoria y relevamiento).
 PREFIJO_PADRON_BECAS = "becas/padrones/"
+#: Excel de personas importado a un relevamiento (``programas.ImportacionRelevamiento``, #1471).
+PREFIJO_IMPORTACION_BECAS = "becas/importaciones/"
 #: Imágenes del .zip del cuerpo de una campaña (``notificaciones.ImagenCampana``, Cambio 285).
 #: Va **antes** que el prefijo general de notificaciones en ``REGLAS``: es más largo. Por
 #: ``/media/`` las baja quien ve las campañas; al destinatario le llegan incrustadas en el correo
@@ -93,6 +95,11 @@ def ruta_solicitud_merendero(instance, filename):
     El programa Merenderos se borró (Cambio 452) y ya nada sube por acá.
     """
     return f"merenderos/solicitudes/{timezone.now():%Y/%m}/{nombre_opaco(filename)}"
+
+
+def ruta_importacion_becas(instance, filename):
+    """El Excel de personas de una importación: datos personales, nombre opaco."""
+    return f"{PREFIJO_IMPORTACION_BECAS}{timezone.now():%Y/%m}/{nombre_opaco(filename)}"
 
 
 def ruta_adjunto_bitacora(instance, filename):

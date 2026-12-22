@@ -6946,5 +6946,7 @@ class TrazaEntrega(models.Model):
         raise ValidationError("Las trazas de una entrega no se eliminan.")
 
 
-# Stock de insumos (análisis 010): vive en su módulo; se importa al final para que `programas.models` los exponga.
+# Viven en su módulo; se importan al final para que `programas.models` los exponga: importación de personas por Excel
+# (análisis #1470) y stock de insumos (análisis 010).
+from programas.models.importacion import ImportacionRelevamiento  # noqa: E402,F401
 from programas.models.stock import MovimientoStock, OperacionStock, SaldoStock  # noqa: E402,F401

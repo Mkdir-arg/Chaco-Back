@@ -69,6 +69,7 @@ CLAVES_ROLES_BECAS = {
 # becas.relevamiento.publico: RN-P13, análisis #289 (Cambios 41 y 91).
 # Las cuatro ``*.eliminar`` (baja lógica en cascada) tampoco las siembra nadie: se tildan
 # a mano desde Roles y el arranque las conserva (decisión del usuario, 18/11/2026).
+# becas.relevamiento.importar: misma regla (#1471); crea casos de a cientos, se tilda a quien corresponda.
 CAPACIDADES_OPT_IN = frozenset(
     {
         "becas.relevamiento.publico",
@@ -76,6 +77,7 @@ CAPACIDADES_OPT_IN = frozenset(
         "becas.segmento.eliminar",
         "becas.convocatoria.eliminar",
         "becas.relevamiento.eliminar",
+        "becas.relevamiento.importar",
     }
 )
 
