@@ -11,6 +11,7 @@
    Para vaciar los errores de un form desde la pantalla (p. ej. al reabrir un modal):
    window.becasAjax.limpiarErrores(form), que también saca aria-invalid y aria-describedby.
    Contrato JSON: {ok,target,html,message} · {ok,redirect,message} ·
+   `nivel` opcional en un {ok}: el tipo del aviso cuando lo pedido salió pero hay algo para mirar («warning»); con `message` vacío no hay aviso, porque la pantalla ya lo muestra ·
    400 {ok:false,errors} · 401 {ok:false,message,redirect} (sesión vencida: navega a `redirect` del mismo origen, con `next` = la página actual) ·
    409 {confirm_required,message}.{% endcomment %}
 <script>
@@ -285,7 +286,7 @@
         }
         if (form.getAttribute('data-reset') !== 'false') form.reset();
         window.dispatchEvent(new CustomEvent('becas-saved', { detail: data }));
-        aviso('success', data.message || 'Guardado.');
+        if (data.message !== '') aviso(data.nivel || 'success', data.message || 'Guardado.');
       } else if (r.status === 400 && data.errors) {
         mostrarErrores(form, data.errors);
       } else if (r.status === 409 && data.confirm_required) {

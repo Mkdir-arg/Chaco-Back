@@ -1,0 +1,9 @@
+{% comment %}Modal «Importar personas» (tarea 1475). El cuerpo y el pie son un fragmento que `becas-importacion.js` reemplaza al avanzar: sigue lo que pasa en el servidor, así que se puede cerrar y volver a abrir.{% endcomment %}
+<div x-show="modalImportar" x-cloak x-becas-modal="modalImportar" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="modalImportar=false"></div>
+  <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" @click.stop
+       role="dialog" aria-modal="true" aria-labelledby="modal-importar-titulo">
+    {% include "programas/becas/_modal_header.html" with titulo="Importar personas" titulo_id="modal-importar-titulo" subtitulo=relevamiento.nombre icono="fa-file-import" cerrar="modalImportar=false" %}
+    <div id="importacion-paso" class="flex flex-col flex-1 min-h-0" tabindex="-1">{% include "programas/becas/relevamientos/_importacion_paso.html" %}</div>
+  </div>
+</div>

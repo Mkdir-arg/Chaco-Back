@@ -1,0 +1,12 @@
+{% comment %}Lista de errores o advertencias de una importación. Contexto: `titulo`, `importacion_problemas`, `importacion_problemas_sin_mostrar`.{% endcomment %}
+<div>
+  <p class="text-sm font-semibold text-heading mb-2">{{ titulo }}</p>
+  <ul class="space-y-1 text-sm text-body">
+    {% for p in importacion_problemas %}
+    <li>{% if p.fila and p.cantidad|default:1 == 1 %}<strong class="text-heading">Fila {{ p.fila }}</strong>{% if p.columna %} · {{ p.columna }}{% endif %}: {% endif %}{{ p.mensaje }}{% if p.fila and p.cantidad > 1 %} <span class="text-body-subtle">({{ p.cantidad }} filas)</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% if importacion_problemas_sin_mostrar %}
+  <p class="mt-2 text-xs text-body-subtle">Hay {{ importacion_problemas_sin_mostrar }} más que no se muestran acá.</p>
+  {% endif %}
+</div>

@@ -1,0 +1,84 @@
+{% comment %}Cuerpo y pie del modal «Importar personas», según en qué quedó la última importación.
+Contexto: `contexto_importaciones` (programas/selectors/importaciones.py).{% endcomment %}
+<div class="px-6 py-6 space-y-5 overflow-y-auto min-h-0 flex-1">
+  {% include "components/_stepper.html" with pasos=importacion_pasos paso_actual=importacion_paso %}
+
+  {% if importacion.corriendo and importacion.estado == "VALIDANDO" %}
+    {% include "components/_alerta.html" with tono="info" icono="hourglass-half" titulo="Estamos revisando el archivo." texto="Todavía no se importó a nadie. Podés cerrar esta ventana y volver después." %}
+    {% if importacion.total_filas %}{% include "components/_contador_avance.html" with hechos=importacion.procesadas total=importacion.total_filas etiqueta="revisadas" nombre="Avance de la revisión" only %}{% endif %}
+
+  {% elif importacion.estado == "EN_CURSO" %}
+    {% if importacion.interrumpida %}
+    {% include "programas/becas/relevamientos/_importacion_interrumpida.html" %}
+    {% else %}
+    {% include "components/_alerta.html" with tono="info" icono="hourglass-half" titulo="Estamos creando los casos." texto="Podés cerrar esta ventana: el avance se ve en «Importaciones», abajo de los datos del relevamiento." %}
+    {% endif %}
+    {% include "components/_contador_avance.html" with hechos=importacion.procesadas total=importacion.total_filas etiqueta="importadas" nombre="Avance de la importación" only %}
+
+  {% elif importacion.estado == "LISTA" %}
+    {% with r=importacion_resumen %}
+    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+      <div><dt class="text-body-subtle">Personas para importar</dt><dd class="text-heading font-bold text-xl">{{ r.personas }}</dd></div>
+      <div><dt class="text-body-subtle">Cupo del relevamiento</dt><dd class="text-heading font-bold text-xl">{% if r.amplia_cupo %}Suma {{ r.amplia_cupo }} lugar{{ r.amplia_cupo|pluralize:"es" }}{% else %}No cambia{% endif %}</dd></div>
+      {% if r.libres_segmento is not None %}<div><dt class="text-body-subtle">Lugares libres del segmento</dt><dd class="text-heading font-bold text-xl">{{ r.libres_segmento }}</dd></div>{% endif %}
+      <div><dt class="text-body-subtle">Advertencias</dt><dd class="text-heading font-bold text-xl">{{ r.advertencias }}</dd></div>
+    </dl>
+    {% endwith %}
+    {% if importacion_motivo %}
+    {% include "components/_alerta.html" with tono="danger" titulo="Ahora no se puede importar" texto=importacion_motivo %}
+    {% else %}
+    {% include "components/_alerta.html" with tono="warning" role="status" titulo="Una vez confirmada no se puede cancelar" texto="Los casos quedan pendientes de revisión y el relevamiento ya no se va a poder eliminar." %}
+    {% endif %}
+    {% if importacion_problemas %}
+    {% include "programas/becas/relevamientos/_importacion_problemas.html" with titulo="Advertencias: no frenan la importación" %}
+    {% endif %}
+    <form id="form-importacion-confirmar" method="post" action="{% url 'becas:relevamiento_importacion_confirmar' relevamiento.pk importacion.pk %}" data-ajax>
+      {% csrf_token %}
+      <p class="text-xs text-fg-danger hidden" data-error="__all__" role="alert"></p>
+    </form>
+    {% if not importacion_motivo %}
+    <details class="text-sm">
+      <summary class="cursor-pointer font-semibold text-fg-brand">Subir otro archivo en lugar de este</summary>
+      <div class="mt-3 space-y-3">
+        {% include "programas/becas/relevamientos/_importacion_subir.html" %}
+        <button type="submit" form="form-importacion" class="btn-nodo btn-tertiary btn-sm">Revisar archivo</button>
+      </div>
+    </details>
+    {% endif %}
+
+  {% else %}
+    {% if importacion.estado == "CON_ERRORES" %}
+      {% include "components/_alerta.html" with tono="danger" titulo="No se importó a nadie" texto="Corregí estos errores en el Excel y volvé a subirlo." %}
+      {% include "programas/becas/relevamientos/_importacion_problemas.html" with titulo="Errores" %}
+      {% if importacion.archivo %}
+      <a href="{{ importacion.archivo.url }}" class="btn-nodo btn-tertiary btn-sm" download>
+        <i class="fas fa-download" aria-hidden="true"></i> Descargar el Excel con los errores marcados
+      </a>
+      {% endif %}
+    {% elif importacion.estado == "VALIDANDO" %}
+      {% include "components/_alerta.html" with tono="warning" titulo="La revisión se interrumpió" texto="No se importó a nadie. Volvé a subir el archivo." %}
+    {% elif importacion.estado == "TERMINADA" %}
+      {% url 'becas:relevamiento_detalle' relevamiento.pk as url_detalle %}
+      {% with n=importacion.total_filas|stringformat:"d" %}
+      {% include "components/_alerta.html" with tono="success" titulo="Terminó la última importación" texto="Personas importadas: "|add:n accion_url=url_detalle|add:"?tab=formularios" accion_texto="Ver personas" %}{% endwith %}
+    {% endif %}
+    {% if importacion_motivo %}
+    {% include "components/_alerta.html" with tono="warning" titulo="Ahora no se puede importar" texto=importacion_motivo %}
+    {% else %}
+    <div class="space-y-2">
+      <p class="text-sm text-body">Completá la plantilla con una persona por fila. Está armada con las preguntas de este relevamiento.</p>
+      <a href="{% url 'becas:relevamiento_importacion_plantilla' relevamiento.pk %}" class="btn-nodo btn-tertiary btn-sm">
+        <i class="fas fa-download" aria-hidden="true"></i> Descargar plantilla
+      </a>
+    </div>
+    {% include "programas/becas/relevamientos/_importacion_subir.html" %}
+    {% endif %}
+  {% endif %}
+</div>
+{% if importacion.estado == "LISTA" and not importacion_motivo %}
+{% include "programas/becas/_modal_footer.html" with cancelar="modalImportar=false" cancelar_texto="Cerrar" form_id="form-importacion-confirmar" accion_texto="Confirmar importación" %}
+{% elif importacion.corriendo or importacion.estado == "EN_CURSO" or importacion_motivo %}
+{% include "programas/becas/_modal_footer.html" with cancelar="modalImportar=false" cancelar_texto="Cerrar" %}
+{% else %}
+{% include "programas/becas/_modal_footer.html" with cancelar="modalImportar=false" cancelar_texto="Cerrar" form_id="form-importacion" accion_texto="Revisar archivo" %}
+{% endif %}
