@@ -11,6 +11,7 @@ from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 from openpyxl import load_workbook
 
+from core.models import Localidad, Municipio, Provincia
 from legajos.models import Ciudadano
 from programas.models import (
     FilaImportacion,
@@ -334,10 +335,24 @@ class ResultadoTests(BaseValidacion):
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
 
+        fuentes = PreguntaGlobal.FuenteOpciones
+        chaco = Provincia.objects.create(nombre="Chaco")
+        Localidad.objects.create(
+            nombre="Resistencia", municipio=Municipio.objects.create(nombre="San Fernando", provincia=chaco)
+        )
+        provincia = self._pregunta("Provincia", TipoCampo.SELECTOR, fuente_opciones=fuentes.PROVINCIA)
+        localidad = self._pregunta(
+            "Localidad",
+            TipoCampo.SELECTOR,
+            fuente_opciones=fuentes.LOCALIDAD,
+            depende_de_id=int(provincia.removeprefix("pg-")),
+        )
+        donde = {provincia: "Chaco", localidad: "Resistencia"}
+
         medidas = []
         for cantidad in (2, 20):
             with CaptureQueriesContext(connection) as consultas:
-                self._validar(self._personas(cantidad))
+                self._validar(self._personas(cantidad, **donde))
             medidas.append(len(consultas))
         # La segunda subida además cierra la primera.
         self.assertLessEqual(medidas[1] - medidas[0], 4, medidas)

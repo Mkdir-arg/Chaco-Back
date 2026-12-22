@@ -20,10 +20,15 @@ from django.db import OperationalError, close_old_connections, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
+from core.hilos import en_un_hilo
 from programas.models import Convocatoria, FilaImportacion, Formulario, ImportacionRelevamiento, Relevamiento
 from programas.services.becas import resolver_ciudadano_offline
 from programas.services.campo import PREFIJO_DEL_EXCEL, aplicar_revision, revisar_carga
-from programas.services.inscripcion_publica import dnis_en_convocatoria, enviar_confirmacion_inscripcion
+from programas.services.inscripcion_publica import (
+    caso_en_convocatoria,
+    dnis_en_convocatoria,
+    enviar_confirmacion_inscripcion,
+)
 from programas.services.lectura_importacion import FilaLeida, Lectura
 from programas.services.marca_importacion import marcar
 from programas.services.personas import fecha_iso
@@ -38,7 +43,6 @@ from programas.services.validacion_importacion import (
     SIN_SENAL,
     acotar,
     borrar_tras_commit,
-    en_un_hilo,
     motivo_no_importable,
     revisar_contra_la_base,
 )
@@ -167,10 +171,12 @@ def _crear_lote(importacion_pk, foto):
         relevamiento.save(update_fields=["cupo_maximo", "modificado"])
         importacion.cupo_ampliado += faltan
 
-    # A3b: el que entró por otro canal durante la corrida no deja la fila afuera. Se marca, como en la app.
-    con_caso = dnis_en_convocatoria(relevamiento.convocatoria, [fila.datos["persona"]["dni"] for fila in filas])
+    # A3b: el que entró por otro canal durante la corrida no deja la fila afuera. Se marca, como en la app,
+    # con el caso previo: sin él la revisión no puede resolver el conflicto.
+    repetidos = dnis_en_convocatoria(relevamiento.convocatoria, [fila.datos["persona"]["dni"] for fila in filas])
+    previos = {dni: caso_en_convocatoria(relevamiento.convocatoria, dni) for dni in repetidos}
     for fila in filas:
-        fila.formulario = _crear_caso(relevamiento, importacion, fila, foto, con_caso)
+        fila.formulario = _crear_caso(relevamiento, importacion, fila, foto, previos)
     FilaImportacion.objects.bulk_update(filas, ["formulario"])
 
     importacion.procesadas += len(filas)
@@ -179,7 +185,7 @@ def _crear_lote(importacion_pk, foto):
     return len(filas)
 
 
-def _crear_caso(relevamiento, importacion, fila, foto, con_caso):
+def _crear_caso(relevamiento, importacion, fila, foto, previos):
     """Un caso ``ENVIADO`` con las reglas del link y de la app (RN-7, RN-11)."""
     leida = fila.datos["persona"]
     identidad = fila.identidad
@@ -213,7 +219,8 @@ def _crear_caso(relevamiento, importacion, fila, foto, con_caso):
         created_by=importacion.usuario,
         validado_renaper=validado,
         origen_validacion=origen if validado else "",
-        conflicto_duplicado=leida["dni"] in con_caso,
+        conflicto_duplicado=leida["dni"] in previos,
+        duplicado_de=previos.get(leida["dni"]),
         observaciones_carga="\n".join(PREFIJO_DEL_EXCEL + linea for linea in fila.observaciones) or None,
     )
     marcar(formulario, importacion.usuario)
