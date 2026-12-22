@@ -558,7 +558,8 @@ def datos_de_fila(fila):
     }
 
 
-def _identidad_del_caso(formulario):
+def identidad_del_caso(formulario):
+    """``(dni, sexo)`` del legajo, o de lo que se declaró si el caso todavía no tiene legajo."""
     if formulario.ciudadano_id:
         return formulario.ciudadano.dni, formulario.ciudadano.genero
     datos = formulario.datos_identificacion if isinstance(formulario.datos_identificacion, dict) else {}
@@ -574,10 +575,14 @@ def validar_casos_pendientes(objetivo, usuario=None):
     heredan (los que tienen padrón propio no se tocan). Solo casos pendientes
     y no forzados; nunca desvalida. Completa en el ciudadano lo vacío (no pisa)
     y deja traza por caso. Devuelve cuántos validó.
+
+    B-SEG-04: un caso del link público puede llegar sin legajo. Ahí el padrón le gana a
+    lo declarado, y el legajo se crea con esa identidad en el mismo cruce.
     """
     from core.performance.cache_utils import invalidar_ciudadanos_tras_commit
     from legajos.models import Ciudadano
     from programas.models import TracaFormulario
+    from programas.services.acreditacion import vincular_legajos_del_cruce
     from programas.services.becas import trazas_de
 
     # El padrón entero en memoria (está acotado a 2 MB, cientos de filas): el
@@ -647,7 +652,7 @@ def validar_casos_pendientes(objetivo, usuario=None):
     for leidos, formulario in enumerate(pendientes.iterator(chunk_size=2000)):
         if leidos and leidos % 2000 == 0:
             _descargar_acumulado()
-        dni, sexo = _identidad_del_caso(formulario)
+        dni, sexo = identidad_del_caso(formulario)
         fila = filas.get((normalizar_dni(dni), normalizar_sexo(sexo)))
         if fila is None:
             continue
@@ -678,7 +683,9 @@ def validar_casos_pendientes(objetivo, usuario=None):
                 ("apellido", fila.apellido),
                 ("fecha_nacimiento", fila.fecha_nacimiento.isoformat() if fila.fecha_nacimiento else ""),
             ):
-                if valor and not datos.get(campo):
+                # Gana el padrón: con esta identidad se crea el legajo, y lo que ya
+                # estaba lo tipeó la persona sin que nadie lo validara (B-SEG-04).
+                if valor:
                     datos[campo] = valor
             if fila.localidad_id and not datos.get("localidad_id"):
                 datos["localidad_id"] = fila.localidad_id
@@ -707,15 +714,15 @@ def validar_casos_pendientes(objetivo, usuario=None):
     for inicio in range(0, len(solo_constantes), LOTE_CASOS):
         Formulario.objects.filter(pk__in=solo_constantes[inicio : inicio + LOTE_CASOS]).update(**constantes)
     if con_json:
-        Formulario.objects.bulk_update(
-            con_json,
-            [*constantes, "datos_identificacion", "dni_titular"],
-            batch_size=200,
-        )
+        campos = [*constantes, "datos_identificacion", "dni_titular"]
+        vinculados = vincular_legajos_del_cruce(con_json)
+        Formulario.objects.bulk_update(vinculados, [*campos, "ciudadano"], batch_size=200)
+        ya_escritos = {caso.pk for caso in vinculados}
+        Formulario.objects.bulk_update([f for f in con_json if f.pk not in ya_escritos], campos, batch_size=200)
     # ``bulk_update`` no dispara ``post_save``, así que la caché del legajo se avisa
     # a mano, una sola vez para todo el cruce (PERF-16).
-    # Sin `claves_extra`: el cruce **no** da de alta ni borra ciudadanos, así que ningún
-    # contador de la home cambia (RED-51; antes era el parámetro `contadores=False`).
+    # Sin `claves_extra`: estos ya existían, así que ningún contador de la home cambia
+    # (RED-51). Los que nacen en el cruce los avisa ``vincular_legajos_del_cruce``.
     invalidar_ciudadanos_tras_commit(ciudadanos_tocados)
     return len(solo_constantes) + len(con_json)
 

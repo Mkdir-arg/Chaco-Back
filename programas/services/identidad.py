@@ -29,6 +29,7 @@ from programas.models import Formulario
 from programas.services.padron import (
     datos_de_fila,
     fila_padron,
+    identidad_del_caso,
     normalizar_dni,
     normalizar_sexo,
     objetivo_con_identidad,
@@ -42,7 +43,7 @@ ORIGEN_MANUAL = "manual"
 #: Los dos orígenes que acreditan identidad: el resto es lo que la persona dijo.
 ORIGENES_ACREDITADOS = (ORIGEN_PADRON, ORIGEN_PERSONAS)
 
-_CAMPOS_COMPARADOS = ("nombre", "apellido", "fecha_nacimiento")
+CAMPOS_COMPARADOS = ("nombre", "apellido", "fecha_nacimiento")
 
 #: Clave de ``Formulario.datos_siis`` con la identidad acreditada de un caso cuyo
 #: legajo ya existía y dice otra cosa (SIIS-08). Empieza con ``_`` porque el
@@ -72,7 +73,7 @@ def diferencias_con_el_legajo(ciudadano, acreditada):
     """
     acreditada = acreditada if isinstance(acreditada, dict) else {}
     diferencias = {}
-    for campo in _CAMPOS_COMPARADOS:
+    for campo in CAMPOS_COMPARADOS:
         del_legajo = getattr(ciudadano, campo, None)
         acreditado = acreditada.get(campo)
         if campo == "fecha_nacimiento":
@@ -92,14 +93,17 @@ def sexo_protegido(formulario):
 
     El legajo es uno solo para todos los casos de la persona, así que vale la regla
     más estricta: alcanza con que **alguno** tenga la identidad validada, sea del
-    segmento que sea. Un legajo sin sexo se puede completar siempre.
+    segmento que sea. Un legajo sin sexo se puede completar siempre. Si el caso no tiene
+    legajo vale lo mismo para el sexo declarado.
 
     Usa ``persona_validada`` si el caso ya lo trae anotado (:func:`casos_validados_de`).
     """
-    if not formulario.ciudadano_id or not formulario.ciudadano.genero:
+    if not identidad_del_caso(formulario)[1]:
         return False
     if formulario.validado_renaper:
         return True
+    if not formulario.ciudadano_id:
+        return False
     anotado = getattr(formulario, "persona_validada", None)
     return anotado if anotado is not None else casos_validados_de(formulario.ciudadano_id).exists()
 
@@ -187,7 +191,7 @@ def identificar(objetivo, dni, sexo, fila=_SIN_BUSCAR):
         del_padron = resultado["datos"]
         resultado["diferencias"] = {
             campo: (del_padron.get(campo) or "", oficiales[campo])
-            for campo in _CAMPOS_COMPARADOS
+            for campo in CAMPOS_COMPARADOS
             if oficiales[campo] and str(del_padron.get(campo) or "") != str(oficiales[campo])
         }
         # La Gran Base no trae localidad: se conserva la del padrón.

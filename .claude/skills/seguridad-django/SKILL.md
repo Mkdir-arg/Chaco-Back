@@ -40,6 +40,8 @@ a las piezas reales.
 - La **inscripción pública por token** es anónima: el token es la única llave. Nada de
   ids correlativos en esas URLs, validar el estado del relevamiento en el servidor, y no
   devolver datos de otra persona en errores ni en respuestas de validación.
+- **Ningún dato tipeado en una superficie anónima escribe en un legajo sin validación de identidad o
+  revisión humana** (patrón: `services/becas.py::carga_anonima_sin_aprobar`).
 - **Todo recurso finito que se consume desde la superficie anónima define qué estados lo liberan**
   (patrón: `Relevamiento.lugares_ocupados`, donde el caso rechazado devuelve su lugar).
 - `media/` pasa siempre por `media_protegida` (sesión + pertenencia por archivo). Un

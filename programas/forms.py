@@ -2173,7 +2173,9 @@ class CupoRelevamientoForm(forms.ModelForm):
         cupo = self.cleaned_data["cupo_maximo"]
         utilizados = self.instance.lugares_ocupados
         if cupo < utilizados:
-            raise forms.ValidationError(f"No puede reducirse por debajo de las {utilizados} personas ya relevadas.")
+            raise forms.ValidationError(
+                f"No puede reducirse por debajo de las {utilizados} {self.instance.rotulo_lugares_ocupados}."
+            )
         return cupo
 
 

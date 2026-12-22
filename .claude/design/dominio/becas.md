@@ -185,6 +185,9 @@ El control de sexo se edita solo con la clave `sexo_protegido` en falso; si no, 
 calcula `programas/services/identidad.py`, la misma función que usa la vista al guardar: el template
 no vuelve a decidir con `validado_renaper`.
 
+Un caso del link público sin identidad validada puede no tener legajo: el DNI lleva al lado «sin
+legajo hasta validar la identidad» y el control de sexo corrige lo declarado en el caso.
+
 ## Mapa del lugar de la toma, en el detalle del caso
 
 Evidencia: `programas/templates/programas/becas/revision/_detalle/_trazabilidad.html`.

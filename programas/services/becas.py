@@ -382,9 +382,9 @@ def _completar_contacto(ciudadano, formulario):
 _ETIQUETA_IDENTIDAD = {"nombre": "nombre", "apellido": "apellido", "fecha_nacimiento": "fecha de nacimiento"}
 
 
-def _anotar_identidad_acreditada(formulario, ciudadano, datos):
-    """SIIS-08: deja constancia cuando el legajo que ya existía no coincide con
-    la identidad que acreditó el padrón o Base de Personas.
+def marca_de_identidad_acreditada(ciudadano, datos):
+    """SIIS-08: la constancia de que el legajo que ya existía no coincide con la
+    identidad que acreditó el padrón o Base de Personas.
 
     Un legajo creado antes con datos autodeclarados —o falsos, G1-01— recibe un
     caso validado y se queda como estaba: se completan ``genero`` y ``localidad``
@@ -400,7 +400,9 @@ def _anotar_identidad_acreditada(formulario, ciudadano, datos):
     caso se destraba solo cuando alguien corrige el legajo, sin necesitar que
     nadie se acuerde de borrar una marca.
 
-    Devuelve True si tocó ``formulario.datos_siis``.
+    Devuelve ``(marca, cambios)`` —lo que se suma a ``datos_siis`` y las líneas de la
+    traza—, o ``(None, [])`` si no hay nada que anotar. No escribe: la usan el camino por
+    caso y el cruce del padrón, que va en lotes.
     """
     from programas.services.identidad import (
         CLAVE_IDENTIDAD_ACREDITADA,
@@ -410,7 +412,7 @@ def _anotar_identidad_acreditada(formulario, ciudadano, datos):
 
     origen = str(datos.get("origen") or "").strip().lower()
     if origen not in ORIGENES_ACREDITADOS:
-        return False
+        return None, []
     acreditada = {
         "nombre": datos.get("nombre") or "",
         "apellido": datos.get("apellido") or "",
@@ -419,18 +421,29 @@ def _anotar_identidad_acreditada(formulario, ciudadano, datos):
     }
     diferencias = diferencias_con_el_legajo(ciudadano, acreditada)
     if not diferencias:
-        return False
+        return None, []
+    cambios = [
+        (f"Identidad acreditada ({origen}) · {_ETIQUETA_IDENTIDAD[campo]}", del_legajo, acreditado)
+        for campo, (del_legajo, acreditado) in diferencias.items()
+    ]
+    return {CLAVE_IDENTIDAD_ACREDITADA: acreditada}, cambios
+
+
+def sumar_a_datos_siis(formulario, marca):
     corrientes = formulario.datos_siis if isinstance(formulario.datos_siis, dict) else {}
-    formulario.datos_siis = {**corrientes, CLAVE_IDENTIDAD_ACREDITADA: acreditada}
-    registrar_traza(
-        formulario,
-        None,
-        [
-            (f"Identidad acreditada ({origen}) · {_ETIQUETA_IDENTIDAD[campo]}", del_legajo, acreditado)
-            for campo, (del_legajo, acreditado) in diferencias.items()
-        ],
-    )
-    return True
+    formulario.datos_siis = {**corrientes, **marca}
+
+
+def _anotar_identidad_acreditada(formulario, ciudadano, datos):
+    """La marca de :func:`marca_de_identidad_acreditada` en un caso, con su traza.
+
+    Devuelve True si tocó ``formulario.datos_siis``.
+    """
+    marca, cambios = marca_de_identidad_acreditada(ciudadano, datos)
+    if marca:
+        sumar_a_datos_siis(formulario, marca)
+        registrar_traza(formulario, None, cambios)
+    return bool(marca)
 
 
 def alta_incompleta(formulario):
@@ -444,95 +457,141 @@ def alta_incompleta(formulario):
     return not formulario.definicion or (not formulario.ciudadano_id and bool(datos.get("dni")))
 
 
+def carga_anonima_sin_aprobar(formulario):
+    """¿Lo que trae el caso lo tipeó alguien sin sesión y todavía nadie lo aprobó? (B-SEG-04)
+
+    Es el caso del link público. El alta de oficio también cuelga de un relevamiento
+    público, pero tiene un usuario responsable en ``created_by``.
+    """
+    return (
+        formulario.created_by_id is None
+        and formulario.estado in (Formulario.Estado.ENVIADO, Formulario.Estado.RECHAZADO)
+        and formulario.relevamiento.es_publico
+    )
+
+
+def datos_del_legajo(datos):
+    """Los campos con los que nace un legajo a partir de ``datos_identificacion``."""
+    # G1-06: la fecha puede venir en cualquier formato (o ser imposible)
+    # y hasta acá llegaba cruda al ORM. El alta explota **después** del
+    # commit del caso: 500, la app reintenta por ser 5xx y el caso queda
+    # sin legajo. La API ya la normaliza al entrar; este es el cinturón
+    # para los otros caminos y para los datos ya guardados.
+    from programas.services.personas import fecha_iso
+
+    genero = str(datos.get("sexo") or datos.get("genero") or "").strip().upper()
+    return {
+        "nombre": datos.get("nombre", ""),
+        "apellido": datos.get("apellido", ""),
+        "fecha_nacimiento": fecha_iso(datos.get("fecha_nacimiento")) or None,
+        "genero": genero if genero in Ciudadano.Genero.values else "",
+        # La localidad viene del padrón (Cambio 57) y solo completa el legajo:
+        # nunca pisa una ya cargada.
+        "localidad_id": datos.get("localidad_id") or None,
+    }
+
+
+def completar_identidad(ciudadano, nuevos):
+    """Completa en memoria el sexo y la localidad que falten. Devuelve los campos tocados."""
+    completar = [campo for campo in ("genero", "localidad_id") if nuevos[campo] and not getattr(ciudadano, campo)]
+    for campo in completar:
+        setattr(ciudadano, campo, nuevos[campo])
+    return completar
+
+
+def _vincular_titular(formulario, *, solo_existente):
+    """Vincula el caso a su legajo por DNI. Devuelve los campos del caso que cambió.
+
+    Con ``solo_existente`` no crea el legajo ni le escribe nada al que ya está.
+    """
+    datos = formulario.datos_identificacion
+    dni = datos.get("dni") if datos else None
+    if formulario.ciudadano_id or not dni:
+        return []
+    campos = ["ciudadano", "datos_identificacion"]
+    if solo_existente:
+        ciudadano = Ciudadano.objects.filter(dni=dni).first()
+        if ciudadano is None:
+            return []
+    else:
+        nuevos = datos_del_legajo(datos)
+        ciudadano, creado = Ciudadano.objects.get_or_create(dni=dni, defaults=nuevos)
+        if not creado:
+            completar = completar_identidad(ciudadano, nuevos)
+            if completar:
+                ciudadano.save(update_fields=[*completar, "modificado"])
+            if _anotar_identidad_acreditada(formulario, ciudadano, datos):
+                campos.append("datos_siis")
+    formulario.ciudadano = ciudadano
+    formulario.datos_identificacion = None
+    return campos
+
+
+def _vincular_apoderado(formulario):
+    """Vincula el legajo del apoderado por DNI: lo crea, o completa lo que tenga vacío."""
+    declarado = {
+        "nombre": formulario.apoderado_nombre,
+        "apellido": formulario.apoderado_apellido,
+        "fecha_nacimiento": formulario.apoderado_fecha_nacimiento,
+        "genero": formulario.apoderado_genero,
+    }
+    apoderado, creado = Ciudadano.objects.get_or_create(dni=formulario.apoderado_dni, defaults=declarado)
+    if not creado:
+        completar = [campo for campo, valor in declarado.items() if valor and not getattr(apoderado, campo)]
+        for campo in completar:
+            setattr(apoderado, campo, declarado[campo])
+        if completar:
+            apoderado.save(update_fields=[*completar, "modificado"])
+    formulario.apoderado_ciudadano = apoderado
+    return ["apoderado_ciudadano"]
+
+
 @transaction.atomic
 def resolver_ciudadano_offline(formulario):
     """Resuelve el ciudadano de un formulario que llegó por sync offline.
 
-    Si ``ciudadano`` es None y hay ``datos_identificacion``, hace
-    ``get_or_create`` por DNI (linkea si existe, crea con datos mínimos si no) y
-    limpia ``datos_identificacion``. Idempotente: si ya hay ciudadano, no hace nada.
+    Si ``ciudadano`` es None y hay ``datos_identificacion``, vincula el legajo por DNI
+    (lo crea con datos mínimos si no existe) y limpia ``datos_identificacion``. Con el
+    legajo ya vinculado solo completa lo que tenga vacío del contacto y del apoderado.
+
+    **Link público (B-SEG-04).** Nada de lo que se tipeó sin sesión llega a un legajo
+    sin que alguien lo valide (:func:`carga_anonima_sin_aprobar`):
+
+    - sin identidad validada, el caso se vincula al legajo que ya exista, sin
+      escribirle nada; si no hay legajo no se crea y el caso conserva
+      ``datos_identificacion``;
+    - con la identidad validada, el legajo se crea o se completa con esa identidad;
+    - el contacto y el apoderado, que nunca se validan contra una fuente, esperan a que
+      el caso se apruebe (:func:`volcar_carga_aprobada`).
     """
-    campos_actualizados = []
-    if not formulario.ciudadano_id and formulario.datos_identificacion:
-        datos = formulario.datos_identificacion
-        dni = datos.get("dni")
-        if dni:
-            genero = str(datos.get("sexo") or datos.get("genero") or "").strip().upper()
-            if genero not in Ciudadano.Genero.values:
-                genero = ""
-            # La localidad viene del padrón (Cambio 57) y solo completa el legajo:
-            # nunca pisa una ya cargada.
-            localidad_id = datos.get("localidad_id") or None
-            # G1-06: la fecha puede venir en cualquier formato (o ser imposible)
-            # y hasta acá llegaba cruda al ORM. El alta explota **después** del
-            # commit del caso: 500, la app reintenta por ser 5xx y el caso queda
-            # sin legajo. La API ya la normaliza al entrar; este es el cinturón
-            # para los otros caminos y para los datos ya guardados.
-            from programas.services.personas import fecha_iso
-
-            fecha_nacimiento = fecha_iso(datos.get("fecha_nacimiento")) or None
-            ciudadano, creado = Ciudadano.objects.get_or_create(
-                dni=dni,
-                defaults={
-                    "nombre": datos.get("nombre", ""),
-                    "apellido": datos.get("apellido", ""),
-                    "fecha_nacimiento": fecha_nacimiento,
-                    "genero": genero,
-                    "localidad_id": localidad_id,
-                },
-            )
-            if not creado:
-                completar = []
-                if not ciudadano.genero and genero:
-                    ciudadano.genero = genero
-                    completar.append("genero")
-                if not ciudadano.localidad_id and localidad_id:
-                    ciudadano.localidad_id = localidad_id
-                    completar.append("localidad")
-                if completar:
-                    ciudadano.save(update_fields=[*completar, "modificado"])
-                if _anotar_identidad_acreditada(formulario, ciudadano, datos):
-                    campos_actualizados.append("datos_siis")
-            _completar_contacto(ciudadano, formulario)
-            formulario.ciudadano = ciudadano
-            formulario.datos_identificacion = None
-            campos_actualizados.extend(["ciudadano", "datos_identificacion"])
-
-    if formulario.ciudadano_id and not campos_actualizados:
-        # Ya tenía legajo (p. ej. edición de contacto en revisión): igual completa.
-        _completar_contacto(formulario.ciudadano, formulario)
-
+    anonima = carga_anonima_sin_aprobar(formulario)
+    campos = _vincular_titular(formulario, solo_existente=anonima and not formulario.validado_renaper)
     apoderado_desactualizado = bool(
         formulario.apoderado_ciudadano_id and formulario.apoderado_ciudadano.dni != formulario.apoderado_dni
     )
-    if formulario.apoderado_dni and (not formulario.apoderado_ciudadano_id or apoderado_desactualizado):
-        apoderado, creado = Ciudadano.objects.get_or_create(
-            dni=formulario.apoderado_dni,
-            defaults={
-                "nombre": formulario.apoderado_nombre,
-                "apellido": formulario.apoderado_apellido,
-                "fecha_nacimiento": formulario.apoderado_fecha_nacimiento,
-                "genero": formulario.apoderado_genero,
-            },
-        )
-        if not creado:
-            completar = {}
-            for campo_formulario, campo_ciudadano in (
-                ("apoderado_nombre", "nombre"),
-                ("apoderado_apellido", "apellido"),
-                ("apoderado_fecha_nacimiento", "fecha_nacimiento"),
-                ("apoderado_genero", "genero"),
-            ):
-                valor = getattr(formulario, campo_formulario)
-                if valor and not getattr(apoderado, campo_ciudadano):
-                    completar[campo_ciudadano] = valor
-            if completar:
-                for campo, valor in completar.items():
-                    setattr(apoderado, campo, valor)
-                apoderado.save(update_fields=[*completar.keys(), "modificado"])
-        formulario.apoderado_ciudadano = apoderado
-        campos_actualizados.append("apoderado_ciudadano")
-
-    if campos_actualizados:
-        formulario.save(update_fields=[*campos_actualizados, "modificado"])
+    if anonima:
+        if apoderado_desactualizado:
+            # Se corrigió el DNI en la revisión: el vínculo viejo ya no es de esta persona.
+            formulario.apoderado_ciudadano = None
+            campos.append("apoderado_ciudadano")
+    else:
+        if formulario.ciudadano_id:
+            _completar_contacto(formulario.ciudadano, formulario)
+        if formulario.apoderado_dni and (not formulario.apoderado_ciudadano_id or apoderado_desactualizado):
+            campos.extend(_vincular_apoderado(formulario))
+    if campos:
+        formulario.save(update_fields=[*campos, "modificado"])
     return formulario.ciudadano
+
+
+@transaction.atomic
+def volcar_carga_aprobada(formulario):
+    """Pasa al legajo el contacto y el apoderado de un caso del link recién aprobado (B-SEG-04).
+
+    Un apoderado ya vinculado no se toca: puede tener el DNI corregido en su legajo, y
+    ``apoderado_dni`` conserva el que se declaró.
+    """
+    if formulario.ciudadano_id:
+        _completar_contacto(formulario.ciudadano, formulario)
+    if formulario.apoderado_dni and not formulario.apoderado_ciudadano_id:
+        formulario.save(update_fields=[*_vincular_apoderado(formulario), "modificado"])
