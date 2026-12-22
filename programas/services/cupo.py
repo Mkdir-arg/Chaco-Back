@@ -11,7 +11,7 @@ from django.db.models import Count, Max
 from django.utils import timezone
 
 from programas.models import Formulario, ListaEspera, Segmento, ValidacionSIS
-from programas.services.becas import registrar_traza, resolver_ciudadano_offline
+from programas.services.becas import carga_anonima_sin_aprobar, registrar_traza, volcar_carga_aprobada
 from programas.services.marca_de_oficio import marcar as marcar_alta_de_oficio
 
 #: El mensaje de todas las carreras perdidas: alguien ya resolvió el caso.
@@ -60,16 +60,18 @@ def _escribir_estado(formulario, nuevo, desde):
     commiteado mientras se contaba el cupo.
     """
     campos = {"estado": nuevo, "modificado": timezone.now()}
+    volcar = False
     if nuevo == Formulario.Estado.APROBADO:
         campos["motivo_rechazo"] = ""
+        # B-SEG-04: el contacto y el apoderado que cargó el link público recién pasan al
+        # legajo al aprobar. Se mira antes de cambiar el estado; en los demás casos ya pasaron.
+        volcar = carga_anonima_sin_aprobar(formulario)
     if not Formulario.objects.filter(pk=formulario.pk, estado=desde).update(**campos):
         return False
     for campo, valor in campos.items():
         setattr(formulario, campo, valor)
-    if nuevo == Formulario.Estado.APROBADO:
-        # B-SEG-04: lo que cargó el link público (contacto y apoderado) recién ahora pasa
-        # al legajo. En los demás casos ya estaba resuelto y no escribe nada nuevo.
-        resolver_ciudadano_offline(formulario)
+    if volcar:
+        volcar_carga_aprobada(formulario)
     return True
 
 

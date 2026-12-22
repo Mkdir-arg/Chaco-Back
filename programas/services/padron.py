@@ -579,6 +579,7 @@ def validar_casos_pendientes(objetivo, usuario=None):
     from core.performance.cache_utils import invalidar_ciudadanos_tras_commit
     from legajos.models import Ciudadano
     from programas.models import TracaFormulario
+    from programas.services.acreditacion import crear_legajos_del_cruce
     from programas.services.becas import trazas_de
 
     # El padrón entero en memoria (está acotado a 2 MB, cientos de filas): el
@@ -715,10 +716,11 @@ def validar_casos_pendientes(objetivo, usuario=None):
             [*constantes, "datos_identificacion", "dni_titular"],
             batch_size=200,
         )
+        crear_legajos_del_cruce([f for f in con_json if isinstance(f.datos_identificacion, dict)])
     # ``bulk_update`` no dispara ``post_save``, así que la caché del legajo se avisa
     # a mano, una sola vez para todo el cruce (PERF-16).
-    # Sin `claves_extra`: el cruce **no** da de alta ni borra ciudadanos, así que ningún
-    # contador de la home cambia (RED-51; antes era el parámetro `contadores=False`).
+    # Sin `claves_extra`: estos ya existían, así que ningún contador de la home cambia
+    # (RED-51). Los que nacen en el cruce los avisa ``crear_legajos_del_cruce``.
     invalidar_ciudadanos_tras_commit(ciudadanos_tocados)
     return len(solo_constantes) + len(con_json)
 

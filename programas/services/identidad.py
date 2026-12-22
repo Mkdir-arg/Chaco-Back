@@ -29,6 +29,7 @@ from programas.models import Formulario
 from programas.services.padron import (
     datos_de_fila,
     fila_padron,
+    identidad_del_caso,
     normalizar_dni,
     normalizar_sexo,
     objetivo_con_identidad,
@@ -92,14 +93,17 @@ def sexo_protegido(formulario):
 
     El legajo es uno solo para todos los casos de la persona, así que vale la regla
     más estricta: alcanza con que **alguno** tenga la identidad validada, sea del
-    segmento que sea. Un legajo sin sexo se puede completar siempre.
+    segmento que sea. Un legajo sin sexo se puede completar siempre. Si el caso no tiene
+    legajo vale lo mismo para el sexo declarado.
 
     Usa ``persona_validada`` si el caso ya lo trae anotado (:func:`casos_validados_de`).
     """
-    if not formulario.ciudadano_id or not formulario.ciudadano.genero:
+    if not identidad_del_caso(formulario)[1]:
         return False
     if formulario.validado_renaper:
         return True
+    if not formulario.ciudadano_id:
+        return False
     anotado = getattr(formulario, "persona_validada", None)
     return anotado if anotado is not None else casos_validados_de(formulario.ciudadano_id).exists()
 

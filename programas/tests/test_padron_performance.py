@@ -210,6 +210,27 @@ class ConsultasConstantesTests(_BaseCruce):
             f"el cruce pasó de {con_5} consultas con 5 casos a {con_25} con 25: volvió a escribir por caso",
         )
 
+    def test_crear_los_legajos_del_link_tampoco_crece(self):
+        """B-SEG-04: los casos del link sin validar llegan al cruce sin legajo."""
+        consultas = {}
+        for cantidad, base_dni in ((5, 30_500_000), (25, 30_600_000)):
+            convocatoria, relevamiento = self._convocatoria(f"link{cantidad}")
+            entradas = self._poblar(relevamiento, cantidad, base_dni)
+            Formulario.objects.filter(relevamiento=relevamiento).delete()
+            Ciudadano.objects.filter(dni__in=[e["dni"] for e in entradas]).delete()
+            Relevamiento.objects.filter(pk=relevamiento.pk).update(tipo=Relevamiento.Tipo.PUBLICO, territorial=None)
+            for entrada in entradas:
+                Formulario.objects.create(
+                    relevamiento=relevamiento,
+                    datos_identificacion={"dni": entrada["dni"], "sexo": entrada["sexo"], "origen": "manual"},
+                )
+            self._sembrar_padron(convocatoria, entradas)
+            with CaptureQueriesContext(connection) as capturadas:
+                self.assertEqual(validar_casos_pendientes(convocatoria), cantidad)
+            consultas[cantidad] = len(capturadas.captured_queries)
+            self.assertFalse(Formulario.objects.filter(relevamiento=relevamiento, ciudadano=None).exists())
+        self.assertEqual(consultas[5], consultas[25])
+
     def test_la_version_por_caso_si_crecia(self):
         """Control del test de arriba: sin esto, un empate pasaría aunque el cruce no
         escribiera nada. La referencia congelada **sí** crece con los casos."""

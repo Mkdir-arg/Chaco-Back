@@ -7,6 +7,7 @@ Base de Personas van simulados en todos los tests.
 from datetime import date, timedelta
 from unittest.mock import patch
 
+from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -15,7 +16,10 @@ from legajos.models import Ciudadano
 from programas.models import Formulario, ListaEspera, Relevamiento, TracaFormulario
 from programas.services.becas import resolver_ciudadano_offline
 from programas.services.cupo import aprobar_o_poner_en_espera, promover_lista_espera
+from programas.services.identidad import CLAVE_IDENTIDAD_ACREDITADA
+from programas.services.inscripcion_publica import enviar_confirmacion_inscripcion
 from programas.services.padron import cargar_padron, validar_casos_pendientes
+from programas.services.proceso_masivo import _solo_los_aprobables
 from programas.tests.test_becas_revision import _BaseRevisionTest
 
 DNI = "30123456"
@@ -169,6 +173,44 @@ class AprobacionTests(_Base):
         self.assertEqual((caso.ciudadano.nombre, caso.ciudadano.telefono), ("Real", "111"))
         self.assertEqual(caso.ciudadano.email, "real@correo.com")
 
+    @patch("programas.services.cupo.validar_aprobacion")
+    def test_aprobar_no_cambia_un_apoderado_ya_vinculado(self, _validar):
+        """El DNI del apoderado se corrige en su legajo y el caso conserva el que se declaró."""
+        for nombre, extra in {
+            "app": {"relevamiento": self.rel_a, "created_by": self.territorial},
+            "link, de antes de B-SEG-04": {},
+        }.items():
+            with self.subTest(nombre):
+                Formulario.objects.all().delete()
+                Ciudadano.objects.all().delete()
+                caso = self._caso(origen="padron", **extra)
+                apoderada = caso.apoderado_ciudadano or Ciudadano.objects.create(dni="20111222", nombre="Ana")
+                apoderada.dni = "20999888"
+                apoderada.save()
+                Formulario.objects.filter(pk=caso.pk).update(apoderado_ciudadano=apoderada)
+
+                aprobar_o_poner_en_espera(Formulario.objects.get(pk=caso.pk), self.admin)
+
+                caso.refresh_from_db()
+                self.assertEqual(caso.estado, Formulario.Estado.APROBADO)
+                self.assertEqual(caso.apoderado_ciudadano, apoderada)
+                self.assertFalse(Ciudadano.objects.filter(dni="20111222").exists())
+
+
+class ComprobanteTests(_Base):
+    def test_el_correo_es_igual_exista_o_no_el_legajo(self):
+        self.publico.confirmar_por_email = True
+        self.publico.save(update_fields=["confirmar_por_email"])
+        cuerpos = []
+        for existe in (False, True):
+            Formulario.objects.all().delete()
+            if existe:
+                Ciudadano.objects.create(dni=DNI, nombre="Real", apellido="Persona")
+            caso = self._caso()
+            self.assertTrue(enviar_confirmacion_inscripcion(caso))
+            cuerpos.append(mail.outbox[-1].body.splitlines()[0])
+        self.assertEqual(cuerpos, ["Hola,", "Hola,"])
+
 
 class ValidarUnCasoSinLegajoTests(_Base):
     """Las cuatro acciones de identidad funcionan sobre lo declarado."""
@@ -240,15 +282,47 @@ class ValidarUnCasoSinLegajoTests(_Base):
         Formulario.objects.filter(pk=self.caso.pk).update(validado_renaper=False, origen_validacion="")
         validar_casos_pendientes(self.conv_a, self.admin)
         self.caso.refresh_from_db()
+
         self.assertTrue(self.caso.validado_renaper)
-        self.assertIsNone(self.caso.ciudadano)
+        legajo = self.caso.ciudadano
+        self.assertEqual((legajo.nombre, legajo.apellido, legajo.genero), ("Pamela", "Romero", "F"))
+        self.assertEqual(legajo.fecha_nacimiento, date(1990, 3, 14))
+        self.assertFalse(legajo.telefono)
+        self.assertIsNone(self.caso.datos_identificacion)
+        self.assertEqual(self.caso.dni_titular, DNI)
 
-        # El legajo se crea al operar el caso, con la identidad del padrón.
-        with patch("programas.views.revision.validar_formulario_en_siis", side_effect=ValueError("simulado")):
-            self._post("formulario_aprobar", self.caso)
+    def test_lo_que_valida_el_cruce_queda_listo_para_el_masivo(self):
+        cargar_padron(self.conv_a, None, [FILA])
 
-        self.assertEqual(self.caso.ciudadano.nombre, "Pamela")
-        self.assertFalse(self.caso.ciudadano.telefono)
+        aprobables = _solo_los_aprobables(Formulario.objects.filter(relevamiento=self.publico))
+
+        self.assertEqual([caso.pk for caso in aprobables], [self.caso.pk])
+
+    def test_el_cruce_usa_el_legajo_que_aparecio_despues_del_envio(self):
+        legajo = Ciudadano.objects.create(dni=DNI, nombre="Real", apellido="Persona")
+
+        cargar_padron(self.conv_a, None, [FILA])
+
+        self.caso.refresh_from_db()
+        self.assertEqual(self.caso.ciudadano, legajo)
+        self.assertEqual((self.caso.ciudadano.nombre, self.caso.ciudadano.genero), ("Real", "F"))
+        self.assertIn(CLAVE_IDENTIDAD_ACREDITADA, self.caso.datos_siis)
+
+    def test_el_sexo_acreditado_no_se_edita_aunque_no_haya_legajo(self):
+        Formulario.objects.filter(pk=self.caso.pk).update(validado_renaper=True, origen_validacion="padron")
+
+        self._post("formulario_actualizar_genero", self.caso, {"genero": "M"})
+
+        self.assertEqual(self.caso.datos_identificacion["sexo"], "F")
+        respuesta = self.client.get(reverse("becas:formulario_detalle", args=[self.caso.pk]))
+        self.assertEqual(respuesta.context["sexo_display"], "Femenino")
+        self.assertNotContains(respuesta, "sin legajo hasta validar la identidad")
+
+    def test_pendientes_de_validacion_muestra_lo_declarado(self):
+        respuesta = self.client.get(reverse("becas:renaper_pendientes"))
+
+        self.assertContains(respuesta, "Nombre Tipeado")
+        self.assertContains(respuesta, f"({DNI})")
 
     def test_la_bandeja_lo_encuentra_por_dni(self):
         respuesta = self.client.get(reverse("becas:revision"), {"dni": "30.123.456"})

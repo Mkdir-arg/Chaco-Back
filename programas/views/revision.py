@@ -397,11 +397,15 @@ class RevisionPersonasListView(CapacidadRequeridaMixin, LoginRequiredMixin, List
         # consulta queda exactamente como antes.
         filtros_persona = self.filtro_persona.filtros_ciudadano()
         if filtros_persona:
-            persona = Q(ciudadano_id__in=Ciudadano.objects.filter(**filtros_persona).values("pk"))
+            personas = Ciudadano.objects.filter(**filtros_persona).values("pk")
             if set(filtros_persona) == {"dni"}:
-                # Un caso del link sin validar todavía no tiene legajo (B-SEG-04).
-                persona |= Q(dni_titular=filtros_persona["dni"])
-            qs = qs.filter(persona)
+                # Un caso del link sin validar todavía no tiene legajo (B-SEG-04). El id va
+                # resuelto —el DNI es único— para que queden dos igualdades por índice: con
+                # la subconsulta adentro del ``OR`` el motor recorre todos los casos.
+                ids = [persona["pk"] for persona in personas]
+                qs = qs.filter(Q(ciudadano_id__in=ids) | Q(dni_titular=filtros_persona["dni"]))
+            else:
+                qs = qs.filter(ciudadano_id__in=personas)
         return qs
 
     @cached_property
@@ -728,7 +732,6 @@ def formulario_validar_sis(request, pk):
         messages.error(request, MENSAJE_PROGRAMA_SIN_SIIS)
         return redirect(_url_caso(request, formulario))
 
-    resolver_ciudadano_offline(formulario)  # el cruce del padrón valida sin crear el legajo
     try:
         validacion = validar_formulario_en_siis(formulario, request.user)
     except ValueError as error:
@@ -979,7 +982,6 @@ def formulario_aprobar(request, pk):
             return redirect(_url_caso(request, formulario))
         # Programa que no valida con SIIS: ni consulta ni alta ni avisos de SIIS.
         con_siis = not _programa_sin_siis(formulario)
-        resolver_ciudadano_offline(formulario)  # el cruce del padrón valida sin crear el legajo
         try:
             validacion = validar_formulario_en_siis(formulario, request.user) if con_siis else None
             resultado = aprobar_o_poner_en_espera(formulario, request.user)
@@ -1222,6 +1224,7 @@ def formulario_revalidar_renaper(request, pk):
         return redirect(_url_caso(request, formulario))
 
     datos = resultado.get("data") or {}
+    estado_anterior = formulario.get_origen_validacion_display() if formulario.validado_renaper else "Pendiente"
     if ciudadano is None:
         if not (datos.get("nombre") and datos.get("apellido")):
             messages.error(request, "Base de Personas respondió sin nombre y apellido: no alcanza para validar.")
@@ -1232,7 +1235,7 @@ def formulario_revalidar_renaper(request, pk):
                 request.user,
                 Formulario.OrigenValidacion.PERSONAS,
                 {campo: datos.get(campo) for campo in ("nombre", "apellido", "fecha_nacimiento")},
-                ("Base de Personas", "Pendiente", "Validado"),
+                ("Base de Personas", estado_anterior, "Validado"),
             )
         messages.success(request, "Identidad revalidada correctamente con Base de Personas.")
         return redirect(_url_caso(request, formulario))
@@ -1262,12 +1265,11 @@ def formulario_revalidar_renaper(request, pk):
         if campos_actualizados:
             ciudadano.save(update_fields=[*campos_actualizados, "modificado"])
         if not formulario.validado_renaper or formulario.origen_validacion != Formulario.OrigenValidacion.PERSONAS:
-            anterior = formulario.get_origen_validacion_display() if formulario.validado_renaper else "Pendiente"
             formulario.validado_renaper = True
             # La Gran Base es la fuente oficial: manda sobre el padrón (RN-6).
             formulario.origen_validacion = Formulario.OrigenValidacion.PERSONAS
             formulario.save(update_fields=["validado_renaper", "origen_validacion", "modificado"])
-            cambios.append(("Base de Personas", anterior, "Validado"))
+            cambios.append(("Base de Personas", estado_anterior, "Validado"))
         registrar_traza(formulario, request.user, cambios)
 
     messages.success(request, "Identidad revalidada correctamente con Base de Personas.")

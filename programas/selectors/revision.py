@@ -30,6 +30,7 @@ from pathlib import Path
 
 from core.coordenadas import url_en_google_maps
 from core.rbac import puede
+from legajos.models import Ciudadano
 from programas.forms import CiudadanoGeneroRevisionForm, DatosSiisForm, ForzarIdentidadForm
 from programas.models import Formulario, PreguntaGlobal, RequisitoNativo, TipoCampo
 from programas.services.autorizacion import puede_validar_identidad
@@ -222,9 +223,11 @@ def contexto_identidad(formulario, user):
     ofrece validar contra el padrón de la convocatoria (Cambio 57). Que una se
     caiga del contexto no da 500: deja el botón que corresponde sin dibujar.
     """
+    dni, sexo = identidad_del_caso(formulario)
     return {
-        "genero_form": CiudadanoGeneroRevisionForm(initial={"genero": identidad_del_caso(formulario)[1]}),
-        "tiene_dni": bool(identidad_del_caso(formulario)[0]),
+        "genero_form": CiudadanoGeneroRevisionForm(initial={"genero": sexo}),
+        "tiene_dni": bool(dni),
+        "sexo_display": dict(Ciudadano.Genero.choices).get(sexo, "Sin informar"),
         # La misma regla que aplica la vista al guardar: no ofrecer lo que va a rechazar.
         "sexo_protegido": sexo_protegido(formulario),
         "mapa": mapa_de_la_toma(formulario),
