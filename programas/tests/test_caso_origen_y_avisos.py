@@ -22,7 +22,8 @@ from django.urls import reverse
 
 from programas.models import EnvioSIIS, Formulario, ListaEspera, ValidacionSIS
 from programas.tests.test_becas_revision import _BaseAprobacionTest, _BaseRevisionTest
-from programas.views.revision import _aviso_unico, _next_valido
+from programas.urls_seguras import next_valido
+from programas.views.revision import _aviso_unico
 
 
 def _texto(html):
@@ -152,7 +153,7 @@ class NextValidoTests(TestCase):
         }
         for valor, esperado in casos.items():
             with self.subTest(valor=valor):
-                self.assertEqual(_next_valido(self._Req(valor)), esperado)
+                self.assertEqual(next_valido(self._Req(valor)), esperado)
 
 
 class UnAvisoPorAccionTests(_BaseAprobacionTest):

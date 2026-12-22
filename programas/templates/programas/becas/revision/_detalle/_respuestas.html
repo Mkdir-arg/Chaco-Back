@@ -7,7 +7,7 @@
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         {% if formulario.definicion.version %}<span class="badge badge-gray" title="La versión del formulario que respondió esta persona">Formulario v{{ formulario.definicion.version }}</span>{% endif %}
-        {% if version_vigente and version_vigente != formulario.definicion.version %}<span class="badge badge-warning" title="Este caso se lee con la versión que respondió la persona, no con la vigente">El formulario cambió después · vigente: v{{ version_vigente }}</span>{% endif %}
+        {% if version_vigente and version_vigente != formulario.definicion.version %}<span class="badge badge-warning" title="Este caso se lee con la versión que respondió la persona, no con la vigente">El formulario cambió después · vigente: v{{ version_vigente }}</span>{% endif %}{% if puede_editar_respuestas %}<a href="{% url 'becas:formulario_respuestas' formulario.pk %}{{ next_qs }}" class="btn-nodo btn-tertiary btn-sm"><i class="fas fa-pen" aria-hidden="true"></i> Editar respuestas</a>{% endif %}
       </div>
     </div>
     <div class="p-6 space-y-6">

@@ -1982,6 +1982,7 @@ class ContextoDetalleTests(_BaseRevisionTest):
             "titulo_caso",
             "trazas",
             "importacion",
+            "puede_editar_respuestas",
             "ultimo_aviso",
             "validacion_sis",
             # #347 (E7): la versión vigente del diseño, para avisar solo cuando
