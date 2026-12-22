@@ -30,6 +30,14 @@ Trabajar code-first.
 6. Validar con `manage.py check`, tests o revisión de templates según corresponda.
 7. **Registrar el requerimiento en `docs/internal/requerimientos/<N>.md`** (número con `scripts/requerimientos.py --siguiente`; ver más abajo). Sin ese paso el desarrollo no está terminado.
 
+## Listo para probar y hecho
+
+Listo para probar = PR abierto, /auditoria pr sin observaciones bloqueantes ni mayores, CI en verde, merge a development y espejo a testing. Si pido un cambio, hacé toda la cadena sin pedir OK entre pasos y avisame una sola vez al final, con los pasos para probarlo.
+
+Frená y preguntá si hay migraciones, cambios de permisos, escrituras en sistemas externos, borrado de datos, una decisión del cliente o tres tarjetas del proyecto en QA. Producción siempre requiere mi confirmación escrita.
+
+Hecho = lo probé yo con un caso real. Nunca lo marques vos.
+
 ## Comandos
 
 Todo `python` del repo va **siempre por el venv del proyecto**, nunca por el Python
