@@ -23,7 +23,15 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core import rbac
-from programas.models import Convocatoria, Formulario, ProgramaSiis, Relevamiento, Segmento, Subsegmento
+from programas.models import (
+    Convocatoria,
+    Formulario,
+    ImportacionRelevamiento,
+    ProgramaSiis,
+    Relevamiento,
+    Segmento,
+    Subsegmento,
+)
 from programas.services.autorizacion import programa_becas, puede_configurar_segmento
 from programas.services.campo import ESTADOS_CON_GRACIA, GRACIA_SINCRONIZACION
 
@@ -52,12 +60,13 @@ def en_campo_q(ahora):
 class EliminacionBloqueada(Exception):
     """La cascada tiene casos cargados o relevamientos en campo: no se elimina nada."""
 
-    def __init__(self, casos=0, en_campo=0, propio=False):
+    def __init__(self, casos=0, en_campo=0, propio=False, importando=0):
         self.casos = casos
         self.en_campo = en_campo
+        self.importando = importando
         # El elemento bloqueado es el propio relevamiento en campo, no uno que cuelga de él.
         self.propio = propio
-        super().__init__(f"{casos} caso(s) cargado(s), {en_campo} relevamiento(s) en campo")
+        super().__init__(f"{casos} caso(s) cargado(s), {en_campo} relevamiento(s) en campo, {importando} importando")
 
 
 def assert_puede_eliminar(user, capacidad):
@@ -136,8 +145,14 @@ def eliminar(objeto, usuario):
     casos = Formulario.objects.filter(relevamiento_id__in=ids["relevamientos"]).count()
     ahora = timezone.now()
     en_campo = Relevamiento.objects.filter(pk__in=ids["relevamientos"]).filter(en_campo_q(ahora)).count()
-    if casos or en_campo:
-        raise EliminacionBloqueada(casos=casos, en_campo=en_campo, propio=isinstance(objeto, Relevamiento))
+    # Una importación confirmada no se cancela (#1470, G-6): todavía sin casos, los va a crear.
+    importando = ImportacionRelevamiento.objects.filter(
+        relevamiento_id__in=ids["relevamientos"], estado=ImportacionRelevamiento.Estado.EN_CURSO
+    ).count()
+    if casos or en_campo or importando:
+        raise EliminacionBloqueada(
+            casos=casos, en_campo=en_campo, propio=isinstance(objeto, Relevamiento), importando=importando
+        )
 
     marca = {"eliminado_en": ahora, "eliminado_por": usuario, "modificado": ahora}
     for nivel, modelo in _ORDEN:
@@ -181,6 +196,8 @@ def mensaje_bloqueo(error, que):
             motivos.append("tiene 1 relevamiento en campo")
         else:
             motivos.append(f"tiene {error.en_campo} relevamientos en campo")
+    if error.importando:
+        motivos.append("tiene una importación de personas en curso")
     texto = f"No se puede eliminar {que}: {' y '.join(motivos)}."
     if error.en_campo:
         # La gracia se cuenta desde ``fecha_hasta`` (``campo.en_gracia``), no desde el «Finalizar».

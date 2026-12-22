@@ -207,7 +207,7 @@ class ResumenPadron:
         return "Padrón cargado: " + " · ".join(partes) + "."
 
 
-def _verificar_descomprimido(archivo):
+def _verificar_descomprimido(archivo, sujeto):
     """Rechaza el .xlsx cuyo contenido declarado no entra en el techo (SEC-31).
 
     Lee **solo el índice central** del zip, que trae el tamaño original de cada
@@ -229,10 +229,29 @@ def _verificar_descomprimido(archivo):
         archivo.seek(posicion)
     if total > PADRON_MAX_DESCOMPRIMIDO:
         raise ValidationError(
-            "El padrón ocupa demasiado al descomprimirse "
+            f"{sujeto} ocupa demasiado al descomprimirse "
             f"({total // (1024 * 1024)} MB, máximo {PADRON_MAX_DESCOMPRIMIDO // (1024 * 1024)} MB). "
             "Revisá que el archivo no tenga hojas o formatos de más."
         )
+
+
+def abrir_excel(archivo, sujeto="El padrón"):
+    """El libro en solo lectura, con los topes de SEC-31, o ``ValidationError``.
+
+    Es la puerta de todo Excel de personas que sube un operador: el padrón y la importación
+    a un relevamiento (#1473). ``sujeto`` es cómo se nombra el archivo en el mensaje. Quien
+    lo abre lo cierra.
+    """
+    if getattr(archivo, "size", 0) > PADRON_MAX_BYTES:
+        raise ValidationError(f"{sujeto} no puede superar los 2 MB.")
+    _verificar_descomprimido(archivo, sujeto)
+
+    from openpyxl import load_workbook
+
+    try:
+        return load_workbook(archivo, read_only=True, data_only=True)
+    except Exception as exc:  # openpyxl levanta variantes según el archivo
+        raise ValidationError("No se pudo leer el archivo: no es un Excel .xlsx válido.") from exc
 
 
 def parsear_padron(archivo):
@@ -253,16 +272,7 @@ def parsear_padron(archivo):
             "El padrón debe ser un archivo Excel (.xlsx) con las columnas: "
             "documento, sexo, nombre, apellido, fecha de nacimiento y localidad."
         )
-    if getattr(archivo, "size", 0) > PADRON_MAX_BYTES:
-        raise ValidationError("El padrón no puede superar los 2 MB.")
-    _verificar_descomprimido(archivo)
-
-    from openpyxl import load_workbook
-
-    try:
-        libro = load_workbook(archivo, read_only=True, data_only=True)
-    except Exception as exc:  # openpyxl levanta variantes según el archivo
-        raise ValidationError("No se pudo leer el archivo: no es un Excel .xlsx válido.") from exc
+    libro = abrir_excel(archivo)
 
     resumen = ResumenPadron()
     try:
@@ -517,6 +527,21 @@ def fila_padron(objetivo, dni, sexo):
     if not dni or not sexo:
         return None
     return padron_de(objetivo).filter(dni=dni, sexo=sexo).first()
+
+
+def filas_del_padron(objetivo, dnis):
+    """``{(dni, sexo): fila}`` del padrón **efectivo** para esos DNI, o ``None`` si no hay padrón.
+
+    Es :func:`esta_habilitado` y :func:`fila_padron` para muchas personas a la vez."""
+    padron = padron_de(objetivo)
+    if not padron.exists():
+        return None
+    dnis = list(dnis)
+    return {
+        (fila.dni, fila.sexo): fila
+        for inicio in range(0, len(dnis), LOTE_CASOS)
+        for fila in padron.filter(dni__in=dnis[inicio : inicio + LOTE_CASOS])
+    }
 
 
 def objetivo_con_identidad(relevamientos, dni, sexo):
