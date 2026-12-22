@@ -258,6 +258,90 @@ input[type="checkbox"].nodo-switch:disabled {
 .nodo-fila-repetible__quitar:focus-visible { outline: 2px solid var(--border-brand); outline-offset: 2px; }
 .nodo-fila-repetible__quitar:disabled { opacity: 0.5; cursor: not-allowed; }
 .nodo-filas-repetibles__agregar { margin-top: 12px; }
+.nodo-filas-repetibles__icono { width: 14px; height: 14px; flex-shrink: 0; }
+.nodo-filas-repetibles__encabezado { display: none; }
+
+/* Variante tabla (Cambio 655): con lugar, los títulos van una sola vez arriba y cada fila es un renglón.
+   Mira el ancho del componente y no el de la ventana (paso 2, ficha y modal miden distinto); angosto,
+   siguen las tarjetas. El HTML es el mismo: un campo oculto por su condición deja su lugar vacío. */
+.nodo-filas-repetibles--tabla { container-type: inline-size; }
+.nodo-filas-repetibles--tabla[data-loop-columnas="1"] { --nodo-columnas: 1; }
+.nodo-filas-repetibles--tabla[data-loop-columnas="2"] { --nodo-columnas: 2; }
+.nodo-filas-repetibles--tabla[data-loop-columnas="3"] { --nodo-columnas: 3; }
+.nodo-filas-repetibles--tabla[data-loop-columnas="4"] { --nodo-columnas: 4; }
+.nodo-filas-repetibles--tabla[data-loop-columnas="5"] { --nodo-columnas: 5; }
+@container (min-width: 600px) {
+    .nodo-filas-repetibles--tabla .nodo-filas-repetibles__encabezado,
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr) 30px;
+        gap: 8px;
+        padding: 8px 10px;
+        border: 1px solid var(--border-base);
+    }
+    .nodo-filas-repetibles--tabla .nodo-filas-repetibles__encabezado {
+        align-items: end;
+        background: var(--bg-secondary);
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        font-size: 12px;
+        font-weight: var(--font-weight-bold, 700);
+        color: var(--text-body-subtle);
+    }
+    .nodo-filas-repetibles--tabla .nodo-filas-repetibles__encabezado > .nodo-fila-repetible__campos { grid-column: 2; }
+    .nodo-filas-repetibles--tabla .nodo-filas-repetibles__lista { gap: 0; counter-reset: nodo-fila; }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible {
+        counter-increment: nodo-fila;
+        align-items: start;
+        border-top: 0;
+        border-radius: 0;
+        background: var(--bg-white);
+    }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible:last-child { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos {
+        display: grid;
+        grid-template-columns: repeat(var(--nodo-columnas), minmax(0, 1fr));
+        gap: 8px;
+    }
+    /* Cada pregunta en su columna aunque otra de la misma fila esté oculta. */
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos > * { position: relative; grid-row: 1; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos > :nth-child(1) { grid-column: 1; }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos > :nth-child(2) { grid-column: 2; }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos > :nth-child(3) { grid-column: 3; }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos > :nth-child(4) { grid-column: 4; }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos > :nth-child(5) { grid-column: 5; }
+    /* «Integrante N» y «Quitar» van a las puntas: a la vista queda el número y la cruz. */
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__cabecera { display: contents; }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__titulo {
+        grid-column: 1;
+        grid-row: 1;
+        font-size: 0;
+        line-height: 42px;
+    }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__titulo::before {
+        content: counter(nodo-fila);
+        content: counter(nodo-fila) / "";
+        font-size: 13px;
+    }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible > .nodo-fila-repetible__campos { grid-column: 2; grid-row: 1; }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__quitar {
+        grid-column: 3;
+        grid-row: 1;
+        justify-content: center;
+        height: 42px;
+        padding: 0;
+    }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos label,
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__quitar-texto {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos .nodo-field { padding-left: 8px; padding-right: 6px; font-size: 13px; }
+    .nodo-filas-repetibles--tabla .nodo-fila-repetible__campos input[type="date"].nodo-field { padding-left: 4px; padding-right: 2px; }
+}
 .nodo-filas-repetibles__tope {
     margin-top: 6px;
     font-size: 12px;

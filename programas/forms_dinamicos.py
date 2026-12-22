@@ -275,6 +275,18 @@ def serializar_valor(valor):
 #: Lo que el navegador reemplaza por el id de la fila nueva al clonar el prototipo.
 MARCA_FILA_NUEVA = "__FILA__"
 
+#: Un loop se carga en tabla si tiene hasta estas columnas y todas entran en un renglón.
+MAXIMO_COLUMNAS_TABLA = 5
+TIPOS_DE_UN_RENGLON = (TipoCampo.STRING, TipoCampo.INT, TipoCampo.DATE, TipoCampo.SELECTOR)
+
+
+def entra_en_tabla(items):
+    """Si las filas de un loop se cargan en tabla: pocas preguntas, todas de un renglón y sin
+    textos intercalados. Si no, cada fila es una tarjeta."""
+    return 0 < len(items) <= MAXIMO_COLUMNAS_TABLA and all(
+        item.get("tipo_item") == "campo" and item.get("tipo") in TIPOS_DE_UN_RENGLON for item in items
+    )
+
 
 class FilasRepetiblesMixin:
     """Los loops de un formulario armado desde una foto: lo comparten el paso 2 del link
@@ -364,6 +376,7 @@ class FilasRepetiblesMixin:
             "filas": filas,
             "prototipo": celdas_de(MARCA_FILA_NUEVA, prototipo=True),
             "campos": campos,
+            "en_tabla": entra_en_tabla(grupo.get("items") or []),
         }
 
     def _filas_de(self, cleaned, serializar, guardadas=None):
