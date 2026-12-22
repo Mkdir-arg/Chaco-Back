@@ -82,6 +82,14 @@ class BaseValidacion(BasePlantilla):
 
 
 class ErroresGravesTests(BaseValidacion):
+    def test_las_advertencias_repetidas_se_agrupan(self):
+        self._pregunta("Barrio", obligatorio=True)
+
+        importacion = self._validar(self._personas(4))
+
+        barrio = [a for a in importacion.advertencias if "«Barrio»" in a["mensaje"]]
+        self.assertEqual([a["cantidad"] for a in barrio], [4])
+
     def test_el_dni_invalido_dice_fila_y_columna_y_no_crea_casos(self):
         """CA-4."""
         personas = self._personas(10)

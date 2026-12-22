@@ -302,7 +302,21 @@ class _Latido:
 def acotar(problemas):
     if len(problemas) <= MAX_PROBLEMAS:
         return problemas
-    return [*problemas[:MAX_PROBLEMAS], problema(f"Y {len(problemas) - MAX_PROBLEMAS} más.")]
+    resto = total(problemas[MAX_PROBLEMAS:])
+    return [*problemas[:MAX_PROBLEMAS], {**problema(f"Y {resto} más."), "cantidad": resto}]
+
+
+def total(problemas):
+    return sum(uno.get("cantidad", 1) for uno in problemas)
+
+
+def agrupar(advertencias):
+    """Una por mensaje, con la cantidad: que a 500 personas les falte lo mismo es un solo aviso."""
+    grupos = {}
+    for advertencia in advertencias:
+        clave = (advertencia["columna"], advertencia["mensaje"])
+        grupos.setdefault(clave, {**advertencia, "cantidad": 0})["cantidad"] += 1
+    return list(grupos.values())
 
 
 def _tomar(importacion):
@@ -333,7 +347,7 @@ def _dejar_lista(importacion, lectura, identidades):
             total_filas=len(lectura.filas),
             procesadas=0,
             errores=[],
-            advertencias=acotar(lectura.advertencias),
+            advertencias=acotar(agrupar(lectura.advertencias)),
             latido=timezone.now(),
             modificado=timezone.now(),
         )
@@ -355,7 +369,7 @@ def _terminar(importacion, *, errores, lectura=None):
                 estado=Estado.CON_ERRORES,
                 archivo=nuevo,
                 errores=acotar(errores),
-                advertencias=acotar(lectura.advertencias) if lectura else [],
+                advertencias=acotar(agrupar(lectura.advertencias)) if lectura else [],
                 total_filas=len(lectura.filas) if lectura else 0,
                 procesadas=0,
                 latido=ahora,
