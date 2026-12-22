@@ -25,6 +25,7 @@ from http import HTTPStatus
 from django.conf import settings
 from django.utils.dateparse import parse_date
 
+from programas.models import Formulario
 from programas.services.padron import (
     datos_de_fila,
     fila_padron,
@@ -84,6 +85,28 @@ def diferencias_con_el_legajo(ciudadano, acreditada):
         if not iguales:
             diferencias[campo] = (str(del_legajo), str(acreditado))
     return diferencias
+
+
+def sexo_protegido(formulario):
+    """¿El sexo del legajo ya no se puede editar a mano desde este caso? (B-SEG-02)
+
+    El legajo es uno solo para todos los casos de la persona, así que vale la regla
+    más estricta: alcanza con que **alguno** tenga la identidad validada, sea del
+    segmento que sea. Un legajo sin sexo se puede completar siempre.
+
+    Usa ``persona_validada`` si el caso ya lo trae anotado (:func:`casos_validados_de`).
+    """
+    if not formulario.ciudadano_id or not formulario.ciudadano.genero:
+        return False
+    if formulario.validado_renaper:
+        return True
+    anotado = getattr(formulario, "persona_validada", None)
+    return anotado if anotado is not None else casos_validados_de(formulario.ciudadano_id).exists()
+
+
+def casos_validados_de(ciudadano_id):
+    """Los casos de la persona con la identidad validada. Acepta un ``OuterRef``."""
+    return Formulario.objects.filter(ciudadano_id=ciudadano_id, validado_renaper=True)
 
 
 def gran_base_activa():

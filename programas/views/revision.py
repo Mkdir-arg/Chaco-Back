@@ -19,7 +19,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import Resolver404, resolve, reverse
@@ -70,7 +70,7 @@ from programas.services.cupo import (
     cerrar_espera_activa,
     es_caso_informativo,
 )
-from programas.services.identidad import gran_base_activa
+from programas.services.identidad import casos_validados_de, gran_base_activa, sexo_protegido
 from programas.services.listados import PaginadorConConteo
 from programas.services.marca_de_oficio import es_alta_de_oficio
 from programas.services.padron import fila_padron
@@ -562,8 +562,12 @@ def formulario_detalle(request, pk):
             "relevamiento__convocatoria__diseno",
             "ciudadano",
         )
-        # CMP-N1: la posición en la lista de espera viaja en la misma consulta.
-        .annotate(posicion_espera=Subquery(_espera_activa(OuterRef("pk")).values("posicion")[:1])),
+        # CMP-N1: la posición en la lista de espera viaja en la misma consulta. También si
+        # algún caso de la persona tiene la identidad validada, que lee ``sexo_protegido``.
+        .annotate(
+            posicion_espera=Subquery(_espera_activa(OuterRef("pk")).values("posicion")[:1]),
+            persona_validada=Exists(casos_validados_de(OuterRef("ciudadano_id"))),
+        ),
         pk=pk,
     )
     assert_alcance_formulario(request.user, formulario)
@@ -900,8 +904,8 @@ def formulario_actualizar_genero(request, pk):
     if formulario.ciudadano is None:
         messages.error(request, "El caso no tiene un ciudadano vinculado.")
         return redirect(_url_caso(request, formulario))
-    if formulario.validado_renaper and formulario.ciudadano.genero:
-        messages.info(request, "La identidad ya fue validada; el sexo es de solo lectura.")
+    if sexo_protegido(formulario):
+        messages.info(request, "La identidad de la persona ya fue validada; el sexo es de solo lectura.")
         return redirect(_url_caso(request, formulario))
 
     form = CiudadanoGeneroRevisionForm(request.POST)
