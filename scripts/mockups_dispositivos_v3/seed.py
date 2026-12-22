@@ -7,6 +7,9 @@ from unittest import mock
 import django
 
 django.setup()
+from _guardas import exigir_sqlite_de_captura
+
+exigir_sqlite_de_captura()
 from django.conf import settings
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.contenttypes.models import ContentType
@@ -311,7 +314,6 @@ for tp in (t_cis, t_par, t_hog, t_upi):
 png = bytes.fromhex(
     "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0f01f0005000201a52a1f200000000049454e44ae426082"
 )
-pass
 with clock(at(-20, 10)):
     i1 = insp.crear_inspeccion(
         su,

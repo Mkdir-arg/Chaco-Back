@@ -16,6 +16,7 @@ from urllib.parse import unquote
 import django
 
 django.setup()
+from _guardas import error_si_toca_repo  # noqa: E402
 from django.contrib.staticfiles import finders  # noqa: E402
 
 TRABAJO = Path(os.environ["CAPTURA_DIR"])
@@ -27,6 +28,8 @@ ap.add_argument("--con-assets", action="store_true", help="copiar los assets a <
 args = ap.parse_args()
 
 DEST = Path(args.salida).resolve()
+if error := error_si_toca_repo(DEST, "--salida"):
+    ap.error(error)
 REAL = DEST / "real"
 ASSETS = DEST / "assets"
 if REAL.exists():

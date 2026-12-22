@@ -12,6 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from _guardas import error_si_toca_repo
+
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[1]
 
@@ -28,8 +30,9 @@ def main():
     a = ap.parse_args()
     trabajo = Path(a.dir).resolve()
     salida = Path(a.salida).resolve() if a.salida else trabajo / "salida"
-    if trabajo == RAIZ or trabajo.is_relative_to(RAIZ) or RAIZ.is_relative_to(trabajo):
-        ap.error(f"--dir no puede ser el repo, estar dentro de él ni contenerlo: {trabajo}")
+    for ruta, opcion in ((trabajo, "--dir"), (salida, "--salida")):
+        if error := error_si_toca_repo(ruta, opcion):
+            ap.error(error)
     shutil.rmtree(trabajo, ignore_errors=True)
     (trabajo / "media").mkdir(parents=True)
     env = {

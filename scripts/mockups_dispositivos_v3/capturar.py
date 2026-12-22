@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -11,10 +12,13 @@ from unittest import mock
 import django
 
 django.setup()
+from _guardas import exigir_sqlite_de_captura
+
+exigir_sqlite_de_captura()
 from django.test.utils import setup_test_environment
 
 setup_test_environment()
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -37,14 +41,10 @@ RAW.mkdir(exist_ok=True)
 NOW = timezone.make_aware(datetime(2026, 12, 2, 16, 20))
 
 cis = Dispositivo.objects.get(codigo="CIS-003")
-par = Dispositivo.objects.get(codigo="PAR-001")
 e_cis = Edificio.objects.get(codigo="EDF-001")
-e_par = Edificio.objects.get(codigo="EDF-002")
 t_cis = TipoDispositivo.objects.get(codigo="CIS")
 ana = Estadia.objects.get(ciudadano__nombre="Ana", dispositivo=cis)
 juan = Estadia.objects.get(ciudadano__nombre="Juan", dispositivo=cis)
-nora = Ciudadano.objects.get(nombre="Nora")
-hugo_per = Ciudadano.objects.get(nombre="Hugo")
 sofia_per = Ciudadano.objects.get(nombre="Sofía")
 plaza_libre = Plaza.objects.get(sector__dispositivo=cis, codigo="V-05")
 plaza_res = Plaza.objects.get(sector__dispositivo=cis, codigo="V-04")
@@ -52,15 +52,13 @@ sec_v = Sector.objects.get(dispositivo=cis, nombre="Varones")
 entrada = EntradaBitacora.objects.filter(dispositivo=cis, tipo="INCIDENTE").first()
 insp_real = InspeccionEdificio.objects.filter(estado="REALIZADA").first()
 insp_asig = InspeccionEdificio.objects.filter(estado="ASIGNADA").first()
-from users.models import User as _U  # noqa
-from django.contrib.auth.models import Group
 
 rol_op = Group.objects.get(name="Dispositivos — Operador")
 
 pk = cis.pk
 D = "dispositivos:"
 PAGES = [
-    # nombre, url, descripcion, template (vacío = se detecta)
+    # nombre, url, descripcion
     ("01-instituciones-listado", reverse(D + "lista"), "Listado de instituciones (dispositivos)"),
     ("02-institucion-datos", reverse(D + "detalle", args=[pk]), "Detalle de la institución, solapa Datos"),
     (
@@ -254,27 +252,15 @@ cliente = Client(SERVER_NAME="localhost")
 cliente.force_login(usuario)
 solo = sys.argv[1:]
 manifiesto = []
-with mock.patch("django.utils.timezone.now", return_value=NOW):
-    for fila in PAGES:
-        nombre, url, desc = fila
-        if solo and nombre not in solo:
-            continue
-        try:
-            r = cliente.get(url, follow=False)
-        except Exception as ex:  # noqa: BLE001
-            print(f"EXC  {nombre} {url} {ex!r}")
-            manifiesto.append(dict(nombre=nombre, url=url, desc=desc, status="EXC", error=repr(ex)))
-            continue
-        tpl = ""
-        if getattr(r, "templates", None):
-            tpl = [t.name for t in r.templates if t.name][0]
-        extra = r.get("Location", "")
-        print(f"{r.status_code}  {nombre}  {url}  {tpl} {extra}")
-        manifiesto.append(dict(nombre=nombre, url=url, desc=desc, status=r.status_code, template=tpl, location=extra))
-        if r.status_code == 200:
-            (RAW / f"{nombre}.html").write_bytes(r.content)
 
-import re
+
+def guardar(nombre, url, desc, r):
+    tpl = [t.name for t in r.templates if t.name][0] if getattr(r, "templates", None) else ""
+    extra = r.get("Location", "")
+    print(f"{r.status_code}  {nombre}  {url}  {tpl} {extra}")
+    manifiesto.append(dict(nombre=nombre, url=url, desc=desc, status=r.status_code, template=tpl, location=extra))
+    if r.status_code == 200:
+        (RAW / f"{nombre}.html").write_bytes(r.content)
 
 
 def ocultos(r):
@@ -286,15 +272,19 @@ def ocultos(r):
     }
 
 
-def guardar(nombre, url, desc, r):
-    tpl = [t.name for t in r.templates if t.name][0] if getattr(r, "templates", None) else ""
-    print(f"{r.status_code}  {nombre}  {url}  {tpl}")
-    manifiesto.append(dict(nombre=nombre, url=url, desc=desc, status=r.status_code, template=tpl))
-    if r.status_code == 200:
-        (RAW / f"{nombre}.html").write_bytes(r.content)
-
-
 with mock.patch("django.utils.timezone.now", return_value=NOW):
+    for nombre, url, desc in PAGES:
+        if solo and nombre not in solo:
+            continue
+        try:
+            r = cliente.get(url, follow=False)
+        except Exception as ex:  # noqa: BLE001
+            print(f"EXC  {nombre} {url} {ex!r}")
+            manifiesto.append(dict(nombre=nombre, url=url, desc=desc, status="EXC", error=repr(ex)))
+            continue
+        guardar(nombre, url, desc, r)
+
+    # Asistente de ingreso: las pantallas 09-10c dependen de los POST de los pasos anteriores.
     u1 = reverse(D + "ingreso_persona", args=[pk])
     u2 = reverse(D + "ingreso_plaza", args=[pk])
     u3 = reverse(D + "ingreso_confirmar", args=[pk])

@@ -1,12 +1,13 @@
-"""Arma dispositivos-v3/v3/index.html y reescribe los links del doc. Correr desde la raíz del repo."""
+"""Arma dispositivos-v3/v3/index.html y reescribe los links del doc. Corre desde cualquier carpeta."""
 
 import html
 import pathlib
 import re
 
-RAIZ = pathlib.Path("docs/client/mockups/dispositivos-v3")
+REPO = pathlib.Path(__file__).resolve().parents[2]
+RAIZ = REPO / "docs/client/mockups/dispositivos-v3"
 V3 = RAIZ / "v3"
-DOC = pathlib.Path("docs/client/funcionalidades/propuesta-dispositivos-v3.md")
+DOC = REPO / "docs/client/funcionalidades/propuesta-dispositivos-v3.md"
 
 ETAPAS = {
     1: "Etapa 1 · Ingresos, traslados y permanencia",

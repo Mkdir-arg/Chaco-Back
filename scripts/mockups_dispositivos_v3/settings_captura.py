@@ -1,4 +1,4 @@
-"""Settings de captura: los del proyecto con SQLite en CAPTURA_DB, sin zeal y con DEBUG apagado."""
+"""Settings de captura: los del proyecto con SQLite en CAPTURA_DB, sin zeal, con DEBUG apagado y sin claves del .env."""
 
 import os
 
@@ -11,3 +11,8 @@ ALLOWED_HOSTS = ["*"]
 SECURE_SSL_REDIRECT = False
 DEBUG = False
 MEDIA_ROOT = os.environ.get("CAPTURA_MEDIA")
+# Las capturas terminan en docs/client (público): ninguna clave del .env de quien corre el generador.
+GOOGLE_MAPS_API_KEY = ""
+GOOGLE_MAPS_MAP_ID = ""
+RECAPTCHA_SITE_KEY = ""
+RECAPTCHA_SECRET_KEY = ""
