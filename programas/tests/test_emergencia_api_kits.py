@@ -48,6 +48,7 @@ from programas.tests.base_emergencia_api import (
 )
 from programas.tests.test_emergencia_base import RECIBIR_KIT
 from programas.tests.test_emergencia_casos import JPEG
+from programas.tests.test_emergencia_kits import con_edificio
 
 #: Lo que cuesta ``GET mis-dispositivos`` con las dos capacidades, haya 2 dispositivos o 20.
 CONSULTAS_MIS_DISPOSITIVOS = 10
@@ -62,6 +63,10 @@ class BaseApiKits(BaseApiEmergencia):
 
     def setUp(self):
         super().setUp()
+        # Solo se envían kits a instituciones que llevan stock (Cambio 663).
+        self.tipo.maneja_stock = True
+        self.tipo.save(update_fields=["maneja_stock"])
+        self.club.refresh_from_db()
         self.escuela = self._dispositivo("Escuela 12", camas=4)
         self.deposito = self._guardia("deposito", [RECIBIR_KIT], [self.club])
         self.deposito_escuela = self._guardia("deposito_escuela", [RECIBIR_KIT], [self.escuela])
@@ -71,6 +76,7 @@ class BaseApiKits(BaseApiEmergencia):
         self.url_recibir = self._url_recibir(self.entrega)
 
     def _entrega_en_camino(self, dispositivo, **extra):
+        con_edificio(dispositivo)
         entrega = servicio_kits.crear_entrega(
             self.operador, dispositivo, [(self.colchon, 10), (self.alimentos, 3)], **extra
         )

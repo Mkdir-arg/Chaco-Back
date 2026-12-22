@@ -10,7 +10,7 @@ Nada de acá consulta la base ni decide una regla: los números salen de
   columna «Stock registrado» muestra lo que hay en sus edificios, rotulado así y nunca «estimado». Si ninguna fila
   lleva stock, ni la columna ni la palabra aparecen; en las filas sin stock, la celda es «—». El faltante no cambia.
 * **«Preparar entrega»** (paso 2 de E4) solo con ``operar`` o ``supervisar`` y el dispositivo
-  ``ACTIVO``: sin eso, la URL ni se calcula.
+  ``ACTIVO`` y con stock: sin eso, la URL ni se calcula. Si solo le falta llevar stock, la celda dice «No recibe kits».
 * **Enlaces a «Insumos» y «Plazos de atención»** (la configuración de la mesa) solo con ``supervisar``.
 * **Ubicación reservada** (RN-009-13): «Dispositivo de ubicación reservada», sin nombre ni localidad.
 """
@@ -259,9 +259,11 @@ def lista_de_dispositivos(abastecimiento, ahora, *, opera, stock=None):
                 "ultima": _ultima(fila, ahora),
                 "necesita": _que_necesita(fila),
                 "stock": _stock_registrado(fila, stock),
+                # A una institución que no lleva stock no se le envían kits (Cambio 663): la celda dice por qué.
+                "sin_stock": opera and dispositivo.activo and not dispositivo.lleva_stock,
                 "url_preparar": (
                     f"{reverse('emergencia:entrega_nueva')}?dispositivo={dispositivo.id}"
-                    if opera and dispositivo.activo
+                    if opera and dispositivo.activo and dispositivo.lleva_stock
                     else ""
                 ),
             }

@@ -36,6 +36,9 @@ from programas.services.kits import (
 
 FORMATO_FECHA_HORA = "%Y-%m-%dT%H:%M"
 ELEGI_UNA_HORA_VALIDA = "Indicá la fecha y la hora de salida, o dejala vacía para usar la de ahora."
+DESTINO_NO_DISPONIBLE = (
+    "Ese destino no está disponible: tiene que estar activo y llevar stock de insumos. Elegí otro de la lista."
+)
 CANTIDAD_RECIBIDA_REQUERIDA = "Indicá cuánto llegó, aunque sea cero."
 ELEGI_EL_EDIFICIO_DE_LA_ENTREGA = "Elegí el edificio al que va la entrega."
 ITEM_FUERA_DEL_CATALOGO = (
@@ -87,8 +90,9 @@ class DestinoEntregaForm(forms.Form):
         queryset=Dispositivo.objects.none(),
         required=False,
         empty_label="Elegí el dispositivo",
+        help_text="Solo aparecen los dispositivos activos cuyo tipo lleva stock de insumos.",
         widget=forms.Select(attrs={"class": INPUT_CLASS}),
-        error_messages={"invalid_choice": "Ese destino no está disponible. Elegí otro de la lista."},
+        error_messages={"invalid_choice": DESTINO_NO_DISPONIBLE},
     )
 
     def __init__(self, *args, **kwargs):
@@ -107,8 +111,8 @@ class NuevaEntregaForm(forms.Form):
     """La entrega nueva en una sola pantalla (Cambio 586): destino, cantidades, salida y nota.
 
     Un campo ``cantidad_<id>`` por cada ítem del catálogo activo (RN-4.1): vacío es «este ítem no va»; un cero no es
-    una cantidad. El destino viaja oculto (``dispositivo``) y la vista lo vuelve a validar contra los destinos
-    posibles. ``salida`` dice si la entrega sale ya (se crea y se marca en camino en una sola operación) o queda
+    una cantidad. El destino viaja oculto (``dispositivo``): la vista exige que esté activo y ``crear_entrega``, que
+    lleve stock. ``salida`` dice si la entrega sale ya (se crea y se marca en camino en una sola operación) o queda
     preparada. ``repone_a`` viaja oculto cuando la entrega repone a otra (HU-4.5) y ``uuid_cliente`` nace al abrir la
     pantalla: reenviar el mismo armado (volver atrás en el navegador) devuelve la entrega ya creada en vez de otra
     (Cambio 535). **No guarda nada en la sesión**: se crea lo que este envío trae.

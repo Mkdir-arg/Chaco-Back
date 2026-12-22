@@ -11,6 +11,7 @@ copiada de la línea va como metadato bajo el ítem). Las líneas llegan de `pro
 es una sola condición, `q_entrega_sin_revisar` del mismo selector, que comparten el aviso y la foto del tablero E1; desde el Cambio 586 exige además la diferencia **sin cerrar** (`cierre_diferencia` nulo: se cierra reponiendo, una sola vez, o aceptándola con motivo, ambas en `programas/services/kits.py`).
 El armado que la llena es idempotente: `crear_entrega` de `programas/services/kits.py` devuelve la entrega ya creada
 por el mismo `uuid_cliente` (oculto en la pantalla «Nueva entrega»), así que reenviar el formulario no duplica filas (Cambio 535).
+Solo se arma para instituciones que llevan stock (`destinos_posibles` de `programas/selectors/kits.py`, Cambio 663).
 La línea guarda el `nombre` del insumo al armarse (`nombre_visible` cae al del ítem si falta): la columna «Ítem» lee ese nombre, no el del catálogo, para que un insumo desactivado no cambie lo que dice una entrega vieja.
 El docstring de `programas/services/kits.py` que describe el orden de los candados (entrega, línea, caso) ya no repite una línea; el código no cambió.
 
