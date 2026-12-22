@@ -84,7 +84,8 @@ En **icore-srv**: `docker compose -f docker-compose.prod.yml exec -T web env | g
 ### Y confirmar que testing llega a Redis y declara `ENVIRONMENT` (OPS-12)
 
 > **Gate, no sugerencia: no se espeja a `ecom/test` sin la confirmación de que el pod de
-> `web` llega a un Redis.** No es «se degrada alguna pantalla»: medido, con
+> `web` llega a un Redis.** Si no se pudo comprobar, rige el freno del paso 4 (#1532).
+> No es «se degrada alguna pantalla»: medido, con
 > `ENVIRONMENT=qa` y el Redis inalcanzable el arranque del contenedor **terminaba en exit
 > 1** y el pod quedaba en CrashLoopBackOff. El Cambio 165 arregló la causa conocida (ver
 > abajo), así que hoy arranca; pero el ambiente queda sirviendo con el caché roto, que es
@@ -168,8 +169,12 @@ Espeja el release a `ecom/test`, que despliega `https://datanach.ecomdev.ar/` (t
    smoke HTTP con la imagen levantada. En rojo, **no se espeja**.
 3. Revisar si `ecom/test` tiene commits de ellos (clon superficial; receta en
    `branching.md`). Si tocaron `.gitlab-ci.yml`, nuestra copia tiene que quedar byte a
-   byte igual: se comparan blobs antes de seguir. Los commits `[ci skip]` de
-   `argocd-image-updater` no cuentan como commits de ellos.
+   byte igual: se comparan blobs antes de seguir. Se mira **todo** lo posterior a nuestro
+   último commit de alineación (`<alineación>..HEAD`), no una cantidad fija: un arreglo de
+   ellos puede haber quedado tapado por varios commits de argocd. Se busca con
+   `git log -1 --format=%H --grep='^merge: alinear test con el release '` y, si sale
+   vacío, se trae más historia (`git fetch --deepen=50`). Los commits de `argocd` con
+   `[ci skip]` en el asunto (los hace `argocd-image-updater`) no cuentan.
 4. **Frenos.** La cadena es merge a `development` → release a `main`
    (`publish-main.yml`, automático en cada push a `development`) → `release-gate` en
    verde → espejo de `main` a `ecom/test`. El release y el espejo a testing están
@@ -179,13 +184,11 @@ Espeja el release a `ecom/test`, que despliega `https://datanach.ecomdev.ar/` (t
    cambio propio.
    - **Rango.** El release ya espejado sale del asunto del último commit de alineación de
      `ecom/test` («merge: alinear test con el release `<espejado>`»), que no siempre es
-     la punta porque `argocd` commitea encima. Se busca en el clon del paso 3 con
-     `git log -1 --format=%s --grep='^merge: alinear test con el release '`. Las rutas:
+     la punta porque `argocd` commitea encima: es el que ubicó el paso 3. Las rutas:
      `git diff --name-status <espejado> <sha>`. Los PR: `git log --oneline
      <dev-espejado>..<dev-actual>`, con los dos `development@` de los asuntos de esos
      releases. Nunca un SHA de `main` contra uno de `development`: `main` es una cadena
-     de snapshots con un solo padre. Si no aparece ni con más historia
-     (`git fetch --deepen=50`), es un freno.
+     de snapshots con un solo padre. Si no aparece ni con más historia, es un freno.
    - **Qué delata cada freno.** Migraciones: rutas `*/migrations/`. Permisos:
      `core/rbac.py` y `users/migrations/`. Borrado de datos: el contenido de esas
      migraciones; un archivo borrado (`D`) no es un borrado de datos. Lo que las rutas no
@@ -198,7 +201,8 @@ Espeja el release a `ecom/test`, que despliega `https://datanach.ecomdev.ar/` (t
    - **Sin pedir OK** se pushea `test` con el commit de alineación (sin `--force`) solo
      si ningún freno aplica, el `release-gate` está verde, el paso 3 no encontró commits
      de ellos con cambios que no tenemos y el Paso 0 **se hizo para este release** y no
-     dio **Frena**. Después se informa el SHA, el gate y los PR espejados.
+     dio **Frena**. En Redis, todo lo que no sea `RedisCache` con `ping = 1` es un
+     **Frena**. Después se informa el SHA, el gate y los PR espejados.
    - Del Paso 0, antes de este espejo van gevent y Redis; el esquema de testing se mira
      después, con el release ya desplegado. Si no se pudieron hacer, cuenta como freno.
    - Un freno que no se puede comprobar con lo que tiene la sesión (el tablero o los PR

@@ -51,12 +51,17 @@ documentos se contradicen, mandan ellos.
    ```powershell
    $tmp = "<scratchpad>\ecom-test"
    git clone --depth=5 --branch test --quiet <url-ecom> $tmp
-   git -C $tmp log --format='%h %an | %s'
-   git -C $tmp diff HEAD~1 HEAD
+   # nuestro último espejo; si sale vacío: git -C $tmp fetch --deepen=50 y repetir
+   $alin = git -C $tmp log -1 --format=%H --grep='^merge: alinear test con el release '
+   git -C $tmp log --format='%h %an | %s' "$alin..HEAD"   # todo lo que pusieron encima
+   git -C $tmp diff $alin HEAD
    ```
 
-   - Los commits `[ci skip]` de `argocd-image-updater` **no cuentan**: son de su
-     automatización y es normal que estén en la punta.
+   - Se mira **todo** lo posterior a ese commit, no una cantidad fija: un arreglo de
+     ellos puede haber quedado tapado por varios commits de argocd.
+   - Los commits de `argocd` con `[ci skip]` en el asunto (los hace
+     `argocd-image-updater`) **no cuentan**: son de su automatización y es normal que
+     estén en la punta.
    - Si hay commits de ellos con cambios que **no tenemos**, PARÁ: hay que traerlos a
      `development` primero, publicar release y recién entonces espejar. Si tocaron
      `.gitlab-ci.yml`, nuestra copia tiene que quedar **byte a byte igual**: compará blobs
@@ -70,7 +75,7 @@ documentos se contradicen, mandan ellos.
 
    ```powershell
    # «merge: alinear test con el release <espejado>»: el último, aunque no sea la punta
-   git -C $tmp log -1 --format=%s --grep='^merge: alinear test con el release '
+   git -C $tmp log -1 --format=%s $alin
    git diff --name-status <espejado> <sha>        # rutas que viajan (tabla de abajo)
    git log -1 --format=%s <espejado>              # development@<dev-espejado>
    git log -1 --format=%s <sha>                   # development@<dev-actual>
@@ -78,9 +83,9 @@ documentos se contradicen, mandan ellos.
    ```
 
    `main` es una cadena de snapshots con un solo padre: no mezcles un SHA de `main` con
-   uno de `development` en el mismo rango (devuelve cientos de commits). Si el `--grep` no
-   devuelve nada, traé más historia (`git -C $tmp fetch --deepen=50`); si sigue vacío, no
-   sabés qué está espejado: es un freno.
+   uno de `development` en el mismo rango (devuelve cientos de commits). Si el paso 3 no
+   encontró el commit de alineación ni con más historia, no sabés qué está espejado ni qué
+   pusieron ellos: es un freno.
 
    | Freno | Dónde se mira |
    |---|---|
@@ -92,8 +97,9 @@ documentos se contradicen, mandan ellos.
 
    - **Espejá sin pedir OK** solo si: ningún freno aplica, el `release-gate` está verde,
      el paso 3 no encontró commits de ellos con cambios que no tenemos y el Paso 0 de
-     `espejo-ecom.md` **se hizo para este release** y no dio **Frena**. Informá después
-     el SHA, el gate y los PR espejados.
+     `espejo-ecom.md` **se hizo para este release** y no dio **Frena**. En Redis, todo lo
+     que no sea `RedisCache` con `ping = 1` es un **Frena**. Informá después el SHA, el
+     gate y los PR espejados.
    - Del Paso 0, antes de este espejo van gevent y Redis, y piden `kubectl` contra
      testing: correlos o pedí la salida. Si no se pudieron hacer, **cuenta como freno**.
    - Un freno que no podés comprobar con lo que tiene la sesión (no hay acceso al
