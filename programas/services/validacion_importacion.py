@@ -25,7 +25,7 @@ from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import PatternFill
+from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from core.hilos import en_un_hilo
@@ -36,7 +36,13 @@ from programas.services.campo import mensaje_pausa, revisar_carga
 from programas.services.catalogo_geografico import par_coherente_en_catalogo
 from programas.services.cupo import get_cupo_stats
 from programas.services.identidad import ORIGEN_PADRON, diferencias_con_el_legajo, identificar
-from programas.services.importacion_relevamiento import COLUMNAS_PERSONA, FILA_CLAVES, FILA_ENCABEZADOS, HOJA_PERSONAS
+from programas.services.importacion_relevamiento import (
+    COLUMNAS_PERSONA,
+    FILA_CLAVES,
+    FILA_ENCABEZADOS,
+    HOJA_PERSONAS,
+    PRIMERA_FILA_DATOS,
+)
 from programas.services.inscripcion_publica import dnis_en_convocatoria
 from programas.services.lectura_importacion import CLAVE_ERRORES, leer, problema, texto_de
 from programas.services.padron import abrir_excel, filas_del_padron
@@ -389,6 +395,7 @@ def _excel_marcado(importacion, lectura):
     libro = Workbook(write_only=True)
     hoja = libro.create_sheet(HOJA_PERSONAS)
     hoja.row_dimensions[FILA_CLAVES].hidden = True
+    hoja.freeze_panes = f"A{PRIMERA_FILA_DATOS}"
     for numero in range(1, ancho + 2):
         hoja.column_dimensions[get_column_letter(numero)].width = 20 if numero <= ancho else 80
 
@@ -412,8 +419,11 @@ def _excel_marcado(importacion, lectura):
                         for error in errores
                     )
                 hoja.append(
-                    [_celda(hoja, valor, resaltar=i in marcadas) for i, valor in enumerate(valores)]
-                    + [_celda(hoja, ultimo, resaltar=bool(errores))]
+                    [
+                        _celda(hoja, valor, resaltar=i in marcadas, negrita=numero == FILA_ENCABEZADOS)
+                        for i, valor in enumerate(valores)
+                    ]
+                    + [_celda(hoja, ultimo, resaltar=bool(errores), negrita=numero == FILA_ENCABEZADOS)]
                 )
         finally:
             original.close()
@@ -422,7 +432,7 @@ def _excel_marcado(importacion, lectura):
     return buffer.getvalue()
 
 
-def _celda(hoja, valor, resaltar):
+def _celda(hoja, valor, resaltar, negrita=False):
     """Los textos quedan como texto, nunca como fórmula (SEC-20): ver ``importacion_relevamiento._escribir``."""
     if isinstance(valor, str):
         valor = ILLEGAL_CHARACTERS_RE.sub("", valor)
@@ -432,4 +442,6 @@ def _celda(hoja, valor, resaltar):
         celda.number_format = "@"
     if resaltar:
         celda.fill = _RELLENO_ERROR
+    if negrita:
+        celda.font = Font(bold=True)
     return celda

@@ -15,6 +15,8 @@
   var paso = document.getElementById('importacion-paso');
   var espera = CADA_MS;
   var temporizador = null;
+  // Al terminar, el cupo, los contadores y la lista de personas de la página quedaron viejos.
+  var recargarAlCerrar = false;
 
   function actual() {
     return seccion.querySelector('[data-importaciones]');
@@ -37,9 +39,13 @@
     reemplazar(seccion, datos.seccion);
     if (paso && datos.paso) reemplazar(paso, datos.paso);
     if (window.nodoTablas) window.nodoTablas.barrer();
-    if (faltaba && datos.estado === 'TERMINADA' && window.toast) {
-      window.toast('success', 'Terminó la importación.');
-    }
+    if (!faltaba || datos.estado !== 'TERMINADA') return;
+    // Con el modal cerrado no se recarga sola: puede haber otro formulario a medio completar.
+    recargarAlCerrar = Boolean(paso && paso.offsetParent !== null);
+    if (!window.toast) return;
+    window.toast('success', recargarAlCerrar
+      ? 'Terminó la importación.'
+      : 'Terminó la importación. Actualizá la página para ver a las personas.');
   }
 
   function programar() {
@@ -76,6 +82,10 @@
     espera = CADA_MS;
     aplicar(datos);
     programar();
+  });
+
+  window.addEventListener('importacion-cerrada', function () {
+    if (recargarAlCerrar) window.location.reload();
   });
 
   programar();

@@ -116,7 +116,7 @@ sola vez— el protocolo de abajo no se aplica pantalla por pantalla sin antes h
   formularios y `btn-sm` en detalles [revisión].
 - Labels canónicos o `templates/components/_field.html`; los controles
   reciben `nodo-field` desde el widget del form (`INPUT_CLASS` de `programas/forms.py`),
-  no desde el template [revisión].
+  no desde el template [revisión]. El `type="file"` también: `nodo-forms.css` centra y viste su botón.
 - Errores no de campo solo con `components/_form_errores.html`, justo después de
   `{% csrf_token %}`; nunca `{{ form.non_field_errors }}` a mano `[marcadores]`.
 - Íconos Font Awesome en el contenido, con `aria-hidden="true"` `[R:ICONARIA]`; Heroicons
