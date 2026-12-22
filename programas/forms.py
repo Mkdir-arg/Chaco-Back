@@ -765,6 +765,12 @@ class TipoDispositivoForm(forms.ModelForm):
             "maneja_stock": SwitchInput(),
             "activo": SwitchInput(),
         }
+        help_texts = {
+            "maneja_stock": (
+                "Sus instituciones llevan stock por edificio: lo recibido de la mesa, ingresos, entregas a "
+                "personas, traspasos y ajustes. Sin esto, la mesa no les puede enviar kits."
+            ),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

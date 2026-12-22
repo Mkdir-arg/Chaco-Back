@@ -367,9 +367,6 @@ class EdificioInactivoNoRecibeEntregasTests(BaseKits):
         self._edificio("C")
         self.assertEqual([e.codigo for e in selectores.edificios_a_elegir(self.club)], ["A", "C"])
 
-    def test_sin_edificios_la_entrega_sigue_saliendo_sin_edificio(self):
-        self.assertIsNone(self._entrega().edificio_id)
-
 
 class OrdenDeCandadosTests(BaseKits):
     """``crear_entrega`` bloquea la entrega original (si repone), después el dispositivo destino y después el edificio.

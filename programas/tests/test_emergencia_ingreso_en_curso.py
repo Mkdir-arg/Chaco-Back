@@ -24,6 +24,7 @@ from programas.services.configuracion_emergencia import sla_vigente
 from programas.services.emergencia_alta import UuidEnUso
 from programas.services.emergencia_cierre import INGRESO_CON_CONFIRMADAS, cancelar_ingreso_por_la_mesa
 from programas.tests.test_emergencia_alojar_base import BaseAlojar
+from programas.tests.test_emergencia_kits import con_edificio
 from programas.tests.test_emergencia_kits_vistas import BaseVistasKits
 from programas.tests.test_emergencia_mesa import URL_BANDEJA, BaseMesa
 
@@ -230,6 +231,7 @@ class ArmarEntregaIdempotenteTests(BaseVistasKits):
     def setUp(self):
         super().setUp()
         self.client.force_login(self.operador)
+        con_edificio(self.club)
         self.url_nueva = f"{self._url('entrega_nueva')}?dispositivo={self.club.pk}"
         self.url_crear = self._url("entrega_nueva")
 
