@@ -59,24 +59,30 @@ documentos se contradicen, mandan ellos.
      con `git rev-parse HEAD:.gitlab-ci.yml` en los dos lados.
    - Si lo único que difiere es código nuestro más viejo, seguí.
 
-4. **Frenos.** La cadena es merge a `development` → release a `main`
-   (`publish-main.yml`, automático en cada push a `development`) → `release-gate` en
-   verde → espejo de `main` a `ecom/test`. El release y el espejo a testing están
-   autorizados y no cuentan como «escritura en sistemas externos». Los frenos se miran
-   sobre **todo lo que entró en el release** (los commits de `development` que ese
-   release llevó a `main`: `git log --oneline <sha-development-del-release-anterior>..<sha>`,
-   donde el anterior sale del `development@<sha>` en el asunto del commit de release
-   previo de `main`) **y sobre todos los commits de `main` pendientes de espejar**
-   (`git log --oneline <sha-remoto>..main`), no solo el cambio propio. Se contrastan con
-   la lista de frenos de `CLAUDE.md` («Listo para probar y hecho»): migraciones, cambios
-   de permisos, escrituras en sistemas externos, borrado de datos, una decisión del
-   cliente o tres tarjetas del proyecto en QA.
-   - Si ninguno aplica, el `release-gate` está verde y el paso 3 no encontró cambios de
-     ellos: **espejá sin pedir OK** e informá después el SHA, el gate y los commits
-     espejados.
-   - Si alguno aplica, o el paso 3 encontró cambios de ellos: mostrá eso antes que nada,
-     junto con el release `<sha>`, el resultado del `release-gate` y los commits
-     pendientes, y **frená hasta un «sí» explícito**.
+4. **Frenos.** La regla es la del paso 4 de `docs/internal/espejo-ecom.md` (Paso 1) y
+   los frenos son los de «Listo para probar y hecho» en `CLAUDE.md`. Se miran sobre
+   todo lo que va a viajar: lo que entró en el release **y** los releases de `main`
+   todavía no espejados. Un solo rango cubre las dos cosas:
+
+   ```powershell
+   git -C $tmp log -1 --format=%s                 # «merge: alinear test con el release <espejado>»
+   git diff --name-status <espejado> <sha>        # rutas: migraciones, permisos, borrados
+   git log -1 --format=%s <espejado>              # development@<dev-espejado>
+   git log -1 --format=%s <sha>                   # development@<dev-actual>
+   git log --oneline <dev-espejado>..<dev-actual> # los PR que viajan
+   ```
+
+   `main` es una cadena de snapshots con un solo padre: no mezcles un SHA de `main` con
+   uno de `development` en el mismo rango (devuelve cientos de commits). Si el asunto del
+   paso 3 no tiene esa forma, no sabés qué está espejado: es un freno.
+   - **Espejá sin pedir OK** solo si: ningún freno aplica, el `release-gate` está verde,
+     el paso 3 no encontró commits de ellos y el Paso 0 de `espejo-ecom.md` no dejó un
+     **Frena** pendiente. Informá después el SHA, el gate y los PR espejados.
+   - Un freno que no podés comprobar con lo que tiene la sesión (una decisión del
+     cliente, las tarjetas en QA) **cuenta como freno**.
+   - Con un freno: mostralo antes que nada, con el release `<sha>`, el gate y los PR, y
+     **frená hasta un «sí» explícito**. Si el paso 3 encontró commits de ellos que no
+     tenemos, rige su **PARÁ**: un «sí» no lo reemplaza.
 
 5. **Actualizá `test` sin forzar.** `test` suele estar divergida, así que se crea un commit
    de merge cuyo árbol es idéntico al de `main` y que tiene su commit como segundo padre:

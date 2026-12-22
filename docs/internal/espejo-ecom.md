@@ -170,15 +170,24 @@ Espeja el release a `ecom/test`, que despliega `https://datanach.ecomdev.ar/` (t
 4. **Frenos.** La cadena es merge a `development` → release a `main`
    (`publish-main.yml`, automático en cada push a `development`) → `release-gate` en
    verde → espejo de `main` a `ecom/test`. El release y el espejo a testing están
-   autorizados y no cuentan como «escritura en sistemas externos». Los frenos se miran
-   sobre todo lo que entró en el release (los commits de `development` que llevó a
-   `main`; el límite anterior sale del `development@<sha>` en el asunto del commit de
-   release previo) y sobre todos los commits de `main` pendientes de espejar
-   (`git log <sha-remoto>..main`), no solo el cambio propio, contra la lista de frenos de
-   `CLAUDE.md` («Listo para probar y hecho»). Si ninguno aplica, el `release-gate` está verde y el paso 3 no encontró
-   cambios de ellos, pushear `test` con el commit de alineación (sin `--force`) sin pedir
-   OK e informar después el SHA, el gate y los commits espejados. Si alguno aplica, o el
-   paso 3 encontró cambios de ellos, mostrarlo y frenar hasta un «sí» explícito.
+   autorizados y no cuentan como «escritura en sistemas externos». Los frenos son los de
+   `CLAUDE.md` («Listo para probar y hecho») y se miran sobre todo lo que va a viajar: lo
+   que entró en el release y los releases de `main` todavía no espejados, no solo el
+   cambio propio.
+   - **Rango.** El release ya espejado sale del asunto del tip de `ecom/test`
+     («merge: alinear test con el release `<espejado>`»). Las rutas:
+     `git diff --name-status <espejado> <sha>`. Los PR: `git log --oneline
+     <dev-espejado>..<dev-actual>`, con los dos `development@` de los asuntos de esos
+     releases. Nunca un SHA de `main` contra uno de `development`: `main` es una cadena
+     de snapshots con un solo padre. Si el asunto no tiene esa forma, es un freno.
+   - **Sin pedir OK** se pushea `test` con el commit de alineación (sin `--force`) solo
+     si ningún freno aplica, el `release-gate` está verde, el paso 3 no encontró commits
+     de ellos y el Paso 0 no dejó un **Frena** pendiente. Después se informa el SHA, el
+     gate y los PR espejados.
+   - Un freno que no se puede comprobar con lo que tiene la sesión cuenta como freno.
+   - Con un freno, se muestra y se frena hasta un «sí» explícito. Si el paso 3 encontró
+     commits de ellos que no tenemos, se trae a `development` primero: un «sí» no lo
+     reemplaza.
 5. Verificar con `git ls-remote ecom test` y avisar que el deploy de testing tarda 5 a
    7 minutos.
 6. **Cerrar la sesión informando el SHA espejado.** Ese SHA es el insumo del paso 2.

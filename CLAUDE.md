@@ -422,20 +422,20 @@ receta `gh` de `AGENTS.md`.
 ## Ramas y releases
 
 `development` es la rama de trabajo y la rama por defecto. `main` es una release
-generada automáticamente por `.github/workflows/publish-main.yml` (corre en cada
-push a `development`, con el CI del PR en verde) y **no se toca a mano**. El snapshot excluye los archivos de desarrollo (`.claude/`, `docs/`,
-`AGENTS.md`, `CLAUDE.md`, los scripts de auditoría…) vía `export-ignore` en
-`.gitattributes`, y un guard del workflow rechaza el release si alguno se cuela o si
-falta un archivo de runtime. El detalle operativo vive en
-[`docs/internal/branching.md`](docs/internal/branching.md).
+generada automáticamente por `.github/workflows/publish-main.yml` (corre en cada push
+a `development`, con el CI del PR en verde) y **no se toca a mano**. El snapshot
+excluye los archivos de desarrollo (`.claude/`, `docs/`, `AGENTS.md`, `CLAUDE.md`, los
+scripts de auditoría…) vía `export-ignore` en `.gitattributes`, y un guard del
+workflow rechaza el release si alguno se cuela o si falta un archivo de runtime. El
+detalle operativo vive en [`docs/internal/branching.md`](docs/internal/branching.md).
 
 `main` se espeja después al GitLab de ECOM, que tiene CI/CD propio (`test` → testing,
-`main` → **producción**, deploy automático). La cadena es merge a `development` →
-release a `main` (automático, autorizado) → `release-gate` en verde → espejo de `main` a
-`ecom/test` (autorizado si no hay frenos). Ese espejo va en **dos pasos separados, con
-una verificación humana en el medio**: `/pushGitLabecomTEST` (corre el `release-gate` y
-espeja `test`) y, después de que alguien pruebe testing, `/pushGitLabecomPRD` (exige el
-mismo árbol en `ecom/test`, el gate en verde y una segunda confirmación escribiendo
-`PRODUCCION`). El procedimiento normativo está en
-[`docs/internal/espejo-ecom.md`](docs/internal/espejo-ecom.md). La app móvil/PWA va aparte, con el mismo corte:
-`/pushGitLabecomMOBILETEST` (→ `ecom/test`) y `/pushGitLabecomMOBILEPRD` (→ `ecom/main`).
+`main` → **producción**, deploy automático). La cadena y sus frenos están en «Listo
+para probar y hecho». Ese espejo va en **dos pasos separados, con una verificación
+humana en el medio**: `/pushGitLabecomTEST` (corre el `release-gate` y espeja `test`)
+y, después de que alguien pruebe testing, `/pushGitLabecomPRD` (exige el mismo árbol
+en `ecom/test`, el gate en verde y una segunda confirmación escribiendo `PRODUCCION`).
+El procedimiento normativo está en
+[`docs/internal/espejo-ecom.md`](docs/internal/espejo-ecom.md). La app móvil/PWA va
+aparte, con el mismo corte: `/pushGitLabecomMOBILETEST` (→ `ecom/test`) y
+`/pushGitLabecomMOBILEPRD` (→ `ecom/main`).
