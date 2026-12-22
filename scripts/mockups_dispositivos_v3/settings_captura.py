@@ -15,4 +15,4 @@ MEDIA_ROOT = os.environ.get("CAPTURA_MEDIA")
 GOOGLE_MAPS_API_KEY = ""
 GOOGLE_MAPS_MAP_ID = ""
 RECAPTCHA_SITE_KEY = ""
-RECAPTCHA_SECRET_KEY = ""
+RECAPTCHA_SECRET_KEY = ""  # nosec B105 - se vacía a propósito, no es una clave
