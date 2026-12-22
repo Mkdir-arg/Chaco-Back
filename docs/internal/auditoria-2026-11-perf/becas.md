@@ -1159,7 +1159,7 @@ _Pasada 1: severidad MEDIA · estado CONFIRMADO (lectura) · esfuerzo S-M._
 - **ID de la pasada 1:** B6-SEG-01
 - **Escenario:** El cupo de un link público puede agotarse con inscripciones sin valor.
 - **Detalle técnico:** el tope del relevamiento contaba todos los casos, también los rechazados, así que rechazar una inscripción inventada no devolvía el lugar.
-- **Solución:** se aplicó la propuesta por defecto: en el link público el RECHAZADO libera su lugar (`Relevamiento.lugares_ocupados`).
+- **Solución:** se aplicó la propuesta por defecto: en el link público el RECHAZADO libera su lugar (`Relevamiento.lugares_ocupados`). En una convocatoria informativa los casos no se rechazan: ver Pendientes del Cambio 664.
 - **Tests:** `test_un_rechazado_libera_el_lugar_del_link` y `test_en_el_link_publico_el_rechazado_no_ocupa_lugar`.
 - **Verificación:** mutación; ver el Cambio 664.
 - **Regla para no repetirlo:** **skill** · `.claude/skills/seguridad-django/` (inscripción pública) · «Todo recurso finito que se consume desde la superficie anónima define qué estados lo liberan.»
