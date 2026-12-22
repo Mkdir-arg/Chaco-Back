@@ -199,7 +199,7 @@ def _importacion_de_becas(user, ruta):
 
     importacion = (
         ImportacionRelevamiento.objects.select_related("relevamiento__convocatoria__segmento")
-        .filter(archivo=ruta)
+        .filter(archivo=ruta, relevamiento__eliminado_en__isnull=True)
         .first()
     )
     if importacion is None:

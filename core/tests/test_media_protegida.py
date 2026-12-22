@@ -380,6 +380,10 @@ class AlcanceBecasTests(MediaBaseTests):
         self.assertEqual(coord_b.get(ruta).status_code, 403)
         self.assertEqual(coord_a.get(self._url("becas/importaciones/x.xlsx")).status_code, 404)
 
+        # El resto de Becas trata a un relevamiento eliminado como inexistente; su Excel, igual.
+        Relevamiento.objects.filter(pk=relevamiento.pk).update(eliminado_en=timezone.now())
+        self.assertEqual(coord_a.get(ruta).status_code, 404)
+
     def _relevamiento_con_adjunto(self):
         """Un caso con foto, colgado de ``conv_a``: ejercita ``_adjunto_de_becas`` entero.
 

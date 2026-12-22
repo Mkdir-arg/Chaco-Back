@@ -99,6 +99,16 @@ class ColumnasTests(BasePlantilla):
         self.assertLessEqual({ambos, app, f"rn-{requisito.pk}"}, set(territorial))
         self.assertNotIn(link, territorial)
 
+    def test_solo_los_datos_del_apoderado_que_el_formulario_pide(self):
+        PreguntaGlobal.objects.filter(origen=OrigenRequisito.PERSONA_VINCULADA, vinculo="fecha_nacimiento").update(
+            activo=False
+        )
+
+        claves = self._claves()
+
+        self.assertIn("apoderado_dni", claves)
+        self.assertNotIn("apoderado_fecha_nacimiento", claves)
+
     def test_sin_archivo_ni_firma(self):
         archivo = self._pregunta("Foto del DNI", TipoCampo.ARCHIVO)
         firma = self._pregunta("Firma", TipoCampo.FIRMA)

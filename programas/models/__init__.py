@@ -6975,5 +6975,5 @@ class TrazaEntrega(models.Model):
 
 # Viven en su módulo; se importan al final para que `programas.models` los exponga: importación de personas por Excel
 # (análisis #1470) y stock de insumos (análisis 010).
-from programas.models.importacion import ImportacionRelevamiento  # noqa: E402,F401
+from programas.models.importacion import FilaImportacion, ImportacionRelevamiento  # noqa: E402,F401
 from programas.models.stock import MovimientoStock, OperacionStock, SaldoStock  # noqa: E402,F401
