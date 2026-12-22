@@ -3373,7 +3373,7 @@ class Relevamiento(EliminableMixin, PausableMixin, TimeStamped):
             utilizados = self.lugares_ocupados
             if self.cupo_maximo < utilizados:
                 raise ValidationError(
-                    {"cupo_maximo": f"El cupo no puede ser menor que las {utilizados} personas ya relevadas."}
+                    {"cupo_maximo": f"El cupo no puede ser menor que las {utilizados} {self.rotulo_lugares_ocupados}."}
                 )
         if not self.convocatoria_id or self.fecha_asignada is None or self.fecha_hasta is None:
             return
@@ -3480,9 +3480,18 @@ class Relevamiento(EliminableMixin, PausableMixin, TimeStamped):
         Los rechazados van en otra consulta, por el índice ``(relevamiento, estado)``:
         ``cupo_utilizado`` sigue contando solo por relevamiento (PERF-12).
         """
+        return self._sin_rechazados(self.cupo_utilizado)
+
+    def _sin_rechazados(self, total):
         if not self.es_publico:
-            return self.cupo_utilizado
-        return self.cupo_utilizado - self.formularios.filter(estado=Formulario.Estado.RECHAZADO).count()
+            return total
+        return total - self.formularios.filter(estado=Formulario.Estado.RECHAZADO).count()
+
+    @property
+    def rotulo_lugares_ocupados(self):
+        if self.es_publico:
+            return "inscripciones que ocupan lugar (las rechazadas no cuentan)"
+        return "personas ya relevadas"
 
     @property
     def cupos_libres_del_relevamiento(self):
@@ -3498,7 +3507,8 @@ class Relevamiento(EliminableMixin, PausableMixin, TimeStamped):
     @property
     def cupo_completo(self):
         # Con lugar de sobra alcanza el conteo barato: es lo que paga cada visita al link.
-        return self.cupo_utilizado >= self.cupo_maximo and self.lugares_ocupados >= self.cupo_maximo
+        total = self.cupo_utilizado
+        return total >= self.cupo_maximo and self._sin_rechazados(total) >= self.cupo_maximo
 
     def habilitado_en(self, momento):
         if isinstance(momento, date) and not isinstance(momento, datetime):
@@ -4039,7 +4049,8 @@ class AsignacionTerritorial(TimeStamped):
 class Formulario(TimeStamped):
     """Una persona relevada (1 por relevamiento). Llega del territorial y el
     backoffice lo revisa (aprobado/rechazado). Cada formulario ocupa un lugar
-    del cupo del relevamiento, independientemente de su estado de revisión."""
+    del cupo del relevamiento; en el link público, salvo que esté rechazado
+    (``Relevamiento.lugares_ocupados``)."""
 
     class Estado(models.TextChoices):
         ENVIADO = "ENVIADO", "Enviado"

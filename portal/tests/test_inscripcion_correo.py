@@ -38,6 +38,7 @@ class EnviarConfirmacionTests(_BasePaso2Test):
         self.relevamiento.save(update_fields=["confirmar_por_email"])
         formulario = self._formulario()
         formulario.datos_identificacion = {"dni": "30123456", "nombre": "MARIA LUJAN", "apellido": "GOMEZ"}
+        formulario.validado_renaper = True
         formulario.save(update_fields=["datos_identificacion"])
 
         self.assertTrue(enviar_confirmacion_inscripcion(formulario, domain="datanach.example"))

@@ -1,10 +1,10 @@
 """Ingesta del formulario público de Becas (#295, análisis #289).
 
 El envío del paso 2 del link crea exactamente lo mismo que un sync de la app
-de campo: un ``Formulario`` ENVIADO dentro del relevamiento **y el legajo
-ciudadano en el acto** (RN-P8, vía ``resolver_ciudadano_offline``). Para el
-backoffice el resultado es indistinguible: entra a la bandeja de revisión sin
-ningún cambio en ella.
+de campo: un ``Formulario`` ENVIADO dentro del relevamiento, que entra a la misma
+bandeja de revisión. El legajo ciudadano, en cambio, se crea en el acto **solo con la
+identidad validada**, y el contacto y el apoderado esperan a que el caso se apruebe
+(B-SEG-04, ``becas.carga_anonima_sin_aprobar``).
 
 Garantías dentro de la transacción (mismo patrón que la API de campo):
 - cupo bajo ``select_for_update`` (dos envíos al último lugar → entra uno);
@@ -297,9 +297,9 @@ def enviar_confirmacion_inscripcion(formulario, *, protocol="https", domain=""):
         "numero": formulario.numero,
         "convocatoria": convocatoria.nombre,
         "segmento": convocatoria.segmento.nombre,
-        # Nombre de pila para el saludo: si la identidad no se validó puede no
-        # estar, y el saludo queda sin nombre en lugar de con un hueco raro.
-        "nombre": (identificacion.get("nombre") or "").split(" ")[0],
+        # Nombre de pila para el saludo, solo con la identidad validada: lo que se tipeó
+        # sin validar no sale en un correo oficial, y el saludo es siempre el mismo.
+        "nombre": (identificacion.get("nombre") or "").split(" ")[0] if formulario.validado_renaper else "",
         "documento": identificacion.get("dni") or getattr(formulario.ciudadano, "dni", "") or "",
         "enviado_el": timezone.localtime(formulario.creado).strftime("%d/%m/%Y %H:%M"),
         "protocol": protocol,

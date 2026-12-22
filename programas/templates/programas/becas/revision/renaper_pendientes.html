@@ -40,6 +40,9 @@
               {% if formulario.ciudadano %}
                 {{ formulario.ciudadano.nombre_completo }}
                 <span class="text-body-subtle font-normal">({{ formulario.ciudadano.dni }})</span>
+              {% elif formulario.datos_identificacion %}
+                {{ formulario.datos_identificacion.nombre }} {{ formulario.datos_identificacion.apellido }}
+                <span class="text-body-subtle font-normal">({{ formulario.datos_identificacion.dni }})</span>
               {% else %}
                 <span class="text-body-subtle font-normal">Sin ciudadano vinculado</span>
               {% endif %}
@@ -48,7 +51,7 @@
             <td class="nodo-td text-body">{% if formulario.relevamiento.territorial %}{{ formulario.relevamiento.territorial.username }}{% else %}Formulario público{% endif %}</td>
             <td class="nodo-td text-body">{{ formulario.relevamiento.convocatoria.segmento.nombre }}</td>
             <td class="nodo-td nodo-col-acciones text-right">
-              <a href="{% url 'becas:formulario_detalle' formulario.pk %}?next={{ request.get_full_path|urlencode }}" class="nodo-icon-btn" aria-label="{% if formulario.ciudadano %}Ver caso de {{ formulario.ciudadano.nombre_completo }}{% else %}Ver caso {{ formulario.numero }} sin ciudadano vinculado{% endif %}">
+              <a href="{% url 'becas:formulario_detalle' formulario.pk %}?next={{ request.get_full_path|urlencode }}" class="nodo-icon-btn" aria-label="{% if formulario.ciudadano %}Ver caso de {{ formulario.ciudadano.nombre_completo }}{% elif formulario.datos_identificacion %}Ver caso de {{ formulario.datos_identificacion.nombre }} {{ formulario.datos_identificacion.apellido }}{% else %}Ver caso {{ formulario.numero }} sin ciudadano vinculado{% endif %}">
                 <i class="fas fa-eye" aria-hidden="true"></i>
               </a>
             </td>

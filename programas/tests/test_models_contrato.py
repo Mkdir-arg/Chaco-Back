@@ -323,6 +323,12 @@ class PropiedadesDeNegocioTests(TestCase):
         with self.assertNumQueries(1):
             self.assertFalse(self.relevamiento.cupo_completo)
 
+    def test_en_el_tope_el_link_cuenta_el_total_una_sola_vez(self):
+        self.relevamiento.tipo = Relevamiento.Tipo.PUBLICO
+        self.relevamiento.cupo_maximo = self.relevamiento.cupo_utilizado
+        with self.assertNumQueries(2):
+            self.assertTrue(self.relevamiento.cupo_completo)
+
     def test_cupo_utilizado_usa_la_anotacion_si_viene(self):
         """La property prefiere `formularios_count` cuando el queryset lo anotó: es lo
         que evita el N+1 de los listados. Un corte que la reescriba sin esa rama

@@ -22,7 +22,7 @@
             {% if formulario.ciudadano %}
               {{ formulario.ciudadano.dni }}
             {% elif formulario.datos_identificacion %}
-              {{ formulario.datos_identificacion.dni }} <span class="text-body-subtle">· capturado offline</span>
+              {{ formulario.datos_identificacion.dni }} {% if not formulario.validado_renaper %}<span class="text-body-subtle">· sin legajo hasta validar la identidad</span>{% endif %}
             {% else %}
               <span class="text-body-subtle">—</span>
             {% endif %}
@@ -31,11 +31,9 @@
         <div>
           <dt class="text-body-subtle text-xs uppercase tracking-wide font-semibold mb-1">Sexo</dt>
           <dd class="text-sm">
-            {% if formulario.ciudadano %}
+            {% if tiene_dni %}
               {% if sexo_protegido %}
-                <span class="text-heading font-medium">
-                  {{ formulario.ciudadano.get_genero_display|default:"Sin informar" }}
-                </span>
+                <span class="text-heading font-medium">{{ sexo_display }}</span>
               {% elif puede_revalidar_renaper %}
                 <form method="post"
                       action="{% url 'becas:formulario_actualizar_genero' formulario.pk %}{{ next_qs }}"
@@ -64,7 +62,7 @@
                   </button>
                 </form>
               {% else %}
-                {{ formulario.ciudadano.get_genero_display|default:"Sin informar" }}
+                {{ sexo_display }}
               {% endif %}
             {% else %}
               <span class="text-body-subtle">Sin ciudadano vinculado</span>
