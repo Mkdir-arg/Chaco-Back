@@ -352,6 +352,34 @@ class AlcanceBecasTests(MediaBaseTests):
     def test_un_usuario_de_otro_programa_no_baja_el_padron(self):
         self.assertEqual(self._cliente(usuario_con("ciudadano.ver")).get(self.ruta_padron).status_code, 403)
 
+    def test_el_excel_importado_lo_baja_solo_quien_importa_en_ese_segmento(self):
+        """#1470, G-5: ver el relevamiento no alcanza; hace falta la capacidad de importar **y** el alcance."""
+        from django.utils import timezone
+
+        from programas.models import ImportacionRelevamiento, Relevamiento
+
+        relevamiento = Relevamiento.objects.create(
+            convocatoria=self.conv_a,
+            territorial=User.objects.create_user("territorial_media", password="x"),
+            fecha_asignada=timezone.now(),
+        )
+        importacion = ImportacionRelevamiento.objects.create(
+            relevamiento=relevamiento, archivo=SimpleUploadedFile("personas.xlsx", b"PK\x03\x04personas")
+        )
+        ruta = self._url(importacion.archivo.name)
+        self.assertNotIn("personas", ruta)
+        # Un cliente por usuario: el backoffice admite una sola sesión y volver a entrar cierra la anterior.
+        admin, coord_a, coord_b = (self._cliente(u) for u in (self.admin, self.coord_a, self.coord_b))
+        for cliente in (admin, coord_a, coord_b):
+            self.assertEqual(cliente.get(ruta).status_code, 403)
+
+        permiso = Permission.objects.get(codename=rbac.codename_de("becas.relevamiento.importar"))
+        self.coord_a.groups.get().permissions.add(permiso)  # el rol lo comparten los dos coordinadores
+
+        self.assertEqual(coord_a.get(ruta).status_code, 200)
+        self.assertEqual(coord_b.get(ruta).status_code, 403)
+        self.assertEqual(coord_a.get(self._url("becas/importaciones/x.xlsx")).status_code, 404)
+
     def _relevamiento_con_adjunto(self):
         """Un caso con foto, colgado de ``conv_a``: ejercita ``_adjunto_de_becas`` entero.
 

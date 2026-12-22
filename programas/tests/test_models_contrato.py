@@ -76,6 +76,8 @@ TABLAS = {
     "Formulario": "programas_formulario",
     "GrupoRequisito": "programas_gruporequisito",
     "HorarioDispositivo": "programas_horariodispositivo",
+    # Importación de personas por Excel (#1471): vive en `programas/models/importacion.py`.
+    "ImportacionRelevamiento": "programas_importacionrelevamiento",
     "InscripcionPrograma": "programas_inscripcionprograma",
     "InspeccionEdificio": "programas_inspeccionedificio",
     "ItemDiseno": "programas_itemdiseno",

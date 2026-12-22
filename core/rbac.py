@@ -293,6 +293,7 @@ CATALOGO = [
             ("becas.relevamiento.editar", "Editar relevamientos (reasignar territorial, reprogramar)"),
             ("becas.relevamiento.publico", "Crear y ver relevamientos de formulario público (link de inscripción)"),
             ("becas.relevamiento.eliminar", "Eliminar relevamientos sin casos cargados (baja lógica)"),
+            ("becas.relevamiento.importar", "Importar personas por Excel a un relevamiento"),
         ],
     },
     {
