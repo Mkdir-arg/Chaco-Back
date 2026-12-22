@@ -50,6 +50,7 @@ from programas.selectors.revision import (
     contexto_respuestas,
     contexto_siis,
 )
+from programas.services.acreditacion import acreditar_caso_sin_legajo
 from programas.services.autorizacion import (
     assert_alcance_formulario,
     assert_alcance_relevamiento,
@@ -73,7 +74,7 @@ from programas.services.cupo import (
 from programas.services.identidad import casos_validados_de, gran_base_activa, sexo_protegido
 from programas.services.listados import PaginadorConConteo
 from programas.services.marca_de_oficio import es_alta_de_oficio
-from programas.services.padron import fila_padron
+from programas.services.padron import fila_padron, identidad_del_caso
 from programas.services.personas import consultar_persona
 from programas.services.respuestas import respuestas_legibles, sincronizar_desde_legacy
 from programas.services.siis import SiisCatalogError, catalogo_geografico, funciones_programa
@@ -396,7 +397,11 @@ class RevisionPersonasListView(CapacidadRequeridaMixin, LoginRequiredMixin, List
         # consulta queda exactamente como antes.
         filtros_persona = self.filtro_persona.filtros_ciudadano()
         if filtros_persona:
-            qs = qs.filter(ciudadano_id__in=Ciudadano.objects.filter(**filtros_persona).values("pk"))
+            persona = Q(ciudadano_id__in=Ciudadano.objects.filter(**filtros_persona).values("pk"))
+            if set(filtros_persona) == {"dni"}:
+                # Un caso del link sin validar todavía no tiene legajo (B-SEG-04).
+                persona |= Q(dni_titular=filtros_persona["dni"])
+            qs = qs.filter(persona)
         return qs
 
     @cached_property
@@ -723,6 +728,7 @@ def formulario_validar_sis(request, pk):
         messages.error(request, MENSAJE_PROGRAMA_SIN_SIIS)
         return redirect(_url_caso(request, formulario))
 
+    resolver_ciudadano_offline(formulario)  # el cruce del padrón valida sin crear el legajo
     try:
         validacion = validar_formulario_en_siis(formulario, request.user)
     except ValueError as error:
@@ -901,8 +907,9 @@ def formulario_actualizar_genero(request, pk):
     assert_alcance_formulario(request.user, formulario)
     if request.method != "POST":
         return redirect(_url_caso(request, formulario))
-    if formulario.ciudadano is None:
-        messages.error(request, "El caso no tiene un ciudadano vinculado.")
+    dni, genero_anterior = identidad_del_caso(formulario)
+    if not dni:
+        messages.error(request, "El caso no tiene un DNI cargado.")
         return redirect(_url_caso(request, formulario))
     if sexo_protegido(formulario):
         messages.info(request, "La identidad de la persona ya fue validada; el sexo es de solo lectura.")
@@ -913,16 +920,19 @@ def formulario_actualizar_genero(request, pk):
         messages.error(request, "Seleccioná un sexo válido.")
         return redirect(_url_caso(request, formulario))
 
-    ciudadano = formulario.ciudadano
-    genero_anterior = ciudadano.genero
     genero_nuevo = form.cleaned_data["genero"]
     if genero_anterior == genero_nuevo:
         messages.info(request, "El sexo no cambió.")
         return redirect(_url_caso(request, formulario))
 
-    etiquetas = dict(ciudadano.Genero.choices)
-    ciudadano.genero = genero_nuevo
-    ciudadano.save(update_fields=["genero", "modificado"])
+    etiquetas = dict(Ciudadano.Genero.choices)
+    if formulario.ciudadano is None:
+        # Todavía sin legajo (link público sin validar): se corrige lo declarado.
+        formulario.datos_identificacion = {**formulario.datos_identificacion, "sexo": genero_nuevo}
+        formulario.save(update_fields=["datos_identificacion", "modificado"])
+    else:
+        formulario.ciudadano.genero = genero_nuevo
+        formulario.ciudadano.save(update_fields=["genero", "modificado"])
     registrar_traza(
         formulario,
         request.user,
@@ -969,6 +979,7 @@ def formulario_aprobar(request, pk):
             return redirect(_url_caso(request, formulario))
         # Programa que no valida con SIIS: ni consulta ni alta ni avisos de SIIS.
         con_siis = not _programa_sin_siis(formulario)
+        resolver_ciudadano_offline(formulario)  # el cruce del padrón valida sin crear el legajo
         try:
             validacion = validar_formulario_en_siis(formulario, request.user) if con_siis else None
             resultado = aprobar_o_poner_en_espera(formulario, request.user)
@@ -1197,19 +1208,34 @@ def formulario_revalidar_renaper(request, pk):
         )
         return redirect(_url_caso(request, formulario))
     ciudadano = formulario.ciudadano
-    if ciudadano is None:
-        messages.error(request, "El caso no tiene un ciudadano vinculado para revalidar.")
+    dni, sexo = identidad_del_caso(formulario)
+    if not dni:
+        messages.error(request, "El caso no tiene un DNI cargado para revalidar.")
         return redirect(_url_caso(request, formulario))
-    if ciudadano.genero not in ("F", "M"):
+    if sexo not in ("F", "M"):
         messages.error(request, "Completá el sexo F o M antes de consultar Base de Personas.")
         return redirect(_url_caso(request, formulario))
-    resultado = consultar_persona(ciudadano.dni, ciudadano.genero)
+    resultado = consultar_persona(dni, sexo)
     if not resultado.get("success"):
         mensaje = resultado.get("error") or "Base de Personas no pudo validar a la persona."
         messages.error(request, mensaje)
         return redirect(_url_caso(request, formulario))
 
     datos = resultado.get("data") or {}
+    if ciudadano is None:
+        if not (datos.get("nombre") and datos.get("apellido")):
+            messages.error(request, "Base de Personas respondió sin nombre y apellido: no alcanza para validar.")
+            return redirect(_url_caso(request, formulario))
+        with transaction.atomic():
+            acreditar_caso_sin_legajo(
+                formulario,
+                request.user,
+                Formulario.OrigenValidacion.PERSONAS,
+                {campo: datos.get(campo) for campo in ("nombre", "apellido", "fecha_nacimiento")},
+                ("Base de Personas", "Pendiente", "Validado"),
+            )
+        messages.success(request, "Identidad revalidada correctamente con Base de Personas.")
+        return redirect(_url_caso(request, formulario))
     cambios = []
     nuevos = {
         "nombre": datos.get("nombre") or ciudadano.nombre,
@@ -1263,12 +1289,13 @@ def formulario_validar_padron(request, pk):
         messages.error(request, "La identidad de este caso ya está validada.")
         return redirect(_url_caso(request, formulario))
     ciudadano = formulario.ciudadano
-    if ciudadano is None or not ciudadano.dni:
-        messages.error(request, "El caso necesita un ciudadano con DNI para buscarlo en el padrón.")
+    dni, sexo = identidad_del_caso(formulario)
+    if not dni:
+        messages.error(request, "El caso necesita un DNI para buscarlo en el padrón.")
         return redirect(_url_caso(request, formulario))
-    fila = fila_padron(formulario.relevamiento, ciudadano.dni, ciudadano.genero)
+    fila = fila_padron(formulario.relevamiento, dni, sexo)
     if fila is None:
-        messages.error(request, f"El DNI {ciudadano.dni} no figura en el padrón de la convocatoria con ese sexo.")
+        messages.error(request, f"El DNI {dni} no figura en el padrón de la convocatoria con ese sexo.")
         return redirect(_url_caso(request, formulario))
     if not fila.tiene_identidad:
         messages.error(
@@ -1277,8 +1304,26 @@ def formulario_validar_padron(request, pk):
         )
         return redirect(_url_caso(request, formulario))
 
+    validada = ("Validación de identidad", "Pendiente", "Validada por padrón")
+    if ciudadano is None:
+        with transaction.atomic():
+            acreditar_caso_sin_legajo(
+                formulario,
+                request.user,
+                Formulario.OrigenValidacion.PADRON,
+                {
+                    "nombre": fila.nombre,
+                    "apellido": fila.apellido,
+                    "fecha_nacimiento": fila.fecha_nacimiento,
+                    "localidad_id": fila.localidad_id,
+                },
+                validada,
+            )
+        messages.success(request, "Identidad validada contra el padrón de la convocatoria.")
+        return redirect(_url_caso(request, formulario))
+
     with transaction.atomic():
-        cambios = [("Validación de identidad", "Pendiente", "Validada por padrón")]
+        cambios = [validada]
         actualizados = []
         for campo, valor in (
             ("nombre", fila.nombre),
@@ -1322,8 +1367,8 @@ def formulario_forzar_identidad(request, pk):
     if formulario.validado_renaper:
         messages.error(request, "La identidad de este caso ya está validada.")
         return redirect(_url_caso(request, formulario))
-    if formulario.ciudadano_id is None or not formulario.ciudadano.dni:
-        messages.error(request, "El caso necesita un ciudadano con DNI antes de validar la identidad.")
+    if not identidad_del_caso(formulario)[0]:
+        messages.error(request, "El caso necesita un DNI antes de validar la identidad.")
         return redirect(_url_caso(request, formulario))
 
     form = ForzarIdentidadForm(request.POST)
@@ -1346,6 +1391,8 @@ def formulario_forzar_identidad(request, pk):
                 "modificado",
             ]
         )
+        # Un caso del link sin legajo lo crea acá, con lo declarado que el operador da por bueno.
+        resolver_ciudadano_offline(formulario)
         registrar_traza(
             formulario,
             request.user,

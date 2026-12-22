@@ -94,7 +94,7 @@ Relaciones que NO se fusionaron (otro problema en el mismo archivo; van cruzadas
 | B-LIM-06 | La API de campo tiene el dominio del alta y de la identidad escrito en la vista | ALTA | CONFIRMADO | M | 7 | `programas/api/views.py` |
 | B-SEG-02 | La identidad validada de una persona se puede modificar desde otro caso | MEDIA | RESUELTO (Cambio 662) | S | 0 | Becas · revisión |
 | B-SEG-03 | El cupo de un link público se puede agotar con inscripciones sin valor | MEDIA | RESUELTO (Cambio 664) | S-M | 0 | Becas · inscripción pública |
-| B-SEG-04 | El link público escribe en legajos sin identidad validada | MEDIA | PLAUSIBLE | S-M | 0 | Becas · inscripción pública |
+| B-SEG-04 | El link público escribe en legajos sin identidad validada | MEDIA | RESUELTO (Cambio 665) | S-M | 0 | Becas · inscripción pública |
 | B-ERR-02 | «Revalidar con Base de Personas» guarda el sexo sin normalizar y da 500 con `FEMENINO`/`MASCUL… | MEDIA | CONFIRMADO | S | 5 | `programas/views/revision.py` |
 | B-ERR-03 | Editar el contacto del caso reescribe la fila entera y puede revertir una aprobación, un recha… | MEDIA | PLAUSIBLE | S | 5 | `programas/views/revision.py` |
 | B-ERR-04 | «Producción territorial» deja afuera los relevamientos que arrancan el último día del rango | MEDIA | CONFIRMADO | S | 4 | `programas/services/reportes_becas.py` |
@@ -1167,13 +1167,13 @@ _Pasada 1: severidad MEDIA · estado CONFIRMADO (lectura) · esfuerzo S-M._
 ---
 
 ### B-SEG-04 · El link público escribe en legajos sin identidad validada
-**Severidad:** MEDIA · **Estado:** PLAUSIBLE · **Eje:** SEG · **Origen:** cruce oct.: G1-01 (✅ #663, Cambio 198) y SIIS-08 · **Ola:** 0 · **Esfuerzo:** S-M
+**Severidad:** MEDIA · **Estado:** RESUELTO (Cambio 665) · **Eje:** SEG · **Origen:** cruce oct.: G1-01 (✅ #663, Cambio 198) y SIIS-08 · **Ola:** 0 · **Esfuerzo:** S-M
 - **ID de la pasada 1:** B6-SEG-02
 - **Escenario:** El link público puede crear o completar legajos con datos no verificados.
-- **Detalle técnico:** Detalle técnico reservado hasta el arreglo; se agrega al informe con el PR que lo cierra.
-- **Solución:** Reservada hasta el arreglo; propuesta por defecto: DECISIÓN CLIENTE: diferir a la aprobación del caso la escritura sobre legajos desde la superficie anónima.
-- **Tests a agregar:** Reservada hasta el arreglo.
-- **Verificación:** Reservada hasta el arreglo.
+- **Detalle técnico:** el envío del link creaba el legajo con lo tipeado aunque la identidad no estuviera validada, y completaba con el contacto y el apoderado tipeados los datos vacíos de legajos que ya existían.
+- **Solución:** el legajo se crea con identidad validada, y el contacto y el apoderado pasan al aprobar (`services/becas.py::resolver_ciudadano_offline`). Ver las decisiones del Cambio 665.
+- **Tests:** `programas/tests/test_link_publico_legajo.py`.
+- **Verificación:** mutación; ver el Cambio 665.
 - **Regla para no repetirlo:** **skill** · `.claude/skills/seguridad-django/` · «Ningún dato tipeado en una superficie anónima escribe en un legajo sin validación de identidad o revisión humana.»
 
 ---

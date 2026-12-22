@@ -11,7 +11,7 @@ from django.db.models import Count, Max
 from django.utils import timezone
 
 from programas.models import Formulario, ListaEspera, Segmento, ValidacionSIS
-from programas.services.becas import registrar_traza
+from programas.services.becas import registrar_traza, resolver_ciudadano_offline
 from programas.services.marca_de_oficio import marcar as marcar_alta_de_oficio
 
 #: El mensaje de todas las carreras perdidas: alguien ya resolvió el caso.
@@ -66,6 +66,10 @@ def _escribir_estado(formulario, nuevo, desde):
         return False
     for campo, valor in campos.items():
         setattr(formulario, campo, valor)
+    if nuevo == Formulario.Estado.APROBADO:
+        # B-SEG-04: lo que cargó el link público (contacto y apoderado) recién ahora pasa
+        # al legajo. En los demás casos ya estaba resuelto y no escribe nada nuevo.
+        resolver_ciudadano_offline(formulario)
     return True
 
 

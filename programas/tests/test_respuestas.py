@@ -526,7 +526,9 @@ class GuardarSinCambiosTests(_BaseDetalle):
         self.assertTrue(formulario.definicion)
 
     def test_sin_cambios_vincula_al_apoderado_pendiente(self):
+        # Aprobado: antes de la aprobación, el apoderado del link no pasa al legajo (B-SEG-04).
         formulario = self._caso_adulto(self._relevamiento_publico())
+        Formulario.objects.filter(pk=formulario.pk).update(estado=Formulario.Estado.APROBADO)
         Formulario.objects.filter(pk=formulario.pk).update(
             apoderado_nombre="Ana", apoderado_apellido="Pérez", apoderado_dni="27111444"
         )

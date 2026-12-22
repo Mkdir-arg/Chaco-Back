@@ -42,7 +42,7 @@ ORIGEN_MANUAL = "manual"
 #: Los dos orígenes que acreditan identidad: el resto es lo que la persona dijo.
 ORIGENES_ACREDITADOS = (ORIGEN_PADRON, ORIGEN_PERSONAS)
 
-_CAMPOS_COMPARADOS = ("nombre", "apellido", "fecha_nacimiento")
+CAMPOS_COMPARADOS = ("nombre", "apellido", "fecha_nacimiento")
 
 #: Clave de ``Formulario.datos_siis`` con la identidad acreditada de un caso cuyo
 #: legajo ya existía y dice otra cosa (SIIS-08). Empieza con ``_`` porque el
@@ -72,7 +72,7 @@ def diferencias_con_el_legajo(ciudadano, acreditada):
     """
     acreditada = acreditada if isinstance(acreditada, dict) else {}
     diferencias = {}
-    for campo in _CAMPOS_COMPARADOS:
+    for campo in CAMPOS_COMPARADOS:
         del_legajo = getattr(ciudadano, campo, None)
         acreditado = acreditada.get(campo)
         if campo == "fecha_nacimiento":
@@ -187,7 +187,7 @@ def identificar(objetivo, dni, sexo, fila=_SIN_BUSCAR):
         del_padron = resultado["datos"]
         resultado["diferencias"] = {
             campo: (del_padron.get(campo) or "", oficiales[campo])
-            for campo in _CAMPOS_COMPARADOS
+            for campo in CAMPOS_COMPARADOS
             if oficiales[campo] and str(del_padron.get(campo) or "") != str(oficiales[campo])
         }
         # La Gran Base no trae localidad: se conserva la del padrón.

@@ -357,7 +357,10 @@ class IngestaPublicaTests(_BasePaso2Test):
             self.relevamiento, identificacion=ident, form=form, client_uuid=ident["client_uuid"]
         )
         self.assertFalse(formulario.validado_renaper)
-        self.assertEqual(formulario.ciudadano.nombre, "Juan")
+        # B-SEG-04: lo tipeado sin sesión no crea un legajo; queda declarado en el caso.
+        self.assertIsNone(formulario.ciudadano)
+        self.assertEqual(formulario.datos_identificacion["nombre"], "Juan")
+        self.assertFalse(Ciudadano.objects.exists())
 
     def test_doble_submit_es_idempotente(self):
         ident = _identificacion()

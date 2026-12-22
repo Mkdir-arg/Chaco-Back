@@ -444,19 +444,49 @@ def alta_incompleta(formulario):
     return not formulario.definicion or (not formulario.ciudadano_id and bool(datos.get("dni")))
 
 
+def carga_anonima_sin_aprobar(formulario):
+    """¿Lo que trae el caso lo tipeó alguien sin sesión y todavía nadie lo aprobó? (B-SEG-04)
+
+    Es el caso del link público. El alta de oficio también cuelga de un relevamiento
+    público, pero tiene un usuario responsable en ``created_by``.
+    """
+    return (
+        formulario.created_by_id is None
+        and formulario.estado in (Formulario.Estado.ENVIADO, Formulario.Estado.RECHAZADO)
+        and formulario.relevamiento.es_publico
+    )
+
+
 @transaction.atomic
 def resolver_ciudadano_offline(formulario):
     """Resuelve el ciudadano de un formulario que llegó por sync offline.
+
+    **Link público (B-SEG-04).** Nada de lo que se tipeó sin sesión llega a un legajo
+    sin que alguien lo valide (:func:`carga_anonima_sin_aprobar`):
+
+    - sin identidad validada, el caso se vincula al legajo que ya exista, sin
+      escribirle nada; si no hay legajo no se crea y el caso conserva
+      ``datos_identificacion``;
+    - con la identidad validada, el legajo se crea o se completa con esa identidad;
+    - el contacto y el apoderado, que nunca se validan contra una fuente, esperan a que
+      el caso se apruebe (``services.cupo``).
 
     Si ``ciudadano`` es None y hay ``datos_identificacion``, hace
     ``get_or_create`` por DNI (linkea si existe, crea con datos mínimos si no) y
     limpia ``datos_identificacion``. Idempotente: si ya hay ciudadano, no hace nada.
     """
     campos_actualizados = []
+    anonima = carga_anonima_sin_aprobar(formulario)
     if not formulario.ciudadano_id and formulario.datos_identificacion:
         datos = formulario.datos_identificacion
         dni = datos.get("dni")
-        if dni:
+        if dni and anonima and not formulario.validado_renaper:
+            existente = Ciudadano.objects.filter(dni=dni).first()
+            if existente is not None:
+                formulario.ciudadano = existente
+                formulario.datos_identificacion = None
+                campos_actualizados.extend(["ciudadano", "datos_identificacion"])
+        elif dni:
             genero = str(datos.get("sexo") or datos.get("genero") or "").strip().upper()
             if genero not in Ciudadano.Genero.values:
                 genero = ""
@@ -493,19 +523,25 @@ def resolver_ciudadano_offline(formulario):
                     ciudadano.save(update_fields=[*completar, "modificado"])
                 if _anotar_identidad_acreditada(formulario, ciudadano, datos):
                     campos_actualizados.append("datos_siis")
-            _completar_contacto(ciudadano, formulario)
+            if not anonima:
+                _completar_contacto(ciudadano, formulario)
             formulario.ciudadano = ciudadano
             formulario.datos_identificacion = None
             campos_actualizados.extend(["ciudadano", "datos_identificacion"])
 
-    if formulario.ciudadano_id and not campos_actualizados:
+    if formulario.ciudadano_id and not campos_actualizados and not anonima:
         # Ya tenía legajo (p. ej. edición de contacto en revisión): igual completa.
         _completar_contacto(formulario.ciudadano, formulario)
 
     apoderado_desactualizado = bool(
         formulario.apoderado_ciudadano_id and formulario.apoderado_ciudadano.dni != formulario.apoderado_dni
     )
-    if formulario.apoderado_dni and (not formulario.apoderado_ciudadano_id or apoderado_desactualizado):
+    if anonima:
+        if apoderado_desactualizado:
+            # Se corrigió el DNI en la revisión: el vínculo viejo ya no es de esta persona.
+            formulario.apoderado_ciudadano = None
+            campos_actualizados.append("apoderado_ciudadano")
+    elif formulario.apoderado_dni and (not formulario.apoderado_ciudadano_id or apoderado_desactualizado):
         apoderado, creado = Ciudadano.objects.get_or_create(
             dni=formulario.apoderado_dni,
             defaults={

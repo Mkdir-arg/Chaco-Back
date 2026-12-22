@@ -28,8 +28,8 @@ from programas.models import Convocatoria, Formulario, PadronHabilitado, Relevam
 from programas.services.becas import registrar_traza
 from programas.services.padron import (
     _es_relevamiento,
-    _identidad_del_caso,
     cargar_padron,
+    identidad_del_caso,
     normalizar_dni,
     normalizar_sexo,
     padron_de,
@@ -63,7 +63,7 @@ def _cruce_por_caso_referencia(objetivo, usuario=None):
 
     validados = []
     for formulario in pendientes:
-        dni, sexo = _identidad_del_caso(formulario)
+        dni, sexo = identidad_del_caso(formulario)
         fila = filas.get((normalizar_dni(dni), normalizar_sexo(sexo)))
         if fila is None:
             continue

@@ -558,7 +558,8 @@ def datos_de_fila(fila):
     }
 
 
-def _identidad_del_caso(formulario):
+def identidad_del_caso(formulario):
+    """``(dni, sexo)`` del legajo, o de lo que se declaró si el caso todavía no tiene legajo."""
     if formulario.ciudadano_id:
         return formulario.ciudadano.dni, formulario.ciudadano.genero
     datos = formulario.datos_identificacion if isinstance(formulario.datos_identificacion, dict) else {}
@@ -647,7 +648,7 @@ def validar_casos_pendientes(objetivo, usuario=None):
     for leidos, formulario in enumerate(pendientes.iterator(chunk_size=2000)):
         if leidos and leidos % 2000 == 0:
             _descargar_acumulado()
-        dni, sexo = _identidad_del_caso(formulario)
+        dni, sexo = identidad_del_caso(formulario)
         fila = filas.get((normalizar_dni(dni), normalizar_sexo(sexo)))
         if fila is None:
             continue
@@ -678,7 +679,9 @@ def validar_casos_pendientes(objetivo, usuario=None):
                 ("apellido", fila.apellido),
                 ("fecha_nacimiento", fila.fecha_nacimiento.isoformat() if fila.fecha_nacimiento else ""),
             ):
-                if valor and not datos.get(campo):
+                # Gana el padrón: con esta identidad se crea el legajo, y lo que ya
+                # estaba lo tipeó la persona sin que nadie lo validara (B-SEG-04).
+                if valor:
                     datos[campo] = valor
             if fila.localidad_id and not datos.get("localidad_id"):
                 datos["localidad_id"] = fila.localidad_id

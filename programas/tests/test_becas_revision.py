@@ -1968,6 +1968,7 @@ class ContextoDetalleTests(_BaseRevisionTest):
             "puede_reenviar_aviso",
             "puede_revalidar_renaper",
             "sexo_protegido",
+            "tiene_dni",
             "puede_validar_siis",
             "puede_ver_cupo",
             "relevamiento",

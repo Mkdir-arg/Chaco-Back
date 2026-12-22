@@ -36,7 +36,7 @@ from programas.services.autorizacion import puede_validar_identidad
 from programas.services.cupo import advertencia_aprobacion, motivo_bloqueo_aprobacion
 from programas.services.firma import texto_del_firmante
 from programas.services.identidad import gran_base_activa, sexo_protegido
-from programas.services.padron import padron_de
+from programas.services.padron import identidad_del_caso, padron_de
 from programas.services.respuestas import respuestas_legibles
 
 #: Capacidades que leen los tres bloques. Repetidas acá y no importadas de
@@ -223,9 +223,8 @@ def contexto_identidad(formulario, user):
     caiga del contexto no da 500: deja el botón que corresponde sin dibujar.
     """
     return {
-        "genero_form": CiudadanoGeneroRevisionForm(
-            initial={"genero": formulario.ciudadano.genero if formulario.ciudadano else ""}
-        ),
+        "genero_form": CiudadanoGeneroRevisionForm(initial={"genero": identidad_del_caso(formulario)[1]}),
+        "tiene_dni": bool(identidad_del_caso(formulario)[0]),
         # La misma regla que aplica la vista al guardar: no ofrecer lo que va a rechazar.
         "sexo_protegido": sexo_protegido(formulario),
         "mapa": mapa_de_la_toma(formulario),

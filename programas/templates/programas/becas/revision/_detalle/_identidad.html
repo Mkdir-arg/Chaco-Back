@@ -22,7 +22,7 @@
             {% if formulario.ciudadano %}
               {{ formulario.ciudadano.dni }}
             {% elif formulario.datos_identificacion %}
-              {{ formulario.datos_identificacion.dni }} <span class="text-body-subtle">· capturado offline</span>
+              {{ formulario.datos_identificacion.dni }} <span class="text-body-subtle">· sin legajo hasta validar la identidad</span>
             {% else %}
               <span class="text-body-subtle">—</span>
             {% endif %}
@@ -31,7 +31,7 @@
         <div>
           <dt class="text-body-subtle text-xs uppercase tracking-wide font-semibold mb-1">Sexo</dt>
           <dd class="text-sm">
-            {% if formulario.ciudadano %}
+            {% if tiene_dni %}
               {% if sexo_protegido %}
                 <span class="text-heading font-medium">
                   {{ formulario.ciudadano.get_genero_display|default:"Sin informar" }}
@@ -64,7 +64,7 @@
                   </button>
                 </form>
               {% else %}
-                {{ formulario.ciudadano.get_genero_display|default:"Sin informar" }}
+                {% if formulario.ciudadano %}{{ formulario.ciudadano.get_genero_display|default:"Sin informar" }}{% else %}{{ genero_form.initial.genero|default:"Sin informar" }}{% endif %}
               {% endif %}
             {% else %}
               <span class="text-body-subtle">Sin ciudadano vinculado</span>
