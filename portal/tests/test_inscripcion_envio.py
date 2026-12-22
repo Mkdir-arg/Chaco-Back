@@ -429,6 +429,35 @@ class IngestaPublicaTests(_BasePaso2Test):
             )
         self.assertEqual(self.relevamiento.formularios.count(), 1)
 
+    def test_un_rechazado_libera_el_lugar_del_link(self):
+        """B-SEG-03: solo el rechazo devuelve el cupo; la baja no."""
+        self.relevamiento.cupo_maximo = 1
+        self.relevamiento.save(update_fields=["cupo_maximo"])
+        url = reverse("portal:inscripcion_paso1", args=[self.relevamiento.token_publico])
+        caso = Formulario.objects.create(
+            relevamiento=self.relevamiento, celular="1", email_contacto="a@a.com", datos_identificacion={"dni": "1"}
+        )
+        ident = _identificacion(dni="28111222")
+        envio = {"identificacion": ident, "form": self._form_valido(ident), "client_uuid": ident["client_uuid"]}
+        for estado in (Formulario.Estado.ENVIADO, Formulario.Estado.APROBADO, Formulario.Estado.BAJA):
+            with self.subTest(estado=estado):
+                Formulario.objects.filter(pk=caso.pk).update(estado=estado)
+                self.assertTemplateUsed(self.client.get(url), "portal/inscripcion/no_disponible.html")
+                with self.assertRaises(InscripcionNoDisponible):
+                    crear_formulario_publico(self.relevamiento, **envio)
+
+        Formulario.objects.filter(pk=caso.pk).update(estado=Formulario.Estado.RECHAZADO)
+        self.assertTemplateUsed(self.client.get(url), "portal/inscripcion/paso1.html")
+        _, creado = crear_formulario_publico(self.relevamiento, **envio)
+
+        self.assertTrue(creado)
+        # El lugar liberado es uno solo: el siguiente ya no entra.
+        otro = _identificacion(dni="28111223")
+        with self.assertRaises(InscripcionNoDisponible):
+            crear_formulario_publico(
+                self.relevamiento, identificacion=otro, form=self._form_valido(otro), client_uuid=otro["client_uuid"]
+            )
+
     def test_duplicado_colado_entre_pasos_se_rechaza(self):
         Formulario.objects.create(
             relevamiento=self.relevamiento,
