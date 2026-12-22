@@ -8,21 +8,32 @@ Ficha: `.claude/design/componentes/filas_repetibles.md`.
   campo_template  el parcial que dibuja UNA celda (recibe `fila`, el dict del campo, igual que un campo suelto).
   grilla          opcional: clases de la grilla de los campos de cada fila (por defecto una columna).
 
+Con `loop.en_tabla` (pocas preguntas de un renglón, lo decide `entra_en_tabla`) y ancho suficiente, las filas
+se ven como tabla: títulos una sola vez arriba y un renglón por fila. El encabezado es `aria-hidden` porque cada
+control conserva su `<label>`, que en la tabla queda solo para lectores de pantalla. Si no, son tarjetas.
+
 Cada fila es una caja `.nodo-fila-repetible` con «Integrante N» y «Quitar»; el prototipo va en un
 `<template>` con la marca `__FILA__` que `nodo-filas-repetibles.js` reemplaza por un uuid nuevo al
 agregar. El oculto `…__filas` lleva los `_fila` en orden: con él el servidor sabe qué filas llegaron.
 Sin JS se ve y se envía la(s) fila(s) que trajo el servidor.
 {% endcomment %}
-<div class="nodo-filas-repetibles" data-loop="{{ loop.clave }}" data-loop-max="{{ loop.maximo }}" data-loop-marca="{{ loop.marca }}" data-loop-etiqueta="{{ loop.repetible.etiqueta_fila|default:'Fila' }}">
+<div class="nodo-filas-repetibles{% if loop.en_tabla %} nodo-filas-repetibles--tabla{% endif %}"{% if loop.en_tabla %} data-loop-columnas="{{ loop.prototipo|length }}"{% endif %} data-loop="{{ loop.clave }}" data-loop-max="{{ loop.maximo }}" data-loop-marca="{{ loop.marca }}" data-loop-etiqueta="{{ loop.repetible.etiqueta_fila|default:'Fila' }}">
   <input type="hidden" name="{{ loop.nombre_filas }}" value="{{ loop.ids }}" data-loop-filas>
+  {% if loop.en_tabla %}
+  <div class="nodo-filas-repetibles__encabezado" aria-hidden="true">
+    <div class="nodo-fila-repetible__campos">
+      {% for columna in loop.prototipo %}<span>{{ columna.bound.label }}{% if columna.obligatorio %} <span class="text-fg-danger">*</span>{% endif %}</span>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
   <div class="nodo-filas-repetibles__lista" data-loop-lista>
     {% for fila_loop in loop.filas %}
     <div class="nodo-fila-repetible" data-loop-fila="{{ fila_loop.id }}">
       <div class="nodo-fila-repetible__cabecera">
         <span class="nodo-fila-repetible__titulo" data-loop-numero>{{ fila_loop.etiqueta }}</span>
-        <button type="button" class="nodo-fila-repetible__quitar" data-loop-quitar aria-label="Quitar {{ fila_loop.etiqueta }}"><i class="fas fa-xmark" aria-hidden="true"></i> Quitar</button>
+        <button type="button" class="nodo-fila-repetible__quitar" data-loop-quitar aria-label="Quitar {{ fila_loop.etiqueta }}"><svg class="nodo-filas-repetibles__icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg><span class="nodo-fila-repetible__quitar-texto">Quitar</span></button>
       </div>
-      <div class="{{ grilla|default:'grid grid-cols-1 gap-4' }}">
+      <div class="nodo-fila-repetible__campos {{ grilla|default:'grid grid-cols-1 gap-4' }}">
         {% for fila in fila_loop.items %}{% include campo_template %}{% endfor %}
       </div>
     </div>
@@ -32,13 +43,13 @@ Sin JS se ve y se envía la(s) fila(s) que trajo el servidor.
     <div class="nodo-fila-repetible" data-loop-fila="{{ loop.marca }}">
       <div class="nodo-fila-repetible__cabecera">
         <span class="nodo-fila-repetible__titulo" data-loop-numero>{{ loop.etiqueta_prototipo }}</span>
-        <button type="button" class="nodo-fila-repetible__quitar" data-loop-quitar aria-label="Quitar {{ loop.etiqueta_prototipo }}"><i class="fas fa-xmark" aria-hidden="true"></i> Quitar</button>
+        <button type="button" class="nodo-fila-repetible__quitar" data-loop-quitar aria-label="Quitar {{ loop.etiqueta_prototipo }}"><svg class="nodo-filas-repetibles__icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg><span class="nodo-fila-repetible__quitar-texto">Quitar</span></button>
       </div>
-      <div class="{{ grilla|default:'grid grid-cols-1 gap-4' }}">
+      <div class="nodo-fila-repetible__campos {{ grilla|default:'grid grid-cols-1 gap-4' }}">
         {% for fila in loop.prototipo %}{% include campo_template %}{% endfor %}
       </div>
     </div>
   </template>
-  <button type="button" class="btn-nodo btn-secondary btn-sm nodo-filas-repetibles__agregar" data-loop-agregar><i class="fas fa-plus" aria-hidden="true"></i> {{ loop.repetible.texto_boton|default:"Agregar otro" }}</button>
+  <button type="button" class="btn-nodo btn-secondary btn-sm nodo-filas-repetibles__agregar" data-loop-agregar><svg class="nodo-filas-repetibles__icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> {{ loop.repetible.texto_boton|default:"Agregar otro" }}</button>
   <p class="nodo-filas-repetibles__tope" data-loop-tope hidden>Llegaste al máximo de {{ loop.maximo }} filas.</p>
 </div>

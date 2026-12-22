@@ -12,7 +12,13 @@ from django.template.loader import render_to_string
 from django.test import SimpleTestCase, override_settings
 
 from portal.forms.inscripcion import InscripcionPaso2Form
-from programas.forms_dinamicos import MARCA_FILA_NUEVA, RespuestasDisenoForm, sin_archivos
+from programas.forms_dinamicos import (
+    MARCA_FILA_NUEVA,
+    MAXIMO_COLUMNAS_TABLA,
+    RespuestasDisenoForm,
+    entra_en_tabla,
+    sin_archivos,
+)
 from programas.models import AdjuntoRespuestaAlta, Dispositivo
 from programas.services import constructor
 from programas.services.foto_campos import MAXIMO_FILAS
@@ -149,6 +155,28 @@ class FormularioDelTipoTests(SimpleTestCase):
         self.assertIn(f'name="formulario-cp-nombre__{MARCA_FILA_NUEVA}"', html)
         self.assertIn("Agregar integrante", html)
 
+    def test_pocas_preguntas_de_un_renglon_van_en_tabla(self):
+        [loop] = self._form().grupos()
+        html = render_to_string("programas/dispositivos/legajo/_formulario_tipo_filas.html", {"grupo": loop})
+        self.assertIn("nodo-filas-repetibles--tabla", html)
+        self.assertIn('data-loop-columnas="3"', html)
+        self.assertIn("nodo-filas-repetibles__encabezado", html)
+
+    def test_lo_que_no_entra_en_un_renglon_queda_en_tarjetas(self):
+        [loop] = self._form(archivo=True).grupos()
+        html = render_to_string("programas/dispositivos/legajo/_formulario_tipo_filas.html", {"grupo": loop})
+        self.assertNotIn("nodo-filas-repetibles--tabla", html)
+        self.assertNotIn("nodo-filas-repetibles__encabezado", html)
+
+        texto = {"tipo_item": "texto", "clave": "t-1", "texto": "Aclaración"}
+        campos = [_campo(f"cp-{n}", f"Campo {n}") for n in range(MAXIMO_COLUMNAS_TABLA + 1)]
+        self.assertTrue(entra_en_tabla(campos[:-1]))
+        self.assertFalse(entra_en_tabla(campos), "una columna de más")
+        self.assertFalse(entra_en_tabla([campos[0], texto]))
+        self.assertFalse(entra_en_tabla([_campo("cp-m", "Varias", tipo="SELECTOR_MULTIPLE")]))
+        self.assertFalse(entra_en_tabla([_campo("cp-f", "Firma", tipo="FIRMA")]))
+        self.assertFalse(entra_en_tabla([]))
+
 
 class PasoDosDelLinkTests(SimpleTestCase):
     IDENTIFICACION = {"dni": "30111222", "sexo": "F", "origen": "manual", "datos": {}}
@@ -191,7 +219,7 @@ class PasoDosDelLinkTests(SimpleTestCase):
         [loop] = form.grupos()
         html = render_to_string(
             "components/_filas_repetibles.html",
-            {"loop": loop, "campo_template": "portal/inscripcion/_campo_fila.html", "grilla": "space-y-4"},
+            {"loop": loop, "campo_template": "portal/inscripcion/_campo_fila.html"},
         )
         self.assertIn('name="g-hogar__filas"', html)
         self.assertIn("Agregar integrante", html)

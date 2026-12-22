@@ -16,8 +16,17 @@ vez por fila y agrega las que necesite.
 
 - **Fila:** caja `.nodo-fila-repetible` (borde `border-base`, `radius-lg`, fondo `bg-tertiary`) con
   `.nodo-fila-repetible__cabecera`: «{nombre de la fila} N» a la izquierda y «Quitar» (botón de texto con
-  `fa-xmark`, `aria-label` con el nombre de la fila) a la derecha. Debajo, la grilla de celdas que pasa el
+  una cruz, `aria-label` con el nombre de la fila) a la derecha. Debajo, la grilla de celdas que pasa el
   consumidor (`grilla`, por defecto una columna).
+- **Variante tabla** (`.nodo-filas-repetibles--tabla`, `loop.en_tabla`): los títulos van una sola vez en
+  `.nodo-filas-repetibles__encabezado` y cada fila es un renglón con su número, sus campos y la cruz de «Quitar».
+  La decide `entra_en_tabla` (`programas/forms_dinamicos.py`): hasta 5 preguntas, todas de texto, número, fecha o
+  selector, sin textos intercalados. Con archivo, firma, selector múltiple o más preguntas quedan las tarjetas.
+  Se activa por el ancho del componente (`@container`, desde 600px): en el celular siguen las tarjetas. El HTML de
+  la fila es el mismo en las dos formas; cada control conserva su `<label>` (oculto a la vista) y el encabezado es
+  `aria-hidden`. Un campo oculto por su condición deja su lugar vacío, sin correr las columnas. En el paso 2 la
+  columna de contenido pasa de 520 a 760px cuando hay un loop en tabla (`base_inscripcion.html`).
+- **Íconos:** SVG en línea (`.nodo-filas-repetibles__icono`), porque el portal no carga Font Awesome.
 - **Celda:** la dibuja el parcial del consumidor (`campo_template`), el mismo que usa para un campo suelto
   en esa pantalla. Cada celda conserva `data-item="<clave>"`; lo que la distingue es la fila que la contiene.
 - **Agregar:** `btn-nodo btn-secondary btn-sm` con el texto configurado («Agregar integrante»; por
