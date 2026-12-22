@@ -103,6 +103,11 @@ la tabla intermedia.
 - **Reintento.** Manual desde la pantalla del caso, o por lote con
   `manage.py reenviar_siis_pendientes` (solo los `ERROR`: los `INCOMPLETO` y
   `RECHAZADO` necesitan corrección humana).
+- **Lista de exclusión.** Quien figura en la tabla `siis_enviar` (`SiisEnviar`)
+  no se informa por ninguna vía: comandos, proceso masivo, vaciado de la tabla
+  intermedia, botón «Enviar a SIIS», aprobación y promoción desde Cupo. Si llega
+  a la puerta común, el intento queda `RECHAZADO` con código
+  `EXCLUIDO_POR_LISTA` y sin llamar a SIIS (Cambio 659).
 
 ### Límites del contrato (del lado de ECOM)
 

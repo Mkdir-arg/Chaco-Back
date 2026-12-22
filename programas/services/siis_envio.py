@@ -1014,6 +1014,11 @@ def _base_envio(formulario, solicitado_por):
     }
 
 
+#: ``EnvioSIIS.codigo_error`` de un intento que frenó la lista de exclusión.
+CODIGO_EXCLUIDO = "EXCLUIDO_POR_LISTA"
+MENSAJE_EXCLUIDO = "La persona está en la lista de exclusión de SIIS: no se informa el alta."
+
+
 class CasoYaInformado(Exception):
     """El caso ya tiene un envío vigente: no hay nada que mandar.
 
@@ -1075,8 +1080,12 @@ def _reservar(formulario, base, payload, faltantes, *, exigir_aprobado=True, est
 
     Lanza :class:`CasoYaInformado` si el caso está ocupado y ``ValueError`` si su
     estado no habilita el envío. Devuelve un ``EnvioSIIS`` ya cerrado
-    (``INCOMPLETO`` / ``RECHAZADO`` por duplicado local) cuando no hay nada que
-    mandar, o uno ``EN_PROCESO`` cuando sí.
+    (``INCOMPLETO`` / ``RECHAZADO`` por duplicado local o por la lista de
+    exclusión) cuando no hay nada que mandar, o uno ``EN_PROCESO`` cuando sí.
+
+    La lista ``siis_enviar`` se mira acá porque es la única puerta por la que
+    pasan todas las vías de alta: los selectores también la aplican, pero una vía
+    nueva que se olvide de filtrar igual no manda a nadie de la lista.
     """
     validos = _estados_validos(exigir_aprobado, estados_permitidos)
     with transaction.atomic():
@@ -1095,6 +1104,8 @@ def _reservar(formulario, base, payload, faltantes, *, exigir_aprobado=True, est
             raise CasoYaInformado(vigente)
         if es_alta_de_oficio(formulario.pk):
             return _cerrado_por_alta_de_oficio(base)
+        if _esta_en_la_lista_de_exclusion(base["documento"]):
+            return _cerrado_por_exclusion(base)
         if faltantes:
             return EnvioSIIS.objects.create(
                 estado=EnvioSIIS.Estado.INCOMPLETO,
@@ -1132,6 +1143,26 @@ def _cerrado_por_alta_de_oficio(base):
         estado=EnvioSIIS.Estado.RECHAZADO,
         codigo_error=CODIGO_ALTA_DE_OFICIO,
         detalles={"_": ["Alta de oficio: la persona ya figura en SIIS, no se vuelve a dar de alta."]},
+        resuelto_en=timezone.now(),
+        **base,
+    )
+
+
+def _esta_en_la_lista_de_exclusion(documento):
+    """¿El DNI figura en ``siis_enviar``? Misma lectura que el proceso masivo."""
+    from programas.services.proceso_masivo import dnis_a_no_enviar
+
+    return _digitos(documento) in dnis_a_no_enviar()
+
+
+def _cerrado_por_exclusion(base):
+    """La persona está en la lista «no enviar»: intento cerrado **sin llamar a
+    SIIS**, igual que el alta de oficio. No queda ``vigente``, así que si después
+    sale de la lista el caso se puede informar."""
+    return EnvioSIIS.objects.create(
+        estado=EnvioSIIS.Estado.RECHAZADO,
+        codigo_error=CODIGO_EXCLUIDO,
+        detalles={"_": [MENSAJE_EXCLUIDO]},
         resuelto_en=timezone.now(),
         **base,
     )
@@ -1462,6 +1493,9 @@ def sincronizar_tabla_intermedia(solicitado_por, limite=None, al_terminar=None, 
             alta.envio = envio
             alta.save(update_fields=["sincronizado", "sincronizado_en", "envio", "modificado"])
             cuenta["altas"] += 1
+        elif envio.codigo_error == CODIGO_EXCLUIDO:
+            # Entró a la lista con el drenaje ya empezado.
+            cuenta["excluidas"] += 1
         elif envio.estado == EnvioSIIS.Estado.RECHAZADO:
             cuenta["rechazadas"] += 1
         elif envio.estado in (EnvioSIIS.Estado.INCIERTO, EnvioSIIS.Estado.EN_PROCESO):
@@ -1495,6 +1529,8 @@ def mensaje_envio(envio):
         )
     if envio.estado == EnvioSIIS.Estado.RECHAZADO and envio.codigo_error == CODIGO_ALTA_DE_OFICIO:
         return "warning", "Alta de oficio: la persona ya figura en SIIS, no se vuelve a dar de alta."
+    if envio.estado == EnvioSIIS.Estado.RECHAZADO and envio.codigo_error == CODIGO_EXCLUIDO:
+        return "warning", MENSAJE_EXCLUIDO
     if envio.estado == EnvioSIIS.Estado.RECHAZADO and envio.codigo_error == "DUPLICADO_LOCAL":
         return (
             "warning",

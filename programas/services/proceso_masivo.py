@@ -32,6 +32,7 @@ from programas.services.marca_de_oficio import CODIGO_ERROR as CODIGO_ALTA_DE_OF
 from programas.services.marca_de_oficio import marcada as alta_de_oficio_marcada
 from programas.services.siis import CODIGO_AMBIENTE_NO_PRD
 from programas.services.siis_envio import (
+    CODIGO_EXCLUIDO,
     DESTINO_SIIS,
     DESTINO_TABLA,
     CatalogoNoDisponible,
@@ -203,6 +204,22 @@ def dnis_crudos_a_no_enviar():
     return crudos
 
 
+def sin_los_que_no_se_envian(casos, no_enviar=None):
+    """``casos`` sin las personas de la lista de exclusión ``siis_enviar``.
+
+    Es el filtro de **todo** selector que arma una tanda para SIIS: el masivo,
+    ``enviar_casos_siis`` y ``reenviar_siis_pendientes``. La garantía última está
+    en ``siis_envio._reservar``, que vuelve a mirar la lista antes de cada alta;
+    acá se saca a la persona antes para que el ensayo no la cuente y no le quede
+    un intento registrado.
+
+    ``no_enviar``: la lista ya leída, para no releerla por queryset.
+    """
+    if no_enviar is None:
+        no_enviar = dnis_a_no_enviar()
+    return casos.exclude(ciudadano__dni__in=no_enviar) if no_enviar else casos
+
+
 # Contadores que viajan de ``Cuenta`` a ``CorridaSiis`` con el mismo nombre.
 CONTADORES = (
     "mirados",
@@ -351,6 +368,9 @@ class Cuenta:
     # (DUPLICADO_LOCAL). Ninguno de los dos es una falla de SIIS.
     ocupados: int = 0
     duplicados: int = 0
+    # Los frenó la lista ``siis_enviar`` entre la selección y su turno (el selector
+    # ya los deja afuera). No viaja a ``CorridaSiis``: no hay columna para él.
+    excluidos: int = 0
     # Intentos de **esta** corrida que quedaron sin saber si el alta llegó. Sí
     # son una falla de SIIS, y la más cara: cada uno pide una conciliación.
     inciertos: int = 0
@@ -696,9 +716,7 @@ def candidatos(
     if filtrar_materias:
         casos = casos.filter(ciudadano__dni__in=insumos.habilitados)
     if excluir_no_enviar:
-        no_enviar = insumos.excluidos
-        if no_enviar:
-            casos = casos.exclude(ciudadano__dni__in=no_enviar)
+        casos = sin_los_que_no_se_envian(casos, insumos.excluidos)
     if destino == DESTINO_TABLA:
         # Con ``Exists`` sobre la clave foránea, que está indexada: un ``pk__in``
         # con miles de ids contra la base de ECOM no entra en su read_timeout.
@@ -901,7 +919,10 @@ def procesar_caso(
         # dice nada sobre el estado del servicio.
         cuenta.ocupados += 1
     elif envio.estado == EnvioSIIS.Estado.RECHAZADO:
-        if envio.codigo_error in ("DUPLICADO_LOCAL", CODIGO_ALTA_DE_OFICIO):
+        if envio.codigo_error == CODIGO_EXCLUIDO:
+            # Entró a la lista con la corrida ya empezada: no se llamó a SIIS.
+            cuenta.excluidos += 1
+        elif envio.codigo_error in ("DUPLICADO_LOCAL", CODIGO_ALTA_DE_OFICIO):
             cuenta.duplicados += 1
         else:
             cuenta.rechazados += 1
