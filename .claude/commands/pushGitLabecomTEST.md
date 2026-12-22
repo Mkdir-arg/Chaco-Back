@@ -1,6 +1,6 @@
 ---
 description: Espejar el release al GitLab de ECOM, solo la rama `test` (despliega testing). Corre el release-gate antes y NO toca producción.
-allowed-tools: Bash(git push:*), Bash(git ls-remote:*), Bash(git fetch:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git remote:*), Bash(git clone:*), Bash(git commit-tree:*), Bash(git show:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git rev-list:*), Bash(gh workflow run:*), Bash(gh run list:*), Bash(gh run view:*)
+allowed-tools: Bash(git push:*), Bash(git ls-remote:*), Bash(git fetch:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git remote:*), Bash(git clone:*), Bash(git commit-tree:*), Bash(git show:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git rev-list:*), Bash(gh workflow run:*), Bash(gh run list:*), Bash(gh run view:*), Bash(gh pr view:*), mcp__Tablero__tablero_listar
 ---
 
 Sos el operador de la **primera mitad** del espejo a ECOM: llevás el release a la rama
@@ -26,6 +26,8 @@ documentos se contradicen, mandan ellos.
    - `git remote get-url ecom` (si no existe, agregalo con la URL de arriba).
    - `git fetch origin main:main` — el `main` local suele estar atrasado respecto del
      release publicado, y espejar un snapshot viejo es el error más fácil de cometer.
+   - `git fetch origin development` — el paso 4 compara dos commits de esa rama y sin
+     esto el más nuevo puede no estar en el repo local.
    - `git rev-parse main` → **ese SHA es el release**. Mostralo.
 
 2. **Correr el `release-gate` para ese SHA y esperar a que termine.**
@@ -49,10 +51,17 @@ documentos se contradicen, mandan ellos.
    ```powershell
    $tmp = "<scratchpad>\ecom-test"
    git clone --depth=5 --branch test --quiet <url-ecom> $tmp
-   git -C $tmp log --format='%h %an | %s'
-   git -C $tmp diff HEAD~1 HEAD
+   # nuestro último espejo; si sale vacío: git -C $tmp fetch --deepen=50 y repetir
+   $alin = git -C $tmp log -1 --format=%H --grep='^merge: alinear test con el release '
+   git -C $tmp log --format='%h %an | %s' "$alin..HEAD"   # todo lo que pusieron encima
+   git -C $tmp diff $alin HEAD
    ```
 
+   - Se mira **todo** lo posterior a ese commit, no una cantidad fija: un arreglo de
+     ellos puede haber quedado tapado por varios commits de argocd.
+   - Los commits de `argocd` con `[ci skip]` en el asunto (los hace
+     `argocd-image-updater`) **no cuentan**: son de su automatización y es normal que
+     estén en la punta.
    - Si hay commits de ellos con cambios que **no tenemos**, PARÁ: hay que traerlos a
      `development` primero, publicar release y recién entonces espejar. Si tocaron
      `.gitlab-ci.yml`, nuestra copia tiene que quedar **byte a byte igual**: compará blobs
@@ -65,24 +74,39 @@ documentos se contradicen, mandan ellos.
    todavía no espejados. Un solo rango cubre las dos cosas:
 
    ```powershell
-   git -C $tmp log -1 --format=%s                 # «merge: alinear test con el release <espejado>»
-   git diff --name-status <espejado> <sha>        # rutas: migraciones, permisos, borrados
+   # «merge: alinear test con el release <espejado>»: el último, aunque no sea la punta
+   git -C $tmp log -1 --format=%s $alin
+   git diff --name-status <espejado> <sha>        # rutas que viajan (tabla de abajo)
    git log -1 --format=%s <espejado>              # development@<dev-espejado>
    git log -1 --format=%s <sha>                   # development@<dev-actual>
    git log --oneline <dev-espejado>..<dev-actual> # los PR que viajan
    ```
 
    `main` es una cadena de snapshots con un solo padre: no mezcles un SHA de `main` con
-   uno de `development` en el mismo rango (devuelve cientos de commits). Si el asunto del
-   paso 3 no tiene esa forma, no sabés qué está espejado: es un freno.
+   uno de `development` en el mismo rango (devuelve cientos de commits). Si el paso 3 no
+   encontró el commit de alineación ni con más historia, no sabés qué está espejado ni qué
+   pusieron ellos: es un freno.
+
+   | Freno | Dónde se mira |
+   |---|---|
+   | Migraciones | Rutas `*/migrations/` |
+   | Cambios de permisos | `core/rbac.py` y `users/migrations/`; el resto, en los PR |
+   | Borrado de datos | El contenido de esas migraciones y los PR. Un archivo borrado (`D`) **no** es un borrado de datos |
+   | Escrituras en sistemas externos y decisiones del cliente | Los PR del rango, uno por uno: `gh pr view <N> --repo Mkdir-arg/Chaco-Back` |
+   | Tres tarjetas en QA | El **tablero** (`tablero_listar`, proyecto «Chaco Back», estado `qa`), no el Project de GitHub. Frena con **3 o más**, sin contar las automáticas de PR (id `pr-…`, título «PR #N: …») |
+
    - **Espejá sin pedir OK** solo si: ningún freno aplica, el `release-gate` está verde,
-     el paso 3 no encontró commits de ellos y el Paso 0 de `espejo-ecom.md` no dejó un
-     **Frena** pendiente. Informá después el SHA, el gate y los PR espejados.
-   - Un freno que no podés comprobar con lo que tiene la sesión (una decisión del
-     cliente, las tarjetas en QA) **cuenta como freno**.
+     el paso 3 no encontró commits de ellos con cambios que no tenemos y el Paso 0 de
+     `espejo-ecom.md` **se hizo para este release** y no dio **Frena**. En Redis, todo lo
+     que no sea `RedisCache` con `ping = 1` es un **Frena**. Informá después el SHA, el
+     gate y los PR espejados.
+   - Del Paso 0, antes de este espejo van gevent y Redis, y piden `kubectl` contra
+     testing: correlos o pedí la salida. Si no se pudieron hacer, **cuenta como freno**.
+   - Un freno que no podés comprobar con lo que tiene la sesión (no hay acceso al
+     tablero, no se pueden leer los PR) **cuenta como freno**.
    - Con un freno: mostralo antes que nada, con el release `<sha>`, el gate y los PR, y
-     **frená hasta un «sí» explícito**. Si el paso 3 encontró commits de ellos que no
-     tenemos, rige su **PARÁ**: un «sí» no lo reemplaza.
+     **frená hasta un «sí» explícito**. El **PARÁ** del paso 3 y un **Frena** del Paso 0
+     no los reemplaza un «sí»: primero se resuelven.
 
 5. **Actualizá `test` sin forzar.** `test` suele estar divergida, así que se crea un commit
    de merge cuyo árbol es idéntico al de `main` y que tiene su commit como segundo padre:
