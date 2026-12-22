@@ -561,7 +561,8 @@ class IngresoFormularioTests(BaseIngresoApi):
         self.assertTrue(self._formulario_get().json()["formulario"]["requiere_archivo"])
 
     def test_avisa_si_pide_una_firma_obligatoria(self):
-        """El GET y el POST coinciden: la firma obligatoria del ingreso es `requiere_archivo` y el POST da 409."""
+        """La firma obligatoria del ingreso es `requiere_archivo` en el GET (el 409 del POST lo cubre
+        `test_una_firma_obligatoria_manda_el_ingreso_al_backoffice`)."""
         self._con_formulario(firma=True)
         self.assertTrue(self._formulario_get().json()["formulario"]["requiere_archivo"])
 
