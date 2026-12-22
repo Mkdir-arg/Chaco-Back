@@ -159,7 +159,7 @@ class Command(ComandoSiisBase):
             .filter(proceso_masivo.Q_CONVOCATORIA_CON_BENEFICIO)
             .order_by("pk")
         )
-        # Cambio 657: la lista de exclusión vale siempre, sin flag que la levante.
+        # Cambio 659: la lista de exclusión vale siempre, sin flag que la levante.
         casos = proceso_masivo.sin_los_que_no_se_envian(casos)
         if options["convocatoria"]:
             casos = casos.filter(relevamiento__convocatoria_id=options["convocatoria"])

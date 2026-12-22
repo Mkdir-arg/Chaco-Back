@@ -369,7 +369,7 @@ class DrenajePorPaginasTests(_BaseExclusionTest):
 
 @override_settings(SIIS_API_CLIENT_ID="id-de-prueba", SIIS_API_CLIENT_SECRET="secreto-de-prueba")
 class TodasLasViasTests(_BaseExclusionTest):
-    """Cambio 657: una persona de la lista no llega a SIIS por **ninguna** vía.
+    """Cambio 659: una persona de la lista no llega a SIIS por **ninguna** vía.
 
     Cada test pone al lado a otra persona que no está en la lista y comprueba que
     ella sí sale: sin eso, un comando que no manda a nadie también pasaría.

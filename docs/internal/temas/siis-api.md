@@ -107,7 +107,7 @@ la tabla intermedia.
   no se informa por ninguna vía: comandos, proceso masivo, vaciado de la tabla
   intermedia, botón «Enviar a SIIS», aprobación y promoción desde Cupo. Si llega
   a la puerta común, el intento queda `RECHAZADO` con código
-  `EXCLUIDO_POR_LISTA` y sin llamar a SIIS (Cambio 657).
+  `EXCLUIDO_POR_LISTA` y sin llamar a SIIS (Cambio 659).
 
 ### Límites del contrato (del lado de ECOM)
 

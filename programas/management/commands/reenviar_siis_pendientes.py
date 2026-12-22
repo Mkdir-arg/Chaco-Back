@@ -58,7 +58,7 @@ class Command(ComandoSiisBase):
             .select_related("ciudadano", "relevamiento__convocatoria__segmento__programa")
             .order_by("pk")
         )
-        # Cambio 657: quien está en la lista de exclusión no se reintenta.
+        # Cambio 659: quien está en la lista de exclusión no se reintenta.
         casos = proceso_masivo.sin_los_que_no_se_envian(casos)
         agotados = proceso_masivo.casos_con_errores_agotados()
         if agotados:
