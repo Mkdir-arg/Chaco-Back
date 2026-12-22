@@ -737,7 +737,16 @@ class VistaAbastecimientoTests(EscenarioAbastecimiento):
         self.assertNotIn("Refugio Secreto", html)
         self.assertNotIn("Lugar Secreto", html)
 
+    def test_a_una_institucion_que_no_lleva_stock_no_se_le_prepara_una_entrega(self):
+        """Cambio 661: el faltante se sigue mostrando, pero la mesa no puede enviarle kits."""
+        html = self._html(self.mesa)
+        self.assertNotIn("/emergencia/entregas/nueva/?dispositivo=", html)
+        self.assertIn("No recibe kits", self._fila(html, "Salón Parroquial"))
+        self.assertNotIn("No recibe kits", self._fila(html, "Escuela Suspendida"))
+        self.assertNotIn("No recibe kits", self._html(self.autoridad))
+
     def test_tc_1187_26_y_27_preparar_entrega_solo_con_operar_y_activo(self):
+        TipoDispositivo.objects.update(maneja_stock=True)
         autoridad = self._html(self.autoridad)
         self.assertNotIn("/emergencia/entregas/nueva/", autoridad)
         self.assertNotIn("Preparar entrega", autoridad)

@@ -58,6 +58,9 @@ arquetipo Modal con POST clásico. Después de la recepción lo único que la me
         {% if cerrar_diferencia.sin_item_activo %}
           {% include "components/_alerta.html" with tono="warning" titulo="Hay ítems que ya no se pueden reponer" texto=cerrar_diferencia.sin_item_activo_texto role="status" %}
         {% endif %}
+        {% if cerrar_diferencia.sin_stock %}
+          {% include "components/_alerta.html" with tono="warning" titulo="No se puede reponer" texto="Este dispositivo no lleva stock de insumos y no recibe entregas nuevas. Podés aceptar la diferencia." role="status" %}
+        {% endif %}
         <div class="flex flex-wrap gap-3">
           {% if cerrar_diferencia.url_reponer %}
           <a href="{{ cerrar_diferencia.url_reponer }}" class="btn-nodo btn-brand btn-sm"><i class="fas fa-rotate" aria-hidden="true"></i> Reponer lo que faltó</a>

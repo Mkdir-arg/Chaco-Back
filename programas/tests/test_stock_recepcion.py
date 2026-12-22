@@ -8,7 +8,7 @@ Qué fija este archivo:
   entrega y tiene que ser vinculado, activo y del alcance de ``recibir_kit``.
 * ``crear_entrega`` no envía a una institución con stock que no tiene edificio (decisión 10).
 * No se inactiva ni se desvincula un edificio con saldo mayor que 0 (decisión 6, RN-010-15).
-* Una institución cuyo tipo no lleva stock no se toca. El orden de candados es entrega → Dispositivo → Edificio → Saldo.
+* Una entrega ya abierta a una institución que no lleva stock se recibe sin sumar (Cambio 661). El orden de candados es entrega → Dispositivo → Edificio → Saldo.
 
 Mutaciones verificadas (romper la regla pone rojo el test que se nombra; ver el cuerpo del PR):
 
@@ -71,6 +71,12 @@ class BaseRecepcionStock(BaseKits):
                 entrega=entrega, item=item, nombre=item.nombre, unidad=item.unidad, cantidad_enviada=cantidad
             )
         return entrega
+
+    def _abierta_sin_stock(self, dispositivo):
+        """Una entrega a una institución que no lleva stock: desde el Cambio 661 no se crean, pero quedaron abiertas."""
+
+        self.assertFalse(dispositivo.tipo.maneja_stock)
+        return self._legada_sin_edificio(dispositivo)
 
     def _sembrar_saldo(self, item, cantidad, edificio=None, dispositivo=None):
         """Un saldo con su libro, sin pasar por el servicio que se prueba."""
@@ -172,7 +178,7 @@ class SumaAlRecibirTests(BaseRecepcionStock):
         tipo = TipoDispositivo.objects.create(codigo="SIN-STOCK", nombre="Sin stock")
         sin_stock = self._dispositivo("Sin stock", tipo=tipo)
         guardia = self._guardia("guardia_sin_stock", [RECIBIR_KIT], [sin_stock])
-        entrega = servicio.marcar_en_camino(self._entrega(dispositivo=sin_stock), self.operador)
+        entrega = self._abierta_sin_stock(sin_stock)
 
         recibida = self._recibir(entrega, {self.colchon.pk: 8, self.alimentos.pk: 3}, usuario=guardia)
 
@@ -347,18 +353,18 @@ class CrearEntregaConStockTests(BaseRecepcionStock):
         self.edificio.dispositivos.remove(self.club)
 
         with self.assertRaises(ValidationError) as ctx:
-            self._entrega()
+            servicio.crear_entrega(self.operador, self.club, [(self.colchon, 1)])
 
         mensaje = ctx.exception.message_dict["edificio"][0]
         self.assertIn("vinculale", mensaje)
         self.assertFalse(EntregaKit.objects.exists())
 
-    def test_una_institucion_sin_stock_sigue_pudiendo_recibir_sin_edificio(self):
+    def test_una_entrega_ya_abierta_a_una_institucion_sin_stock_se_recibe_sin_edificio(self):
         tipo = TipoDispositivo.objects.create(codigo="SIN-STOCK", nombre="Sin stock")
         sin_stock = self._dispositivo("Sin stock", tipo=tipo)
         guardia = self._guardia("guardia_sin_stock_2", [RECIBIR_KIT], [sin_stock])
 
-        entrega = servicio.marcar_en_camino(self._entrega(dispositivo=sin_stock), self.operador)
+        entrega = self._abierta_sin_stock(sin_stock)
         recibida = self._recibir(entrega, usuario=guardia)
 
         self.assertIsNone(entrega.edificio_id)

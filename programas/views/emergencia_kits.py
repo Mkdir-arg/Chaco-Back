@@ -45,7 +45,7 @@ from programas.forms_emergencia_kits import (
     RecepcionKitForm,
 )
 from programas.mixins_emergencia import MesaPermissionMixin
-from programas.models import EntregaKit
+from programas.models import Dispositivo, EntregaKit
 from programas.selectors import kits as selectores
 from programas.selectors.emergencia_abastecimiento import lecturas_de_un_dispositivo
 from programas.services import kits as servicio
@@ -441,7 +441,9 @@ class NuevaEntregaView(MesaPermissionMixin, View):
         pedido = request.POST.get("dispositivo", "")
         if not pedido.isdecimal():
             raise Http404("Destino inexistente.")
-        destino = get_object_or_404(selectores.destinos_posibles(), pk=pedido)
+        # No se filtra por «lleva stock»: si se destildó con la pantalla abierta, el servicio lo rechaza con su mensaje, y
+        # reenviar un armado ya creado sigue devolviendo esa entrega.
+        destino = get_object_or_404(Dispositivo, pk=pedido, estado=Dispositivo.Estado.ACTIVO)
         repone = request.POST.get("repone_a")
         original = self._original(repone, destino)
         destino_form = DestinoEntregaForm({"dispositivo": destino.pk})
@@ -562,11 +564,14 @@ class EntregaDetalleView(MesaPermissionMixin, View):
         }
         if sin_cerrar:
             sin_item_activo = selectores.faltantes_sin_item_activo(lineas)
+            lleva_stock = servicio.suma_al_stock(entrega.dispositivo)
             contexto["cerrar_diferencia"] = {
+                # Reponer es una entrega nueva: a una institución que no lleva stock no se le ofrece (Cambio 661).
+                "sin_stock": not lleva_stock,
                 # «Reponer» solo se ofrece si hay algo que reponer con ítems activos; se hace una sola vez.
                 "url_reponer": (
                     _url("emergencia:entrega_nueva", dispositivo=entrega.dispositivo_id, repone=entrega.pk)
-                    if selectores.faltantes_de(lineas)
+                    if lleva_stock and selectores.faltantes_de(lineas)
                     else ""
                 ),
                 "sin_item_activo": sin_item_activo,

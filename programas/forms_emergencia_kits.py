@@ -36,6 +36,9 @@ from programas.services.kits import (
 
 FORMATO_FECHA_HORA = "%Y-%m-%dT%H:%M"
 ELEGI_UNA_HORA_VALIDA = "Indicá la fecha y la hora de salida, o dejala vacía para usar la de ahora."
+DESTINO_NO_DISPONIBLE = (
+    "Ese destino no está disponible: tiene que estar activo y llevar stock de insumos. Elegí otro de la lista."
+)
 CANTIDAD_RECIBIDA_REQUERIDA = "Indicá cuánto llegó, aunque sea cero."
 ELEGI_EL_EDIFICIO_DE_LA_ENTREGA = "Elegí el edificio al que va la entrega."
 ITEM_FUERA_DEL_CATALOGO = (
@@ -87,8 +90,9 @@ class DestinoEntregaForm(forms.Form):
         queryset=Dispositivo.objects.none(),
         required=False,
         empty_label="Elegí el dispositivo",
+        help_text="Solo aparecen los dispositivos activos cuyo tipo lleva stock de insumos.",
         widget=forms.Select(attrs={"class": INPUT_CLASS}),
-        error_messages={"invalid_choice": "Ese destino no está disponible. Elegí otro de la lista."},
+        error_messages={"invalid_choice": DESTINO_NO_DISPONIBLE},
     )
 
     def __init__(self, *args, **kwargs):

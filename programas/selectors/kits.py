@@ -232,7 +232,7 @@ def entregas_para_detalle():
     """Las entregas con lo que el detalle muestra en la cabecera. Para un ``get_object_or_404``."""
 
     return EntregaKit.objects.select_related(
-        "dispositivo", "edificio", "armada_por", "recibida_por", "repone_a", "cierre_diferencia_por"
+        "dispositivo__tipo", "edificio", "armada_por", "recibida_por", "repone_a", "cierre_diferencia_por"
     )
 
 
@@ -468,12 +468,13 @@ def edificios_a_elegir(dispositivo, original=None):
 
 
 def destinos_posibles(texto=""):
-    """Los dispositivos a los que se les puede enviar una entrega: ``ACTIVO``, de cualquier tipo (RN-4.2).
+    """Los dispositivos a los que se les puede enviar una entrega: ``ACTIVO`` y de un tipo que lleva stock (RN-4.2,
+    Cambio 661). Es la misma regla que exige ``services.kits.crear_entrega``.
 
     ``texto`` busca en el nombre o en la localidad. Queryset ordenado, para paginar.
     """
 
-    dispositivos = Dispositivo.objects.filter(estado=Dispositivo.Estado.ACTIVO)
+    dispositivos = Dispositivo.objects.filter(estado=Dispositivo.Estado.ACTIVO, tipo__maneja_stock=True)
     texto = (texto or "").strip()
     if texto:
         dispositivos = dispositivos.filter(Q(nombre__icontains=texto) | Q(localidad__icontains=texto))

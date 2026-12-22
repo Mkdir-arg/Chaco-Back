@@ -48,6 +48,7 @@ from core.views.media import _autorizar
 from programas.management.commands.seed_emergencia import asegurar_programa_emergencia
 from programas.models import (
     Dispositivo,
+    Edificio,
     EntradaBitacora,
     EntregaKit,
     LineaEntrega,
@@ -79,6 +80,14 @@ ADMITIR = "dispositivo.admitir"
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 
 
+def con_edificio(dispositivo):
+    """Le vincula un edificio a ``dispositivo`` si no tiene ninguno: sin edificio no se le envían kits (RN-010-07)."""
+
+    if not dispositivo.edificios.exists():
+        edificio = Edificio.objects.create(codigo=f"KIT-{dispositivo.pk}", nombre=f"Edificio de {dispositivo.nombre}")
+        edificio.dispositivos.add(dispositivo)
+
+
 class BaseKits(BaseCasos):
     """La mesa de ``BaseCasos`` más lo de kits: catálogo, dos dispositivos con guardia y media temporal."""
 
@@ -93,6 +102,9 @@ class BaseKits(BaseCasos):
         self.colchon = TipoKit.objects.create(nombre="Colchón", unidad="unidad", orden=1)
         self.alimentos = TipoKit.objects.create(nombre="Kit alimentario", unidad="kit", orden=2)
         self.agua = TipoKit.objects.create(nombre="Agua 6 l", unidad="bidón", orden=3)
+        # Solo se envían kits a instituciones que llevan stock (Cambio 661).
+        self.tipo.maneja_stock = True
+        self.tipo.save(update_fields=["maneja_stock"])
         self.club = self._dispositivo("Club Sarmiento", camas=4, localidad="Resistencia")
         self.escuela = self._dispositivo("Escuela 12", camas=4, localidad="Barranqueras")
         self.guardia = self._guardia("guardia_club", [RECIBIR_KIT], [self.club])
@@ -118,7 +130,16 @@ class BaseKits(BaseCasos):
     def _entrega(self, dispositivo=None, lineas=None, usuario=None, **extra):
         if lineas is None:
             lineas = [(self.colchon, 10), (self.alimentos, 3)]
-        return servicio.crear_entrega(usuario or self.operador, dispositivo or self.club, lineas, **extra)
+        destino = dispositivo or self.club
+        con_edificio(destino)
+        return servicio.crear_entrega(usuario or self.operador, destino, lineas, **extra)
+
+    def _dejar_de_llevar_stock(self):
+        """El tipo deja de llevar stock con entregas ya creadas: el caso de las que estaban abiertas (Cambio 661)."""
+        self.tipo.maneja_stock = False
+        self.tipo.save(update_fields=["maneja_stock"])
+        for dispositivo in (self.club, self.escuela):
+            dispositivo.refresh_from_db()
 
     def _en_camino(self, **kwargs):
         return servicio.marcar_en_camino(self._entrega(**kwargs), self.operador)
@@ -282,12 +303,61 @@ class CrearEntregaTests(BaseKits):
         with self.assertRaises(ValidationError):
             self._entrega(dispositivo=en_pantalla)
 
-    def test_rn_4_2_cualquier_tipo_de_dispositivo_recibe_kits(self):
-        """Un merendero no maneja camas y también recibe (RN-4.2)."""
-        sin_camas = TipoDispositivo.objects.create(codigo="MERENDERO", nombre="Merendero", tipos_plaza_admitidos=[])
+    def test_rn_4_2_un_tipo_sin_camas_que_lleva_stock_recibe_kits(self):
+        """Un merendero no maneja camas y también recibe: lo que cuenta es que lleve stock (RN-4.2, Cambio 661)."""
+        sin_camas = TipoDispositivo.objects.create(
+            codigo="MERENDERO", nombre="Merendero", tipos_plaza_admitidos=[], maneja_stock=True
+        )
         merendero = self._dispositivo("Merendero Los Pibes", tipo=sin_camas)
 
         self.assertEqual(self._entrega(dispositivo=merendero).dispositivo, merendero)
+
+    def test_una_institucion_que_no_lleva_stock_no_es_destino_y_no_se_crea_nada(self):
+        """Cambio 661. Vale lo de la base, no lo de la pantalla. Mutación: sacar el chequeo de ``crear_entrega``."""
+        en_pantalla = Dispositivo.objects.select_related("tipo").get(pk=self.club.pk)
+        self._dejar_de_llevar_stock()
+
+        with self.assertRaises(ValidationError) as error:
+            self._entrega(dispositivo=en_pantalla)
+
+        self.assertEqual(
+            error.exception.message_dict["dispositivo"],
+            [servicio.DISPOSITIVO_SIN_STOCK.format(nombre="Club Sarmiento")],
+        )
+        self.assertFalse(EntregaKit.objects.exists())
+        self.assertFalse(NumeradorEmergencia.objects.filter(serie="K").exists())
+
+    def test_reponer_a_una_institucion_que_no_lleva_stock_se_rechaza_y_la_diferencia_se_puede_aceptar(self):
+        original = self._recibida_con_faltante()
+        self._dejar_de_llevar_stock()
+
+        with self.assertRaises(ValidationError) as error:
+            self._entrega(repone_a=original)
+        self.assertIn("dispositivo", error.exception.message_dict)
+        original.refresh_from_db()
+        self.assertIsNone(original.cierre_diferencia)
+
+        aceptada = servicio.aceptar_diferencia(original, self.operador, "No se repone")
+        self.assertEqual(aceptada.cierre_diferencia, EntregaKit.CierreDiferencia.ACEPTADA)
+
+    def test_las_ya_abiertas_a_una_institucion_que_no_lleva_stock_siguen_su_curso(self):
+        """Las creadas antes del bloqueo salen, se reciben (sin sumar stock) y se cancelan como siempre."""
+        por_recibir, por_cancelar = self._entrega(), self._entrega()
+        self._dejar_de_llevar_stock()
+
+        servicio.marcar_en_camino(por_recibir, self.operador)
+        recibida = self._recibir(EntregaKit.objects.get(pk=por_recibir.pk))
+        cancelada = servicio.cancelar_entrega(por_cancelar, self.operador, "Se suspendió")
+
+        self.assertEqual((recibida.estado, cancelada.estado), (Estado.RECIBIDA, Estado.CANCELADA))
+        self.assertFalse(SaldoStock.objects.exists())
+
+    def test_reenviar_un_armado_ya_creado_lo_devuelve_aunque_el_destino_deje_de_llevar_stock(self):
+        armado = uuid.uuid4()
+        creada = self._entrega(uuid_cliente=armado)
+        self._dejar_de_llevar_stock()
+
+        self.assertEqual(self._entrega(uuid_cliente=armado).pk, creada.pk)
 
     def test_el_numero_es_de_la_serie_k_y_correlativo_por_anio(self):
         primera, segunda = self._entrega(), self._entrega(dispositivo=self.escuela)
@@ -329,7 +399,9 @@ class CrearEntregaTests(BaseKits):
         las que sí: ver ``test_stock_recepcion``): armar y recibir no escriben fuera de las tablas de la entrega."""
         catalogo_antes = list(TipoKit.objects.order_by("pk").values())
 
-        self._recibir(self._en_camino(), {self.colchon.pk: 8, self.alimentos.pk: 5})
+        entrega = self._en_camino()
+        self._dejar_de_llevar_stock()
+        self._recibir(EntregaKit.objects.get(pk=entrega.pk), {self.colchon.pk: 8, self.alimentos.pk: 5})
 
         self.assertEqual(list(TipoKit.objects.order_by("pk").values()), catalogo_antes)
         campos = {campo.name for modelo in (TipoKit, EntregaKit, LineaEntrega) for campo in modelo._meta.get_fields()}
@@ -1192,6 +1264,8 @@ class PresupuestosDeKitsTests(BaseKits):
     def _doscientas(self):
         dispositivos = [self._dispositivo(f"Centro {n:02d}", camas=2, localidad="Resistencia") for n in range(20)]
         operadores = [self.operador, self.otro_operador, self.supervisor]
+        for dispositivo in dispositivos:
+            con_edificio(dispositivo)
         for n in range(200):
             entrega = servicio.crear_entrega(
                 operadores[n % 3], dispositivos[n % 20], [(self.colchon, 5), (self.alimentos, 2), (self.agua, 1)]
@@ -1310,13 +1384,15 @@ class _BaseCarreraKits(MotorRealMixin, TransactionTestCase):
         self.dispositivos = _programa("DISPOSITIVOS", "Dispositivos")
         self.ana = self._usuario("ana_kits", ["emergencia.operar"], self.programa)
         self.juan = self._usuario("juan_kits", ["emergencia.operar"], self.programa)
-        tipo = TipoDispositivo.objects.create(codigo="EVACUADOS-K", nombre="Centro de evacuados")
+        tipo = TipoDispositivo.objects.create(codigo="EVACUADOS-K", nombre="Centro de evacuados", maneja_stock=True)
         self.club = Dispositivo.objects.create(
             tipo=tipo, codigo="EVA-K1", nombre="Club kits", estado=Dispositivo.Estado.ACTIVO
         )
         self.gimnasio = Dispositivo.objects.create(
             tipo=tipo, codigo="EVA-K2", nombre="Gimnasio kits", estado=Dispositivo.Estado.ACTIVO
         )
+        con_edificio(self.club)
+        con_edificio(self.gimnasio)
         self.guardia = self._usuario("guardia_kits", [RECIBIR_KIT], self.dispositivos, equipo=self.club)
         self.otra_guardia = self._usuario("guardia_kits_2", [RECIBIR_KIT], self.dispositivos, equipo=self.club)
         self.colchon = TipoKit.objects.create(nombre="Colchón carrera", unidad="unidad")

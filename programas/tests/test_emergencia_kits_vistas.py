@@ -37,7 +37,7 @@ from programas.models import EntregaKit, LineaEntrega, TipoKit, TrazaEntrega
 from programas.services import kits as servicio
 from programas.tests.test_emergencia_base import OPERAR, SUPERVISAR, urls_de_emergencia
 from programas.tests.test_emergencia_casos import JPEG, T0
-from programas.tests.test_emergencia_kits import ADMITIR, RECIBIR_KIT, BaseKits
+from programas.tests.test_emergencia_kits import ADMITIR, RECIBIR_KIT, BaseKits, con_edificio
 from programas.views.emergencia_kits import ENTREGAS_POR_PAGINA
 
 Estado = EntregaKit.Estado
@@ -423,6 +423,7 @@ class NuevaEntregaTests(BaseVistasKits):
         self.url_club = f"{URL_NUEVA}?dispositivo={self.club.pk}"
 
     def _crear(self, destino=None, salida="despues", **cantidades):
+        con_edificio(destino or self.club)
         datos = {
             "dispositivo": (destino or self.club).pk,
             "salida": salida,
@@ -463,6 +464,25 @@ class NuevaEntregaTests(BaseVistasKits):
         self.assertIsNone(respuesta.context["destino"])
         self.assertNotContains(respuesta, "Crear y enviar")
         self.assertEqual(self._crear(destino=cerrado, a=(self.colchon, 1)).status_code, 404)
+        self.assertFalse(EntregaKit.objects.exists())
+
+    def test_un_destino_que_no_lleva_stock_no_se_ofrece_y_dice_por_que(self):
+        """Cambio 661. Mutación: sacar ``tipo__maneja_stock`` de ``destinos_posibles`` lo vuelve a ofrecer."""
+        self._dejar_de_llevar_stock()
+
+        respuesta = self.client.get(self.url_club)
+
+        self.assertIsNone(respuesta.context["destino"])
+        self.assertContains(respuesta, "llevar stock de insumos. Elegí otro de la lista.")
+        self.assertNotContains(respuesta, f'<option value="{self.club.pk}"')
+        self.assertNotContains(respuesta, "Crear y enviar")
+
+    def test_si_deja_de_llevar_stock_con_la_pantalla_abierta_el_envio_vuelve_con_el_motivo(self):
+        self._dejar_de_llevar_stock()
+
+        respuesta = self._crear(a=(self.colchon, 1))
+
+        self.assertContains(respuesta, "Club Sarmiento no lleva stock de insumos", status_code=400)
         self.assertFalse(EntregaKit.objects.exists())
 
     def test_sin_catalogo_lo_dice_y_no_ofrece_el_formulario(self):
@@ -525,6 +545,7 @@ class NuevaEntregaTests(BaseVistasKits):
         self.assertEqual(EntregaKit.objects.get().edificio_id, unico.pk)
 
     def test_todavia_no_sale_la_deja_preparada(self):
+        con_edificio(self.club)
         datos = {
             "dispositivo": self.club.pk,
             "salida": "despues",
@@ -755,6 +776,18 @@ class DetalleDeEntregaTests(BaseVistasKits):
         self.assertNotIn("cerrar_diferencia", respuesta.context)
         self.assertIn("sin diferencia", _texto(respuesta.content.decode()))
 
+    def test_a_una_institucion_que_no_lleva_stock_no_se_ofrece_reponer_y_dice_por_que(self):
+        """Reponer es una entrega nueva (Cambio 661): queda aceptar la diferencia."""
+        recibida = self._recibida_con_faltante()
+        self._dejar_de_llevar_stock()
+
+        respuesta = self._detalle(recibida)
+
+        self.assertEqual(respuesta.context["cerrar_diferencia"]["url_reponer"], "")
+        self.assertContains(respuesta, "No se puede reponer")
+        self.assertNotContains(respuesta, "Reponer lo que faltó")
+        self.assertIn("form_aceptar", respuesta.context)
+
     def test_solo_de_mas_no_ofrece_reponer_pero_si_aceptar(self):
         """Reponer precarga lo que faltó: si solo llegó de más, no hay nada que reponer."""
         recibida = self._recibir(self._en_camino(), {self.colchon.pk: 10, self.alimentos.pk: 5})
@@ -916,6 +949,7 @@ class PuntaAPuntaTests(BaseVistasKits):
         guardia.force_login(self.guardia)
 
         # 1. La mesa arma la entrega en una sola pantalla y queda preparada.
+        con_edificio(self.club)
         cliente = mesa
         self.assertContains(cliente.get(f"{URL_NUEVA}?dispositivo={self.club.pk}"), "Le falta (estimado)")
         cantidades = self._cantidades(a=(self.colchon, 10), b=(self.alimentos, 3))

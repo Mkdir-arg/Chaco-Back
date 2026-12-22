@@ -3,8 +3,12 @@
 **Una entrega, una recepción.** Antes (RN-4.6) no había stock: las cantidades eran lo que decía un remito. El
 módulo Stock (análisis 010, RN-010-06) **revirtió** esa regla: cuando el tipo de la institución lleva stock, lo
 recibido se suma al stock de su edificio, dentro de la misma transacción que la recepción
-(:func:`recibir_entrega` → ``stock.sumar_recepcion_de_kit``). Una institución que no lleva stock se comporta como
-siempre. Este módulo **solo suma**: nunca descuenta, y ``stock`` es quien guarda saldos y movimientos.
+(:func:`recibir_entrega` → ``stock.sumar_recepcion_de_kit``). Este módulo **solo suma**: nunca descuenta, y ``stock``
+es quien guarda saldos y movimientos.
+
+**Solo se envía a instituciones que llevan stock** (Cambio 661): :func:`crear_entrega` rechaza las demás, también al
+reponer. Las entregas que ya estaban abiertas hacia ellas siguen su curso: se marcan en camino, se cancelan y se reciben
+sin sumar a ningún stock.
 
 **Toda regla de la entrega vive acá.** La mesa (E4, E5), la recepción web dentro del
 dispositivo y la API de la app (M3) llaman a estas mismas funciones (RU-2). Lo que se lee
@@ -111,6 +115,10 @@ ITEM_REPETIDO = "Cada ítem va una sola vez por entrega: sumá las cantidades en
 CANTIDAD_INVALIDA = "Sacá el ítem o poné una cantidad: tiene que ser un número entero mayor que cero."
 ITEM_NO_DISPONIBLE = "Ese ítem ya no está en el catálogo activo. Recargá la pantalla y elegí otro."
 DISPOSITIVO_NO_ACTIVO = "Solo se envían kits a un dispositivo activo. Elegí otro destino."
+DISPOSITIVO_SIN_STOCK = (
+    "{nombre} no lleva stock de insumos y no puede recibir kits. "
+    "Elegí otro destino o pedí que se active «Lleva stock de insumos» en su tipo de dispositivo."
+)
 REPOSICION_INVALIDA = "Solo se repone una entrega que ese mismo dispositivo recibió con diferencias."
 REPOSICION_YA_HECHA = "La diferencia de la entrega {numero} ya está cerrada ({como}). Reponer se hace una sola vez."
 FALTA_EL_MOTIVO_DE_LA_DIFERENCIA = "Indicá por qué se acepta la diferencia."
@@ -379,8 +387,8 @@ def _edificio_de_la_entrega(destino, edificio, original):
     """El edificio de una entrega nueva (Cambio 523): el pedido, el de la que repone, o el único del destino.
 
     Un edificio pedido tiene que estar vinculado al destino. Con varios edificios y sin una entrega que reponer
-    de la que sacarlo, elegirlo es obligatorio (decisión del PM, 21-nov-2026); con uno solo queda fijo, y un
-    destino sin edificios vinculados la deja sin edificio.
+    de la que sacarlo, elegirlo es obligatorio (decisión del PM, 21-nov-2026); con uno solo queda fijo, y con un
+    destino sin edificios vinculados devuelve ``None``, que :func:`crear_entrega` rechaza (RN-010-07).
     """
 
     from programas.models import Edificio
@@ -392,8 +400,8 @@ def _edificio_de_la_entrega(destino, edificio, original):
             raise ValidationError({"edificio": "El edificio tiene que estar vinculado al dispositivo destino."})
         return _exigir_edificio_activo(pk)
     if original is not None and original.edificio_id is not None:
-        if suma_al_stock(destino) and not vinculados.filter(pk=original.edificio_id).exists():
-            # El edificio de la original se desvinculó después: con stock, recibir la reposición exige un edificio
+        if not vinculados.filter(pk=original.edificio_id).exists():
+            # El edificio de la original se desvinculó después: recibir la reposición exige un edificio
             # vinculado (`stock._preparar`), así que se rechaza acá y no al recibir.
             raise ValidationError({"edificio": EDIFICIO_NO_ES_DEL_DISPOSITIVO})
         return _exigir_edificio_activo(original.edificio_id)
@@ -449,8 +457,8 @@ def crear_entrega(
     ``PREPARADA``. Una entrega que ya existía por su ``uuid_cliente`` se devuelve tal cual, sin enviarla.
 
     * Exige trabajar en la mesa (``emergencia.operar`` o ``supervisar``).
-    * **RN-4.2** — el destino tiene que estar ``ACTIVO`` (cualquier tipo). Se relee de la
-      base: el estado que cuenta es el de ahora, no el de la pantalla.
+    * **RN-4.2** — el destino tiene que estar ``ACTIVO`` y su tipo **llevar stock** (Cambio 661), también al
+      reponer. Se relee de la base: lo que cuenta es lo de ahora, no lo de la pantalla.
     * **RN-4.1** — ``lineas`` (ver :func:`_pares_de`): al menos una, ítems del catálogo
       **activos**, cada ítem una sola vez y cantidades enteras > 0. ``ValidationError`` en
       la clave ``lineas``.
@@ -483,6 +491,8 @@ def crear_entrega(
     destino = Dispositivo.objects.select_for_update().filter(pk=getattr(dispositivo, "pk", dispositivo)).first()
     if destino is None or destino.estado != Dispositivo.Estado.ACTIVO:
         raise ValidationError({"dispositivo": DISPOSITIVO_NO_ACTIVO})
+    if not suma_al_stock(destino):
+        raise ValidationError({"dispositivo": DISPOSITIVO_SIN_STOCK.format(nombre=destino.nombre)})
     validas = _validar_lineas(lineas)
     try:
         original = _validar_reposicion(repone_a, bloqueada_original, destino)
@@ -494,9 +504,8 @@ def crear_entrega(
             raise
         return existente
     edificio_id = _edificio_de_la_entrega(destino, edificio, original)
-    if edificio_id is None and suma_al_stock(destino):
-        # RN-010-07: lo que reciba se suma al stock de un edificio, así que no se envía a una institución con stock que
-        # no tiene a cuál sumarlo. Se pide vincular uno (decisión 10).
+    if edificio_id is None:
+        # RN-010-07: lo que reciba se suma al stock de un edificio, así que no se envía a una institución que no tiene a cuál sumarlo. Se pide vincular uno (decisión 10).
         raise ValidationError({"edificio": SIN_EDIFICIO_PARA_EL_STOCK.format(nombre=destino.nombre)})
 
     ahora = timezone.now()
