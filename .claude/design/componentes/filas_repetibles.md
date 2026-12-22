@@ -26,6 +26,8 @@ vez por fila y agrega las que necesite.
   la fila es el mismo en las dos formas; cada control conserva su `<label>` (oculto a la vista) y el encabezado es
   `aria-hidden`. Un campo oculto por su condición deja su lugar vacío, sin correr las columnas. En el paso 2 la
   columna de contenido pasa de 520 a 760px cuando hay un loop en tabla (`base_inscripcion.html`).
+  El tope de columnas está en `MAXIMO_COLUMNAS_TABLA` y en `nodo-forms.css` (una regla por columna): se cambian juntos.
+  El grupo con foco va por encima del siguiente, para que no tape la lista de un buscador (Cambio 656).
 - **Íconos:** SVG en línea (`.nodo-filas-repetibles__icono`), porque el portal no carga Font Awesome.
 - **Celda:** la dibuja el parcial del consumidor (`campo_template`), el mismo que usa para un campo suelto
   en esa pantalla. Cada celda conserva `data-item="<clave>"`; lo que la distingue es la fila que la contiene.
