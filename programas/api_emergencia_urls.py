@@ -58,7 +58,12 @@ from programas.api.views_emergencia_plazas_acciones import (
     ReservarPlazaView,
     VolverAServicioView,
 )
-from programas.api.views_emergencia_sin_derivacion import AvisarALaMesaView, IngresoDirectoView
+from programas.api.views_emergencia_sin_derivacion import (
+    AvisarALaMesaView,
+    AvisarConCasoView,
+    IngresarConCasoView,
+    IngresoDirectoView,
+)
 from programas.api.views_emergencia_stock import (
     DestinosDeTraspasoView,
     MovimientosDelEdificioView,
@@ -129,6 +134,17 @@ urlpatterns = [
         name="dispositivo-ingreso-directo",
     ),
     path("dispositivos/<int:dispositivo_id>/avisar-mesa/", AvisarALaMesaView.as_view(), name="dispositivo-avisar-mesa"),
+    # Las dos salidas de «Esta familia ya tiene un caso abierto», solo con el DNI (Cambio 658).
+    path(
+        "dispositivos/<int:dispositivo_id>/ingresar-con-caso/",
+        IngresarConCasoView.as_view(),
+        name="dispositivo-ingresar-con-caso",
+    ),
+    path(
+        "dispositivos/<int:dispositivo_id>/avisar-con-caso/",
+        AvisarConCasoView.as_view(),
+        name="dispositivo-avisar-con-caso",
+    ),
     # Egreso por persona y cambio de plaza (Cambio 597): cualquier dispositivo, con el alcance de la web.
     path("motivos-egreso/", MotivosEgresoView.as_view(), name="motivos-egreso"),
     path("estadias/<int:pk>/egresar/", EgresarEstadiaView.as_view(), name="estadia-egresar"),

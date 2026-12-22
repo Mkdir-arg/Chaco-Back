@@ -12,6 +12,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 from django.utils import timezone
 
+from programas.api.views_emergencia_llegadas import BuscarFamiliaThrottle
+from programas.api.views_emergencia_sin_derivacion import AvisarConCasoView, IngresarConCasoView
 from programas.models import AdjuntoCaso, CasoEmergencia, Derivacion, IntegranteGrupo, ReservaPlaza, TrazaCaso
 from programas.selectors.emergencia_llegadas import que_pasa_si_se_ingresa
 from programas.services import avisos_emergencia, emergencia_alta
@@ -485,6 +487,122 @@ class ApiFamiliaAbiertaTests(BaseApiLlegadas):
 
     def test_el_primer_relevamiento_dice_ya_tenia_caso_false(self):
         self.assertIs(self._enviar(dni=DNI).json()["ya_tenia_caso"], False)
+
+
+class ApiConCasoAbiertoTests(BaseApiLlegadas):
+    """«Ingresar con este caso» y «Avisar a la mesa» desde la app, solo con el DNI (Cambio 658)."""
+
+    INGRESAR = "dispositivo-ingresar-con-caso"
+    AVISAR = "dispositivo-avisar-con-caso"
+
+    def _post(self, ruta, dispositivo=None, usuario=None, **cuerpo):
+        return self._como(usuario or self.guardia_centro).post(
+            _url(ruta, (dispositivo or self.centro).pk), cuerpo or {"dni": DNI}, format="json"
+        )
+
+    def test_ingresar_solo_con_el_dni_usa_el_caso_y_cancela_la_derivacion_a_otra_institucion(self):
+        caso, derivacion = self._derivado(self.escuela, dni=DNI)
+
+        respuesta = self._post(self.INGRESAR)
+
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        cuerpo = respuesta.json()
+        self.assertEqual(cuerpo["caso"]["id"], caso.pk)
+        self.assertEqual(cuerpo["caso"]["estado"], Estado.INGRESO_EN_CURSO)
+        self.assertIs(cuerpo["ya_tenia_caso"], True)
+        self.assertEqual((cuerpo["reservadas"], cuerpo["faltantes"], len(cuerpo["integrantes"])), (7, 0, 7))
+        self.assertEqual(CasoEmergencia.objects.count(), 1)
+        derivacion.refresh_from_db()
+        self.assertEqual(derivacion.estado, Derivacion.Estado.CANCELADA)
+
+    def test_repetir_el_ingreso_devuelve_el_mismo_sin_escribir_de_nuevo(self):
+        caso, _ = self._derivado(self.escuela, dni=DNI)
+        primera = self._post(self.INGRESAR)
+        antes = self._foto_del_caso(caso)
+
+        segunda = self._post(self.INGRESAR)
+
+        self.assertEqual((primera.status_code, segunda.status_code), (200, 200), segunda.content)
+        self.assertEqual(segunda.json(), primera.json())
+        self.assertEqual(self._foto_del_caso(caso), antes)
+
+    def test_con_la_familia_alojada_aca_se_suma_aunque_no_queden_camas(self):
+        caso, _ = self._aceptado(dni=DNI)
+        CasoEmergencia.objects.filter(pk=caso.pk).update(estado=Estado.ALOJADO)
+        IntegranteGrupo.objects.filter(grupo_id=caso.grupo_id).update(confirmada_en=timezone.now())
+        self._ocupar(self.centro, 9)
+        busqueda = self._como(self.guardia_centro).get(_url("dispositivo-buscar", self.centro.pk), {"dni": DNI})
+
+        self.assertEqual(busqueda.json()["plazas_libres"], 0)
+        self.assertIs(busqueda.json()["puede_ingresar_con_caso"], True)
+
+        respuesta = self._post(self.INGRESAR)
+
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        cuerpo = respuesta.json()
+        self.assertEqual((cuerpo["caso"]["id"], cuerpo["caso"]["estado"]), (caso.pk, Estado.INGRESO_EN_CURSO))
+        self.assertEqual((cuerpo["reservadas"], cuerpo["faltantes"], len(cuerpo["integrantes"])), (0, 1, 8))
+
+    def test_en_curso_en_otra_institucion_es_400_con_el_caso_abierto_y_no_se_toca(self):
+        caso, _ = self._aceptado(dispositivo=self.escuela, dni=DNI)
+        antes = self._foto_del_caso(caso)
+
+        for ruta in (self.INGRESAR, self.AVISAR):
+            with self.subTest(ruta=ruta):
+                respuesta = self._post(ruta)
+
+                self.assertEqual(respuesta.status_code, 400, respuesta.content)
+                self.assertEqual(respuesta.json()["code"], "VALIDACION")
+                self.assertEqual(sorted(respuesta.json()["caso_abierto"]), CLAVES_CASO_ABIERTO)
+                self.assertNotIn("Escuela 12", respuesta.content.decode())
+                self.assertEqual(self._foto_del_caso(caso), antes)
+
+    def test_sin_dni_o_sin_caso_abierto_es_400_en_dni(self):
+        for ruta in (self.INGRESAR, self.AVISAR):
+            for cuerpo in ({"dni": ""}, {"otro": "x"}, {"dni": "29999999"}):
+                with self.subTest(ruta=ruta, cuerpo=cuerpo):
+                    respuesta = self._post(ruta, **cuerpo)
+
+                    self.assertEqual(respuesta.status_code, 400, respuesta.content)
+                    self.assertEqual(respuesta.json()["code"], "VALIDACION")
+                    self.assertIn("dni", respuesta.json())
+        self.assertEqual(CasoEmergencia.objects.count(), 0)
+
+    def test_un_id_de_caso_en_el_cuerpo_no_se_lee(self):
+        ajeno, _ = self._derivado(self.escuela, dni="30222333")
+        antes = self._foto_del_caso(ajeno)
+
+        respuesta = self._post(self.INGRESAR, dni=DNI, caso=ajeno.pk, id=ajeno.pk)
+
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        self.assertEqual(self._foto_del_caso(ajeno), antes)
+
+    def test_en_un_dispositivo_ajeno_es_404_y_no_se_toca_el_caso(self):
+        caso, _ = self._derivado(self.escuela, dni=DNI)
+        antes = self._foto_del_caso(caso)
+
+        for ruta in (self.INGRESAR, self.AVISAR):
+            with self.subTest(ruta=ruta):
+                self.assertEqual(self._post(ruta, usuario=self.guardia_escuela).status_code, 404)
+        self.assertEqual(self._foto_del_caso(caso), antes)
+
+    def test_avisar_solo_con_el_dni_suma_el_aviso_al_caso(self):
+        caso, derivacion = self._derivado(self.escuela, dni=DNI)
+
+        respuesta = self._post(self.AVISAR)
+
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertEqual(respuesta.json()["caso"]["id"], caso.pk)
+        self.assertIs(respuesta.json()["ya_tenia_caso"], True)
+        self.assertEqual(CasoEmergencia.objects.count(), 1)
+        self.assertTrue(CasoEmergencia.objects.get(pk=caso.pk).esperando_en_la_puerta)
+        derivacion.refresh_from_db()
+        self.assertEqual(derivacion.estado, Derivacion.Estado.CANCELADA)
+
+    def test_gastan_la_cubeta_de_la_busqueda_por_dni(self):
+        """Contestan si un DNI tiene un caso abierto: sin tope servirían para enumerar, como la búsqueda."""
+        for vista in (IngresarConCasoView, AvisarConCasoView):
+            self.assertEqual(vista.throttle_classes, [BuscarFamiliaThrottle])
 
 
 # ---------------------------------------------------------------------------

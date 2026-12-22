@@ -254,9 +254,11 @@ URLS_DE_LLEGADAS_DEL_BARRIDO = [
     "/api/emergencia/derivaciones/1/",
     "/api/emergencia/derivaciones/1/aceptar/",
     "/api/emergencia/derivaciones/1/rechazar/",
+    "/api/emergencia/dispositivos/1/avisar-con-caso/",
     "/api/emergencia/dispositivos/1/avisar-mesa/",
     "/api/emergencia/dispositivos/1/buscar/",
     "/api/emergencia/dispositivos/1/derivaciones/",
+    "/api/emergencia/dispositivos/1/ingresar-con-caso/",
     "/api/emergencia/dispositivos/1/ingreso-directo/",
     "/api/emergencia/dispositivos/1/plazas/",
 ]

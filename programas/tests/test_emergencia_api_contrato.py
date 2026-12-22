@@ -910,6 +910,8 @@ class EsquemaDeLaApiDeEmergenciaTests(BaseApiEmergencia):
             ("/api/emergencia/casos/{id}/cancelar-ingreso/", "post"),
             ("/api/emergencia/dispositivos/{dispositivo_id}/ingreso-directo/", "post"),
             ("/api/emergencia/dispositivos/{dispositivo_id}/avisar-mesa/", "post"),
+            ("/api/emergencia/dispositivos/{dispositivo_id}/ingresar-con-caso/", "post"),
+            ("/api/emergencia/dispositivos/{dispositivo_id}/avisar-con-caso/", "post"),
         ):
             esperados.setdefault(ruta, []).append(metodo)
         for ruta, metodos in esperados.items():
@@ -967,6 +969,17 @@ class EsquemaDeLaApiDeEmergenciaTests(BaseApiEmergencia):
                 "201",
                 CLAVES_AVISO_A_LA_MESA,
             ),
+            # Sobre el caso que la familia ya tenía (Cambio 658)
+            (
+                rutas["/api/emergencia/dispositivos/{dispositivo_id}/ingresar-con-caso/"]["post"],
+                "200",
+                CLAVES_INGRESO_DIRECTO,
+            ),
+            (
+                rutas["/api/emergencia/dispositivos/{dispositivo_id}/avisar-con-caso/"]["post"],
+                "200",
+                CLAVES_AVISO_A_LA_MESA,
+            ),
         )
         for operacion, codigo, claves in casos:
             with self.subTest(operacion=operacion["operationId"], codigo=codigo):
@@ -1003,6 +1016,8 @@ class EsquemaDeLaApiDeEmergenciaTests(BaseApiEmergencia):
             rutas[URL_CASOS]["post"],
             rutas["/api/emergencia/dispositivos/{dispositivo_id}/ingreso-directo/"]["post"],
             rutas["/api/emergencia/dispositivos/{dispositivo_id}/avisar-mesa/"]["post"],
+            rutas["/api/emergencia/dispositivos/{dispositivo_id}/ingresar-con-caso/"]["post"],
+            rutas["/api/emergencia/dispositivos/{dispositivo_id}/avisar-con-caso/"]["post"],
             rutas["/api/emergencia/dispositivos/{dispositivo_id}/ingreso/persona/"]["get"],
         ):
             with self.subTest(operacion=operacion["operationId"]):

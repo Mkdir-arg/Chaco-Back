@@ -48,6 +48,8 @@ Roles, pantallas del backoffice, flujo de punta a punta y casos de prueba del m�
 | `POST /api/emergencia/casos/{id}/cancelar-ingreso/` | llegadas | Cancelar el ingreso (§13.9) |
 | `POST /api/emergencia/dispositivos/{id}/ingreso-directo/` | llegadas | «Ingresar igual» (multipart, idempotente, se encola) (§13.10) |
 | `POST /api/emergencia/dispositivos/{id}/avisar-mesa/` | llegadas | «Avisar a la mesa» (multipart, idempotente) (§13.10) |
+| `POST /api/emergencia/dispositivos/{id}/ingresar-con-caso/` | llegadas | «Ingresar con este caso»: solo `{dni}` (§13.10.1) |
+| `POST /api/emergencia/dispositivos/{id}/avisar-con-caso/` | llegadas | «Avisar a la mesa» sobre el caso abierto: solo `{dni}` (§13.10.1) |
 | `GET /api/emergencia/motivos-egreso/` | módulo | Motivos de egreso vigentes (§15) |
 | `GET /api/emergencia/estadias/{id}/egreso/formulario/` | `dispositivo.egresar` | El formulario de egreso del tipo, o `null` (§15) |
 | `POST /api/emergencia/estadias/{id}/egresar/` | `dispositivo.egresar` | Egreso de una persona, con el formulario del tipo si lo pide (§15) |
@@ -676,10 +678,12 @@ Las diez claves vienen **siempre**; las que no aplican al resultado, en `null` (
   sobre ella no se entere dónde está la familia (RU-9, decisión del PM del 23-nov-2026). `derivada_a_otra`
   (**aditiva**, booleano) es `true` en ese caso: la pantalla dice «derivada a otra institución» sin el nombre— y nada de la ficha, los contactos ni las fotos; si no, `null`. `derivacion` sigue en
   `null`. `puede_ingresar_con_caso` dice si «Ingresar» sobre ese caso está permitido desde este dispositivo
-  (alcance a toda la institución y camas libres; no lo está si el caso es de otra institución y ya está
-  ingresado o alojado). La app nueva ofrece «Ingresar con este caso» (`ingreso-directo` con el mismo DNI) o
-  «Avisar a la mesa» en vez de cargar el Formulario 1 de nuevo; la anterior no lee estas claves y sigue andando
-  (§13.10).
+  (alcance sobre el dispositivo o sus edificios y camas libres, salvo que la familia ya esté alojada acá, donde no
+  se miran las camas; no lo está si el caso es de otra institución y ya está ingresado o alojado). La app nueva
+  ofrece «Ingresar con este caso» (`ingresar-con-caso`, si es `true`) o «Avisar a la mesa» (`avisar-con-caso`, si
+  `puede_avisar_a_la_mesa`) en vez de cargar el Formulario 1 de nuevo (§13.10.1); la anterior no lee estas claves
+  y sigue andando (§13.10). Con `caso_abierto`, **no** usar `puede_ingresar_igual`: puede venir en `true` aunque el
+  caso no se pueda tomar.
 - `plazas_libres` cuenta las camas libres de **todo el dispositivo** que el usuario alcanza (con alcance
   Edificios, las de sus edificios), **no** las del edificio de la derivación. Sirve para decidir el botón de
   M2-6 y como referencia; no anticipa cuántas reserva «Aceptar», que toma solo del edificio derivado
@@ -1128,6 +1132,31 @@ mientras tanto, no suma las personas dos veces, no mira las camas):
   pendiente es a este mismo dispositivo (se acepta en vez de ingresar igual) o a otro edificio de él, solo el
   `detail`. La app anterior muestra el `detail`; la nueva puede leer `caso_abierto`. `POST /casos/` (§6) devuelve 200 en vez de 400 (la mesa, desde la web, es la única que abre un
   caso nuevo para una familia que ya tiene uno, con un motivo).
+
+### 13.10.1 Con el caso que la familia ya tenía (Cambio 658)
+
+Las dos salidas de «Esta familia ya tiene un caso abierto», **sin Formulario 1**. El cuerpo es JSON con el `dni` que
+devolvió `buscar`; el caso lo resuelve el servidor y un id de caso en el cuerpo no se lee:
+
+```json
+{"dni": "33444555"}
+```
+
+- `POST /api/emergencia/dispositivos/{id}/ingresar-con-caso/`: ingresa a la familia sobre ese caso. Responde **200**
+  con el mismo cuerpo que `ingreso-directo` y `ya_tenia_caso: true`; se sigue en §13.5. Una derivación pendiente a
+  otra institución se cancela sola. Con la familia **alojada acá**, el ingreso vuelve a estar en curso con una
+  persona más para confirmar (`reservadas: 0`, `faltantes` = las sumadas).
+- `POST /api/emergencia/dispositivos/{id}/avisar-con-caso/`: suma el aviso al caso. Responde **200** con
+  `{"caso": {…}, "ya_tenia_caso": true}`. No exige camas.
+
+No llevan `uuid_cliente` ni se encolan sin señal. Repetir `ingresar-con-caso` con el ingreso ya en curso devuelve el
+mismo ingreso sin escribir nada; repetir `avisar-con-caso` no abre otro caso, pero deja otra línea en el historial.
+
+Errores: **400** `VALIDACION` en `dni` (falta, la familia ya no tiene un caso abierto o tiene una derivación
+pendiente a este dispositivo), en `plazas` (no hay camas libres) o con `caso_abierto` (ingresada o alojada en otra
+institución); **404** sin alcance sobre el dispositivo o el edificio del caso; **409** si el caso cambió mientras
+tanto; **429** por el tope de `emergencia_buscar`, que comparten con la búsqueda. Ante un 400 o un 409, la app
+muestra el `detail` y vuelve a buscar.
 
 ### 13.11 La ficha individual (Formulario 2)
 
