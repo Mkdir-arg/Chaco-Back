@@ -37,7 +37,6 @@ from core.services.throttle import (
 )
 from programas.api.serializers import (
     AdjuntoFormularioSerializer,
-    ConsultaPersonaEmergenciaSerializer,
     ConsultaPersonaRespuestaSerializer,
     ConsultaPersonaSerializer,
     FormularioListSerializer,
@@ -58,14 +57,13 @@ from programas.services.becas import (
 from programas.services.dispositivos import puede_en_programa_dispositivos
 from programas.services.emergencia_programa import modulo_habilitado
 from programas.services.identidad import (
-    ORIGEN_LEGAJO,
     ORIGEN_PADRON,
     ORIGEN_PERSONAS,
     identificar,
-    identificar_en_legajo,
+    responder_consulta_de_persona,
 )
 from programas.services.inspecciones import CAP_RELEVAR
-from programas.services.padron import datos_de_fila, fila_padron, normalizar_dni, objetivo_con_identidad
+from programas.services.padron import datos_de_fila, fila_padron, normalizar_dni
 from programas.services.respuestas import sincronizar_desde_legacy
 from users.models import Profile
 
@@ -500,108 +498,11 @@ def _relevamientos_para_identificar(user, relevamiento_id):
 @permission_classes([IsAuthenticated, CampoBecasPermission])
 @throttle_classes([ConsultaPersonasThrottle])
 def consultar_persona_becas(request):
-    return responder_consulta_de_persona(
-        request.data,
+    cuerpo, estado = responder_consulta_de_persona(
+        ConsultaPersonaSerializer(data=request.data),
         lambda relevamiento_id: _relevamientos_para_identificar(request.user, relevamiento_id),
     )
-
-
-def _respuesta_del_legajo(del_legajo):
-    """El 200 de una persona encontrada en los legajos: el mismo cuerpo con sexo y sin sexo."""
-    return Response({"success": True, "origen": ORIGEN_LEGAJO, "data": del_legajo, "datos_api": {}})
-
-
-def _consulta_solo_en_legajos(dni):
-    """La consulta de Emergencia sin sexo: solo el legajo con ese DNI, nunca Base de Personas."""
-    del_legajo = identificar_en_legajo(dni)
-    if del_legajo is None:
-        return Response(
-            {"success": False, "no_en_legajo": True, "error": "No figura en los legajos de DATAÑACH."},
-            status=status.HTTP_404_NOT_FOUND,
-        )
-    del_legajo.update(dni=dni)
-    return _respuesta_del_legajo(del_legajo)
-
-
-def responder_consulta_de_persona(datos, relevamientos_de=None, buscar_en_legajos=False):
-    """La consulta de identidad de la app de campo: valida, identifica y arma la respuesta.
-
-    La comparten ``POST /api/becas/personas/consultar/`` y
-    ``POST /api/emergencia/personas/consultar/`` (hallazgo H2 del plan de Emergencia): mismo
-    cuerpo, mismos códigos y el mismo servicio (``identidad.identificar``). Lo único que
-    cambia es **contra qué padrones** se busca antes de salir a Base de Personas:
-
-    * ``relevamientos_de(relevamiento_id)`` devuelve los relevamientos cuyo padrón se mira
-      (Becas: los del territorial).
-    * Sin ``relevamientos_de`` no hay padrón: se consulta solo Base de Personas (Emergencia,
-      que no tiene convocatorias). Un ``relevamiento`` que venga en el cuerpo se ignora.
-
-    * ``buscar_en_legajos`` (solo Emergencia): si hay un legajo registrado con ese DNI
-      (activo o no, de cualquier género), responde **el legajo** (``origen: "legajo"``),
-      aunque Base de Personas la haya encontrado con otros datos: es la persona de la que
-      ``crear_caso`` va a colgar el caso (Cambio 486). Una persona que Base de Personas
-      informa fallecida sigue siendo 404. Becas no lo activa y no cambia.
-
-      Con ``buscar_en_legajos`` el sexo además **puede faltar** (Cambio 522): sin sexo se busca
-      **solo en legajos**, sin llamar a Base de Personas: 200 con el legajo o 404
-      ``no_en_legajo``. Con sexo F/M sigue pasando por Base de Personas (fallecida, 502), pero
-      cuando responde el legajo el ``sexo`` de la respuesta es **siempre el del legajo**, nunca el
-      de la consulta (#1301). Un sexo inválido sigue siendo 400.
-
-    El permiso y el throttle son de cada vista; acá no se decide quién puede preguntar.
-    """
-    entrada = (ConsultaPersonaEmergenciaSerializer if buscar_en_legajos else ConsultaPersonaSerializer)(data=datos)
-    if not entrada.is_valid():
-        # El cuerpo del 400 es el de siempre: la app en producción lee `error`,
-        # no el diccionario de campos que devolvería `raise_exception=True`. En Emergencia el
-        # texto también nombra el sexo aunque ahí sea opcional: se deja igual a propósito para
-        # no cambiarle el contrato a la app publicada (contrato-app-emergencia.md §4).
-        return Response(
-            {"success": False, "error": "DNI y sexo (F o M) son requeridos."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-    dni = entrada.validated_data["dni"]
-    sexo = entrada.validated_data.get("sexo", "")
-
-    if buscar_en_legajos and not sexo:
-        return _consulta_solo_en_legajos(dni)
-
-    # Cascada del Cambio 57 en el servidor: padrón de la convocatoria → Base de
-    # Personas (si está activa) → manual. Mismo contrato de respuesta que antes;
-    # se suma ``origen`` para que la app lo repita en ``datos_identificacion``.
-    relevamientos = relevamientos_de(entrada.validated_data.get("relevamiento")) if relevamientos_de else []
-    # El padrón efectivo se mira para todos los relevamientos vigentes de una
-    # vez; la Gran Base se consulta una sola vez (no depende del relevamiento).
-    elegido = objetivo_con_identidad(relevamientos, dni, sexo) or (relevamientos[0] if relevamientos else None)
-    resultado = identificar(elegido, dni, sexo)
-
-    if resultado["fallecido"]:
-        return Response(
-            {"success": False, "fallecido": True, "error": "Base de Personas informa que la persona falleció."},
-            status=status.HTTP_404_NOT_FOUND,
-        )
-    if buscar_en_legajos:
-        del_legajo = identificar_en_legajo(dni)
-        if del_legajo is not None:
-            # El sexo es el del legajo, venga o no `sexo` en la consulta (#1301).
-            del_legajo.update(dni=dni)
-            return _respuesta_del_legajo(del_legajo)
-    if not resultado["validado"]:
-        if resultado["error"] and not resultado["no_encontrado"]:
-            # La Gran Base falló (no "no la encontró"): 502, como antes.
-            return Response({"success": False, "error": resultado["error"]}, status=status.HTTP_502_BAD_GATEWAY)
-        return Response(
-            {
-                "success": False,
-                "error": resultado["error"]
-                or "La persona no figura con datos en el padrón y Base de Personas no pudo validarla.",
-            },
-            status=status.HTTP_404_NOT_FOUND,
-        )
-
-    datos = dict(resultado["datos"] or {})
-    datos.update(dni=dni, sexo=sexo)
-    return Response({"success": True, "origen": resultado["origen"], "data": datos, "datos_api": {}})
+    return Response(cuerpo, status=estado)
 
 
 class RaizApiCampo(APIRootView):

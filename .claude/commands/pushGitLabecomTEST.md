@@ -59,13 +59,30 @@ documentos se contradicen, mandan ellos.
      con `git rev-parse HEAD:.gitlab-ci.yml` en los dos lados.
    - Si lo único que difiere es código nuestro más viejo, seguí.
 
-4. **Confirmación.** Mostrale al usuario, antes de pushear:
-   - «Vas a espejar el release `<sha>` a `ecom/test`: despliega **testing**, no producción.»
-   - El resultado del `release-gate` y el link de la corrida.
-   - Los commits pendientes (`git log --oneline <sha-remoto>..main`).
-   - Si el paso 3 encontró cambios de ellos, **decilo antes que nada**.
+4. **Frenos.** La regla es la del paso 4 de `docs/internal/espejo-ecom.md` (Paso 1) y
+   los frenos son los de «Listo para probar y hecho» en `CLAUDE.md`. Se miran sobre
+   todo lo que va a viajar: lo que entró en el release **y** los releases de `main`
+   todavía no espejados. Un solo rango cubre las dos cosas:
 
-   Sin un «sí» explícito no hacés nada.
+   ```powershell
+   git -C $tmp log -1 --format=%s                 # «merge: alinear test con el release <espejado>»
+   git diff --name-status <espejado> <sha>        # rutas: migraciones, permisos, borrados
+   git log -1 --format=%s <espejado>              # development@<dev-espejado>
+   git log -1 --format=%s <sha>                   # development@<dev-actual>
+   git log --oneline <dev-espejado>..<dev-actual> # los PR que viajan
+   ```
+
+   `main` es una cadena de snapshots con un solo padre: no mezcles un SHA de `main` con
+   uno de `development` en el mismo rango (devuelve cientos de commits). Si el asunto del
+   paso 3 no tiene esa forma, no sabés qué está espejado: es un freno.
+   - **Espejá sin pedir OK** solo si: ningún freno aplica, el `release-gate` está verde,
+     el paso 3 no encontró commits de ellos y el Paso 0 de `espejo-ecom.md` no dejó un
+     **Frena** pendiente. Informá después el SHA, el gate y los PR espejados.
+   - Un freno que no podés comprobar con lo que tiene la sesión (una decisión del
+     cliente, las tarjetas en QA) **cuenta como freno**.
+   - Con un freno: mostralo antes que nada, con el release `<sha>`, el gate y los PR, y
+     **frená hasta un «sí» explícito**. Si el paso 3 encontró commits de ellos que no
+     tenemos, rige su **PARÁ**: un «sí» no lo reemplaza.
 
 5. **Actualizá `test` sin forzar.** `test` suele estar divergida, así que se crea un commit
    de merge cuyo árbol es idéntico al de `main` y que tiene su commit como segundo padre:
@@ -89,7 +106,9 @@ documentos se contradicen, mandan ellos.
 
 ## Reglas
 
-- Si el usuario no confirma, no hacés nada.
+- Si hay un freno (paso 4) y el usuario no confirma, no hacés nada.
+- `ecom/main` es producción y siempre requiere la confirmación escrita del usuario: este
+  comando no lo toca.
 - Nunca `main`, nunca `origin`, nunca forzar, nunca embeber el PAT.
 - Si el push falla por red o timeout, avisá y **no reintentes a ciegas**. El HTTP 500 en el
   push es tamaño de paquete, no red: se resuelve en tandas (`branching.md`).

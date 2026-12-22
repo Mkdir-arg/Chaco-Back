@@ -87,6 +87,8 @@
 
         .di-content { grid-area: content; display: flex; justify-content: center; padding: 24px 20px; }
         .di-content__inner { width: 100%; max-width: 520px; margin: auto; }
+        /* Un grupo repetible en tabla (nodo-forms.css) necesita más ancho que una columna de campos. */
+        .di-content__inner:has(.nodo-filas-repetibles--tabla) { max-width: 760px; }
 
         .di-panel-foot {
             grid-area: pfoot;

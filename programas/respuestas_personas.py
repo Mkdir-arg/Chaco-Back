@@ -1,6 +1,7 @@
-"""La respuesta HTTP de las sugerencias de personas del legajo, compartida por las pantallas que la usan.
+"""Las respuestas HTTP sobre personas que comparten varias pantallas del backoffice: las sugerencias del legajo
+mientras se escribe y la consulta de identidad de «Buscar persona».
 
-Vive fuera de `programas/views/` porque la usan varias vistas (Dispositivos y la mesa de Emergencia) y una vista que le
+Viven fuera de `programas/views/` porque las usan varias vistas (Dispositivos y la mesa de Emergencia) y una vista que le
 pide un helper a otra vista es lo que mide el ratchet de `programas/tests/test_arquitectura.py`.
 """
 
@@ -8,10 +9,11 @@ from django.http import JsonResponse
 
 from core.http_cache import sin_cache
 from core.rbac import puede
+from programas.api.serializers import ConsultaPersonaEmergenciaSerializer
 from programas.api.throttles import descontar_consulta_de_identidad
-from programas.api.views import responder_consulta_de_persona
 from programas.selectors.personas_sugeridas import sugerir_personas
 from programas.services.estadias import CAP_VER_CIUDADANO
+from programas.services.identidad import responder_consulta_de_persona
 
 
 def responder_personas_sugeridas(request):
@@ -29,14 +31,15 @@ def responder_personas_sugeridas(request):
 #: Lo único de la persona que la web recibe: lo que completa el formulario. Lista blanca: la consulta de la app
 #: también trae fecha de nacimiento y localidad, y una pantalla sin ``ciudadano.ver`` no tiene por qué verlas.
 CAMPOS_DE_LA_PERSONA_EN_LA_WEB = ("nombre", "apellido", "sexo")
+#: Lo mismo para el primer nivel, además de ``data``: lo que lee ``nodo-consulta-persona.js``. Una clave que la
+#: consulta de la app sume mañana no llega a la web hasta que se la agregue acá.
+CLAVES_DE_LA_CONSULTA_EN_LA_WEB = ("success", "origen", "error", "no_en_legajo", "fallecido")
 
 
 def _solo_lo_que_completa_el_formulario(cuerpo):
-    """``cuerpo`` con ``data`` reducido a ``CAMPOS_DE_LA_PERSONA_EN_LA_WEB`` (y sin ``datos_api``). Lo demás sigue igual."""
+    """``cuerpo`` con solo ``CLAVES_DE_LA_CONSULTA_EN_LA_WEB`` y ``data`` reducido a ``CAMPOS_DE_LA_PERSONA_EN_LA_WEB``."""
 
-    if not isinstance(cuerpo, dict):
-        return cuerpo
-    reducido = {clave: valor for clave, valor in cuerpo.items() if clave not in ("data", "datos_api")}
+    reducido = {clave: cuerpo[clave] for clave in CLAVES_DE_LA_CONSULTA_EN_LA_WEB if clave in cuerpo}
     if isinstance(cuerpo.get("data"), dict):
         reducido["data"] = {c: cuerpo["data"][c] for c in CAMPOS_DE_LA_PERSONA_EN_LA_WEB if c in cuerpo["data"]}
     return reducido
@@ -46,9 +49,9 @@ def responder_consulta_de_identidad(request):
     """La consulta de identidad de la app, para una pantalla del backoffice (issue 1386): JSON, sin caché.
 
     No tiene lógica de identidad: llama a ``responder_consulta_de_persona(..., buscar_en_legajos=True)``, la función
-    de ``POST /api/emergencia/personas/consultar/``, y traduce su respuesta. Expone identidad, así que descuenta de la
+    de ``POST /api/emergencia/personas/consultar/``, y arma el JSON con su ``(cuerpo, status)``. Expone identidad, así que descuenta de la
     cubeta ``personas_campo`` (SEC-25) —la de la app y la del rechazo «DNI ya registrado»— y, agotada, responde 429 sin
-    datos y con ``Retry-After``. En ``data`` solo viajan nombre, apellido y sexo (lista blanca). El llamador ya
+    datos y con ``Retry-After``. Solo viaja lo que la pantalla lee (listas blancas). El llamador ya
     validó **su** capacidad y alcance; acá no se decide quién puede preguntar.
     """
 
@@ -60,6 +63,8 @@ def responder_consulta_de_identidad(request):
         )
         respuesta["Retry-After"] = str(int(espera))
     else:
-        consulta = responder_consulta_de_persona(request.POST, buscar_en_legajos=True)
-        respuesta = JsonResponse(_solo_lo_que_completa_el_formulario(consulta.data), status=consulta.status_code)
+        cuerpo, estado = responder_consulta_de_persona(
+            ConsultaPersonaEmergenciaSerializer(data=request.POST), buscar_en_legajos=True
+        )
+        respuesta = JsonResponse(_solo_lo_que_completa_el_formulario(cuerpo), status=estado)
     return sin_cache(respuesta)

@@ -34,7 +34,7 @@ Lo común vive acá:
 * **M1.** `crear_caso` es la única función que crea casos y es la que usa la mesa: valida el
   Formulario 1, calcula el total y la prioridad, resuelve al responsable y es idempotente
   por ``uuid_cliente`` (RU-2, RU-16).
-* **La consulta de identidad** es la de Becas (``views.responder_consulta_de_persona``) con
+* **La consulta de identidad** es la de Becas (``identidad.responder_consulta_de_persona``) con
   permiso propio y **la misma cubeta** de throttle: un usuario con los dos módulos no
   duplica su cuota cambiando de ruta (hallazgo H2 del plan).
 """
@@ -65,7 +65,6 @@ from programas.api.serializers_emergencia import (
     PerfilEmergenciaSerializer,
 )
 from programas.api.throttles import ConsultaPersonasThrottle, descontar_consulta_de_identidad
-from programas.api.views import responder_consulta_de_persona
 from programas.api.views_inspecciones import _respuesta_400
 from programas.models import CasoEmergencia
 from programas.selectors.emergencia_campo import casos_relevados_por, localidades_para_relevar
@@ -82,6 +81,7 @@ from programas.services.emergencia_programa import (
     roles_en_app,
 )
 from programas.services.formulario_app import FormularioCambio, FormularioConArchivo, requiere_archivo_de_la_app
+from programas.services.identidad import responder_consulta_de_persona
 from programas.services.respuestas_dispositivo import formulario_vigente, foto_vigente
 from programas.services.validacion_relevamiento import RespuestasInvalidas
 
@@ -413,7 +413,10 @@ class ConsultarPersonaEmergenciaView(_VistaDeCampo):
         ),
     )
     def post(self, request):
-        return responder_consulta_de_persona(request.data, buscar_en_legajos=True)
+        cuerpo, estado = responder_consulta_de_persona(
+            ConsultaPersonaEmergenciaSerializer(data=request.data), buscar_en_legajos=True
+        )
+        return Response(cuerpo, status=estado)
 
 
 class SugerirPersonasEmergenciaView(_VistaDeCampo):

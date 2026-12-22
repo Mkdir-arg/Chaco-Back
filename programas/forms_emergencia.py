@@ -489,14 +489,18 @@ class NuevoCasoMesaForm(ErroresDelServicioMixin, forms.Form):
             self.fields["dni"].widget.attrs.update(
                 attrs_sugerencias(url_sugerencias, MENSAJE_SUGERENCIA_SIN_PERSONA_EN_NUEVO_CASO)
             )
-            self.fields["dni"].widget.attrs["data-sugerencias-completa"] = (
-                f"nombre:{self['nombre'].id_for_label},apellido:{self['apellido'].id_for_label}"
-            )
+            self.fields["dni"].widget.attrs["data-sugerencias-completa"] = self.completa_nombre_y_apellido
         # La casilla solo aparece después del rechazo por DNI registrado, o si ya vino tildada.
         self.muestra_identidad_en_conflicto = bool(self.is_bound and self.data.get("identidad_en_conflicto"))
         # Lo mismo con «Abrir un caso nuevo»: aparece cuando la familia ya tiene un caso abierto (Cambio 579).
         self.muestra_caso_abierto = bool(self.is_bound and self.data.get("forzar_nuevo"))
         self.caso_abierto = None
+
+    @property
+    def completa_nombre_y_apellido(self):
+        """``campo:id`` de lo que se completa al encontrar a la persona: lo leen las sugerencias y «Buscar persona»."""
+
+        return f"nombre:{self['nombre'].id_for_label},apellido:{self['apellido'].id_for_label}"
 
     def agregar_errores_del_servicio(self, error):
         if isinstance(error, DniRegistrado):
