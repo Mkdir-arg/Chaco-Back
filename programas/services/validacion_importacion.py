@@ -13,7 +13,6 @@
 from __future__ import annotations
 
 import logging
-import threading
 from datetime import timedelta
 from functools import partial
 from io import BytesIO
@@ -21,7 +20,7 @@ from types import SimpleNamespace
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from django.db import connection, transaction
+from django.db import transaction
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
@@ -29,6 +28,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import PatternFill
 from openpyxl.utils import get_column_letter
 
+from core.hilos import en_un_hilo
 from legajos.models import Ciudadano
 from programas.models import FilaImportacion, Formulario, ImportacionRelevamiento, Relevamiento
 from programas.services.becas import definicion_formulario
@@ -104,17 +104,6 @@ def iniciar(relevamiento, archivo, usuario, *, ejecutor=None):
     return importacion
 
 
-def en_un_hilo(funcion):
-    def correr():
-        try:
-            funcion()
-        finally:
-            # Django abre una conexión por hilo; sin esto queda colgada.
-            connection.close()
-
-    threading.Thread(target=correr, daemon=True).start()
-
-
 def _cerrar_anteriores(relevamiento):
     """Una a la vez (RF-10), y sin dejar guardados datos personales de los intentos que ya no sirven."""
     anteriores = relevamiento.importaciones.select_for_update().exclude(estado=Estado.TERMINADA)
@@ -177,7 +166,7 @@ def validar(importacion):
         return _terminar(importacion, lectura=lectura, errores=lectura.errores)
 
     _advertir_diferencias(lectura, identidades)
-    _advertir_respuestas(relevamiento, lectura, foto_definicion(relevamiento, definicion), latir)
+    _advertir_respuestas(relevamiento, lectura, definicion, latir)
     return _dejar_lista(importacion, lectura, identidades)
 
 
@@ -267,14 +256,18 @@ def _advertir_diferencias(lectura, identidades):
                 lectura.advertencias.append(problema(aviso, fila.numero))
 
 
-def _advertir_respuestas(relevamiento, lectura, foto, latir):
+def _advertir_respuestas(relevamiento, lectura, definicion, latir):
     """Anticipa las observaciones con las que va a nacer cada caso, con la misma regla que la app (RN-5)."""
+    foto = foto_definicion(relevamiento, definicion)
     ahora = timezone.now()
     for fila in lectura.filas:
         latir(len(lectura.filas))
         respuestas = respuestas_desde_legacy({}, fila.fijos, fila.persona, foto) | fila.respuestas
         caso = Formulario(relevamiento=relevamiento, definicion=foto, respuestas=respuestas, capturado_en=ahora)
-        lectura.advertencias.extend(problema(aviso, fila.numero) for aviso in revisar_carga(caso).observaciones)
+        lectura.advertencias.extend(
+            problema(aviso, fila.numero)
+            for aviso in revisar_carga(caso, catalogos=definicion.get("catalogos")).observaciones
+        )
 
 
 class _Latido:

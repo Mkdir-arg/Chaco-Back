@@ -202,7 +202,7 @@ class Revision:
         return "\n".join(self.observaciones)
 
 
-def revisar_carga(formulario, relevamiento=None, identidad=None):
+def revisar_carga(formulario, relevamiento=None, identidad=None, catalogos=None):
     """Aplica al caso las mismas reglas que el link público (G1-05).
 
     Devuelve una :class:`Revision` con las respuestas **efectivas** —sin las de
@@ -214,6 +214,9 @@ def revisar_carga(formulario, relevamiento=None, identidad=None):
 
     ``identidad`` es el ``datos_identificacion`` que mandó la app: se lee acá
     porque ``resolver_ciudadano_offline`` lo borra al vincular el legajo.
+
+    ``catalogos`` son los geográficos ya resueltos, para revisar muchos casos sin una
+    consulta por cada uno. Sin ellos se mira la base viva.
     """
     definicion = formulario.definicion or {}
     respuestas = dict(formulario.respuestas or {})
@@ -273,7 +276,7 @@ def revisar_carga(formulario, relevamiento=None, identidad=None):
             elif isinstance(valor, dict):
                 efectivas[clave] = {k: valor[k] for k in ("nombre", "dni") if k in valor}
     observaciones.extend(_observaciones_de_filas(definicion, efectivas, hoy))
-    observaciones.extend(_observaciones_de_catalogo(definicion, efectivas))
+    observaciones.extend(_observaciones_de_catalogo(definicion, efectivas, catalogos))
 
     sexo = str((identidad or {}).get("sexo") or (identidad or {}).get("genero") or "").strip().upper()
     if sexo and sexo not in GENEROS_DEL_LEGAJO:
@@ -711,12 +714,12 @@ def _etiqueta(definicion, clave):
     return clave
 
 
-def _observaciones_de_catalogo(definicion, efectivas):
+def _observaciones_de_catalogo(definicion, efectivas, catalogos=None):
     """Cambio 418: una Localidad que no es de la Provincia respondida se observa,
     **no se rechaza** (G1-05: solo el DNI se rechaza; un 400 acá frena la cola
     offline de la app). Se cruza contra el catálogo vivo. ``efectivas`` ya no trae
     lo que el motor de condiciones escondió, así que una Provincia oculta no cuenta."""
-    from programas.services.catalogo_geografico import par_coherente_en_catalogo
+    from programas.services.catalogo_geografico import localidad_pertenece, par_coherente_en_catalogo
 
     observaciones = []
     for campo in campos_de(definicion):
@@ -726,7 +729,8 @@ def _observaciones_de_catalogo(definicion, efectivas):
         provincia = efectivas.get(campo["depende_de"])
         if _vacio(localidad) or _vacio(provincia):
             continue
-        if not par_coherente_en_catalogo(str(provincia), str(localidad)):
+        par = (str(provincia), str(localidad))
+        if not (localidad_pertenece(*par, catalogos) if catalogos is not None else par_coherente_en_catalogo(*par)):
             etiqueta = campo.get("texto") or campo.get("clave")
             observaciones.append(
                 f"«{etiqueta}» llegó con una localidad que no es de la provincia: «{localidad}» en «{provincia}»."

@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import OperationalError, connection
 from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from django.utils import timezone
 
 from legajos.models import Ciudadano
@@ -241,7 +242,19 @@ class CorteTests(BaseAlta):
 
         correr(importacion.pk)
 
+        previo = Formulario.objects.get(relevamiento=self.territorial)
         self.assertEqual([caso.conflicto_duplicado for caso in self._casos()], [False, True, False])
+        self.assertEqual([caso.duplicado_de for caso in self._casos()], [None, previo, None])
+
+        # El revisor lo tiene que poder abrir y resolver: sin el caso previo quedaba trabado.
+        self.client.force_login(User.objects.create_superuser("revisa"))
+        caso = self._casos()[1]
+        self.assertEqual(self.client.get(reverse("becas:formulario_detalle", args=[caso.pk])).status_code, 200)
+        self.client.post(
+            reverse("becas:formulario_resolver_duplicado", args=[caso.pk]), {"decision": "conservar_previo"}
+        )
+        caso.refresh_from_db()
+        self.assertEqual(caso.estado, Formulario.Estado.RECHAZADO)
 
     def test_mientras_corre_no_se_puede_eliminar_el_relevamiento(self):
         Relevamiento.objects.filter(pk=self.publico.pk).update(estado=Relevamiento.Estado.ASIGNADO)

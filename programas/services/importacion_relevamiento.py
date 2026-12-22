@@ -23,6 +23,7 @@ from openpyxl.utils import get_column_letter
 from programas.models import OrigenRequisito, PreguntaGlobal, TipoCampo
 from programas.services.becas import definicion_formulario
 from programas.services.foto_campos import campos_de, repetibles_de
+from programas.services.respuestas import COLUMNAS_FIJAS, clave_por_vinculo
 
 HOJA_PERSONAS = "Personas"
 HOJA_INSTRUCCIONES = "Instrucciones"
@@ -91,8 +92,9 @@ def columnas_de(definicion):
     """
     campos = campos_de(definicion)
     columnas = list(COLUMNAS_PERSONA)
-    if any(campo.get("origen") == OrigenRequisito.PERSONA_VINCULADA for campo in campos):
-        columnas.extend(COLUMNAS_APODERADO)
+    # Solo los que el formulario pide: los demás se perderían al crear el caso.
+    pedidos = clave_por_vinculo(definicion)
+    columnas.extend(columna for columna in COLUMNAS_APODERADO if COLUMNAS_FIJAS[columna.clave] in pedidos)
     columnas.extend(
         _columna_de(campo, definicion)
         for campo in campos
