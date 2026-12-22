@@ -129,6 +129,20 @@ class ComandoSiisBase(BaseCommand):
         parser.add_argument("--si-entiendo-prd", action="store_true", help=AYUDA_SI_ENTIENDO_PRD)
         self.agregar_flag_motivo(parser)
 
+    def informar_lista_de_exclusion(self):
+        """Dice cuántas personas frena ``siis_enviar``. Se informa siempre, incluso
+        vacía, para que «no se excluyó a nadie» sea una afirmación y no un silencio."""
+        excluidos = proceso_masivo.dnis_crudos_a_no_enviar()
+        if excluidos:
+            self._log(
+                f"Lista de exclusión {proceso_masivo.TABLA_SIIS_ENVIAR}: {len(excluidos)} DNI que NO se mandan a SIIS."
+            )
+        else:
+            self._log(
+                f"Lista de exclusión {proceso_masivo.TABLA_SIIS_ENVIAR}: vacía o inexistente, no se excluye a nadie.",
+                self.style.WARNING,
+            )
+
     # ── Guardas ─────────────────────────────────────────────────────────────
 
     def exigir_ambiente_de_pruebas(self, options, que_escribe):

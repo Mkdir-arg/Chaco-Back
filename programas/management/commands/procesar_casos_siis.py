@@ -391,20 +391,7 @@ class Command(ComandoSiisBase):
                 )
             else:
                 self._log("SIN filtro por aprobados_materias: se consideran todos los casos.", self.style.WARNING)
-            # La lista de exclusión: se informa siempre, incluso vacía, para que
-            # «no se excluyó a nadie» sea una afirmación y no un silencio.
-            excluidos = proceso_masivo.dnis_a_no_enviar()
-            if excluidos:
-                self._log(
-                    f"Lista de exclusión {proceso_masivo.TABLA_SIIS_ENVIAR}: "
-                    f"{len(proceso_masivo.dnis_crudos_a_no_enviar())} DNI que NO se mandan a SIIS."
-                )
-            else:
-                self._log(
-                    f"Lista de exclusión {proceso_masivo.TABLA_SIIS_ENVIAR}: vacía o inexistente, "
-                    "no se excluye a nadie.",
-                    self.style.WARNING,
-                )
+            self.informar_lista_de_exclusion()
         except proceso_masivo.TablaAprobadosMateriasFaltante as exc:
             raise CommandError(str(exc)) from exc
         total = max(1, options["total"])
@@ -515,6 +502,7 @@ class Command(ComandoSiisBase):
             ("altas con error técnico", cuenta.errores),
             ("altas sin saber si llegaron", cuenta.inciertos),
             ("ya informados en otro caso (duplicado)", cuenta.duplicados),
+            ("en la lista de exclusión (no se mandaron)", cuenta.excluidos),
             ("ya los tenía otro camino", cuenta.ocupados),
         ]
         if cuenta.guardadas:
