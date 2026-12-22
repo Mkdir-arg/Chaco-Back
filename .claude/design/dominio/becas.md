@@ -278,6 +278,10 @@ de verdad, `cupo_maximo` menos los aprobados). Y el de la app de campo es
 textos que el cliente usa— pero **las variables no se pueden intercambiar**: pasar una por la otra
 cambia el número de la pantalla de configuración y la validación del alta de subsegmentos.
 
+En `programas/templates/programas/becas/relevamientos/relevamiento_detail.html`, un relevamiento con link
+público rotula **«Cupo ocupado (sin rechazadas)»** y lee `lugares_ocupados`; el territorial sigue con
+«Personas relevadas». La solapa muestra siempre el total de casos.
+
 **El segmento y el subsegmento de una convocatoria con relevamientos se muestran deshabilitados,
 no escondidos.** `ConvocatoriaForm` les pone `disabled=True` y un `help_text` que dice por qué
 («No se puede cambiar: la convocatoria ya tiene relevamientos»). El control sigue en el

@@ -890,6 +890,9 @@ class RelevamientoDetailView(CapacidadRequeridaMixin, LoginRequiredMixin, Detail
         formularios_page = _paginate(self.request, formularios_qs, page_param="formularios_page")
         ctx["formularios"] = formularios_page
         ctx["n_formularios"] = formularios_page.paginator.count
+        # El paginador ya contó los casos: ``lugares_ocupados`` no los vuelve a contar.
+        rel.formularios_count = ctx["n_formularios"]
+        ctx["lugares_ocupados"] = rel.lugares_ocupados
         ctx["formularios_querystring"] = _querystring_without(self.request, "formularios_page", "tab")
         ctx["puede_revisar"] = puede(self.request.user, "becas.revision.ver")
         ctx["estados_revisables"] = [

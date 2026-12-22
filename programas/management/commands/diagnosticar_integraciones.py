@@ -313,7 +313,7 @@ class Command(BaseCommand):
             f" → {timezone.localtime(rel.fecha_hasta).strftime('%d/%m/%Y %H:%M')}"
         )
         self.stdout.write(f"       estado       : {rel.get_estado_display()}")
-        self.stdout.write(f"       cupo         : {rel.cupo_utilizado} / {rel.cupo_maximo}")
+        self.stdout.write(f"       cupo         : {rel.lugares_ocupados} / {rel.cupo_maximo}")
         # El padrón es de la convocatoria (Cambio 57).
         padron_qs = rel.convocatoria.padron.all()
         padron = padron_qs.count()
@@ -336,7 +336,7 @@ class Command(BaseCommand):
                 f"pausado o bloqueado ({type(pausa).__name__}): {getattr(pausa, 'pausa_motivo', '') or 'sin motivo'}"
             )
         if rel.cupo_completo:
-            self._error(f"cupo completo: {rel.cupo_utilizado}/{rel.cupo_maximo}")
+            self._error(f"cupo completo: {rel.lugares_ocupados}/{rel.cupo_maximo}")
 
         if relevamiento_disponible(rel):
             self._ok("el link ACEPTA inscripciones")

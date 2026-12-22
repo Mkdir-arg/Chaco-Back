@@ -152,7 +152,7 @@ def _insertar_formulario(rel, identificacion, form, client_uuid):
 
     if rel.estado != Relevamiento.Estado.EN_CURSO or not rel.habilitado_en(timezone.now()):
         raise InscripcionNoDisponible()
-    if rel.formularios.count() >= rel.cupo_maximo:
+    if rel.cupo_completo:
         raise InscripcionNoDisponible()
     # El duplicado es por convocatoria completa: se lockea la convocatoria
     # para que dos envíos simultáneos por relevamientos distintos no pasen.

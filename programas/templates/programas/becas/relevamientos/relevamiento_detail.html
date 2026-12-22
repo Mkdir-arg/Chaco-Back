@@ -130,8 +130,8 @@
             <span class="text-heading">{{ relevamiento.fecha_asignada|date:"d/m/Y H:i" }} al {{ relevamiento.fecha_hasta|date:"d/m/Y H:i" }}</span>
           </div>
           <div class="flex justify-between py-1 border-b border-light">
-            <span class="text-body-subtle">Personas relevadas</span>
-            <span class="text-heading font-semibold">{{ n_formularios }} / {{ relevamiento.cupo_maximo }}</span>
+            <span class="text-body-subtle">{% if relevamiento.es_publico %}Cupo ocupado (sin rechazadas){% else %}Personas relevadas{% endif %}</span>
+            <span class="text-heading font-semibold">{{ lugares_ocupados }} / {{ relevamiento.cupo_maximo }}</span>
           </div>
           {% comment %}Sale de la tarjeta del link público (Cambio 44): el toggle
           ahora vale también para los territoriales, y el aviso de resolución no
@@ -214,7 +214,7 @@
             <h3 class="text-sm font-bold text-heading mb-3">
               <i class="fas fa-users-gear mr-1 text-fg-brand"></i> Modificar cupo
             </h3>
-            <p class="text-xs text-body-subtle mb-3">Puede aumentarse, pero nunca reducirse por debajo de las personas ya relevadas.</p>
+            <p class="text-xs text-body-subtle mb-3">Puede aumentarse, pero nunca reducirse por debajo de {% if relevamiento.es_publico %}las inscripciones que ocupan lugar (las rechazadas no cuentan){% else %}las personas ya relevadas{% endif %}.</p>
             {% with field=form_cupo.cupo_maximo %}{% include "components/_field.html" %}{% endwith %}
             <button type="submit" class="btn-nodo btn-tertiary btn-sm mt-3 w-full">Actualizar cupo</button>
           </form>

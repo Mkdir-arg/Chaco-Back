@@ -32,6 +32,7 @@ from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
 import programas.models as modelos_programas
+from programas.forms import CupoRelevamientoForm
 from programas.models import (
     Convocatoria,
     Formulario,
@@ -290,6 +291,37 @@ class PropiedadesDeNegocioTests(TestCase):
 
         self.assertEqual(self.relevamiento.cupos_libres_del_relevamiento, 0)
         self.assertTrue(self.relevamiento.cupo_completo)
+
+    def _rechazar(self, cantidad):
+        pks = list(self.relevamiento.formularios.values_list("pk", flat=True)[:cantidad])
+        Formulario.objects.filter(pk__in=pks).update(estado=Formulario.Estado.RECHAZADO)
+
+    def test_en_el_link_publico_el_rechazado_no_ocupa_lugar(self):
+        """B-SEG-03. El total de casos no cambia; lo que baja es lo que cuenta contra el tope."""
+        self._rechazar(2)
+        self.relevamiento.tipo = Relevamiento.Tipo.PUBLICO
+        self.relevamiento.territorial = None
+        self.relevamiento.cupo_maximo = 5
+
+        self.assertEqual(self.relevamiento.cupo_utilizado, 6)
+        self.assertEqual(self.relevamiento.lugares_ocupados, 4)
+        self.assertEqual(self.relevamiento.cupos_libres_del_relevamiento, 1)
+        self.assertFalse(self.relevamiento.cupo_completo)
+        # El tope se puede bajar hasta los lugares ocupados y no más.
+        self.assertTrue(CupoRelevamientoForm({"cupo_maximo": 4}, instance=self.relevamiento).is_valid())
+        self.assertFalse(CupoRelevamientoForm({"cupo_maximo": 3}, instance=self.relevamiento).is_valid())
+
+    def test_en_el_territorial_el_rechazado_sigue_contando(self):
+        self._rechazar(2)
+        self.relevamiento.cupo_maximo = 6
+
+        self.assertEqual(self.relevamiento.lugares_ocupados, 6)
+        self.assertTrue(self.relevamiento.cupo_completo)
+
+    def test_con_lugar_de_sobra_el_link_paga_un_solo_conteo(self):
+        self.relevamiento.tipo = Relevamiento.Tipo.PUBLICO
+        with self.assertNumQueries(1):
+            self.assertFalse(self.relevamiento.cupo_completo)
 
     def test_cupo_utilizado_usa_la_anotacion_si_viene(self):
         """La property prefiere `formularios_count` cuando el queryset lo anotó: es lo
