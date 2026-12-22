@@ -31,6 +31,8 @@ CAP_COORD_REGIONAL = "becas.coordinador_regional"
 # listados, ni en los reportes, ni por URL directa. Vivía en
 # ``programas/views/relevamientos.py`` y la importaban otras dos vistas (RED-79).
 CAP_RELEVAMIENTO_PUBLICO = "becas.relevamiento.publico"
+#: Importar personas por Excel a un relevamiento, y bajar el archivo importado (análisis #1470, RN-10 y G-5).
+CAP_RELEVAMIENTO_IMPORTAR = "becas.relevamiento.importar"
 #: Cambio 334: revalidar RENAPER, forzar identidad, validar padrón y corregir género.
 #: Hasta entonces era solo de ``CAP_ADMINISTRAR``; ver :func:`puede_validar_identidad`.
 CAP_IDENTIDAD = "becas.revision.identidad"

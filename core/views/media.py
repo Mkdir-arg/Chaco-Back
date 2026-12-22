@@ -188,6 +188,29 @@ def _padron_de_becas(user, ruta):
     return True
 
 
+def _importacion_de_becas(user, ruta):
+    """El Excel de una importación: solo quien puede importar en **ese** relevamiento (#1470, G-5).
+
+    Trae los datos personales de todas las personas importadas, así que ver el relevamiento no
+    alcanza: pide la capacidad de importar, evaluada en Becas, más el alcance del relevamiento.
+    """
+    from programas.models import ImportacionRelevamiento
+    from programas.services.autorizacion import CAP_RELEVAMIENTO_IMPORTAR, assert_alcance_relevamiento, programa_becas
+
+    importacion = (
+        ImportacionRelevamiento.objects.select_related("relevamiento__convocatoria__segmento")
+        .filter(archivo=ruta)
+        .first()
+    )
+    if importacion is None:
+        return None
+    try:
+        assert_alcance_relevamiento(user, importacion.relevamiento)
+    except PermissionDenied:
+        return False
+    return rbac.puede(user, CAP_RELEVAMIENTO_IMPORTAR, programa=programa_becas(user))
+
+
 def _archivo_de_campana(user, ruta):
     """El Excel y el HTML de una campaña: los mira quien ve las campañas.
 
@@ -386,6 +409,7 @@ def _archivo_de_formulario_estadia(user, ruta):
 REGLAS = (
     (rutas.PREFIJO_ADJUNTO_BECAS, _adjunto_de_becas),
     (rutas.PREFIJO_PADRON_BECAS, _padron_de_becas),
+    (rutas.PREFIJO_IMPORTACION_BECAS, _importacion_de_becas),
     (rutas.PREFIJO_ADJUNTO_LEGAJO, _adjunto_de_legajo),
     (rutas.PREFIJO_FOTO_CIUDADANO, _foto_de_ciudadano),
     (rutas.PREFIJO_CONTACTO, _archivo_de_contacto),
