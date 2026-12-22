@@ -402,6 +402,9 @@ IDENTIDAD_FUENTE_SIN_RESPUESTA = (
     "El nombre y el apellido son los que se tipearon en el teléfono y nadie los verificó."
 )
 
+#: Lo que la importación de un Excel descartó o encontró distinto (#1474).
+PREFIJO_DEL_EXCEL = "Del Excel importado: "
+
 #: Las líneas de ``observaciones_carga`` que ``revisar_carga`` **no** escribe y
 #: por eso tiene que arrastrar cuando ``aplicar_revision`` reescribe la columna
 #: entera. Cada prefijo viaja con su plantilla.
@@ -410,6 +413,7 @@ PREFIJOS_CONSERVADOS = (
     PREFIJO_ADJUNTO_OBSERVADO,
     PREFIJO_ADJUNTO_TARDIO,
     PREFIJO_IDENTIDAD_SIN_ACREDITAR,
+    PREFIJO_DEL_EXCEL,
 )
 
 
