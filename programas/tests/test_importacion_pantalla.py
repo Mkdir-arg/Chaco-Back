@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.rbac import codename_de
-from programas.models import Formulario, ImportacionRelevamiento, Relevamiento
+from programas.models import Formulario, ImportacionRelevamiento, Relevamiento, TipoCampo
 from programas.services.validacion_importacion import SIN_SENAL
 from programas.tests.test_importacion_alta import BaseAlta
 from programas.tests.test_importacion_plantilla import ROL_ADMIN
@@ -111,6 +111,15 @@ class PantallaTests(BaseAlta):
 
         self.assertEqual(paso.count("Falta la respuesta obligatoria «Barrio»"), 1)
         self.assertIn("(4 filas)", paso)
+
+    def test_un_descarte_repetido_dice_de_que_columna_es(self):
+        columnas = [self._pregunta("Alta médica", TipoCampo.DATE), self._pregunta("Ingreso", TipoCampo.DATE)]
+        self._validar(self._personas(2, **dict.fromkeys(columnas, "-")))
+
+        paso = self._paso()["paso"]
+
+        self.assertIn('<strong class="text-heading">Alta médica</strong>: ', paso)
+        self.assertIn('<strong class="text-heading">Ingreso</strong>: ', paso)
 
     def test_confirmar_muestra_el_avance_y_el_final(self):
         importacion = self._validar(self._personas(12))

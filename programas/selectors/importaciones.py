@@ -11,7 +11,8 @@ from programas.services.validacion_importacion import SIN_SENAL, motivo_no_impor
 Estado = ImportacionRelevamiento.Estado
 
 HISTORIAL = 10
-#: Los que se listan en el modal. El resto está en el Excel marcado, que los trae todos.
+#: Los que se listan en el modal. Los errores están todos en el Excel marcado; las advertencias de cada
+#: persona quedan en las observaciones de su caso.
 PROBLEMAS_A_LA_VISTA = 50
 
 PASOS = [{"etiqueta": "Archivo"}, {"etiqueta": "Revisión"}, {"etiqueta": "Importación"}]

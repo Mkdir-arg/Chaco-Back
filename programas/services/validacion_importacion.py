@@ -168,12 +168,12 @@ def validar(importacion):
         # Con el archivo rechazado entero —más filas que lugares— no se sale a consultar por todas.
         identidades = _identificar(relevamiento, lectura, padron, latir)
     if lectura.errores:
-        # Los que no dependen de la fila van primero: explican todo lo demás.
-        lectura.errores.sort(key=lambda error: error["fila"] or 0)
+        lectura.errores.sort(key=_por_fila)
         return _terminar(importacion, lectura=lectura, errores=lectura.errores)
 
     _advertir_diferencias(lectura, identidades)
     _advertir_respuestas(relevamiento, lectura, definicion, latir)
+    lectura.advertencias.sort(key=_por_fila)
     return _dejar_lista(importacion, lectura, identidades)
 
 
@@ -297,6 +297,11 @@ class _Latido:
 
 
 # ── Resultado ────────────────────────────────────────────────────────────────
+
+
+def _por_fila(uno):
+    """Los que no dependen de la fila van primero: explican todo lo demás."""
+    return uno["fila"] or 0
 
 
 def acotar(problemas):

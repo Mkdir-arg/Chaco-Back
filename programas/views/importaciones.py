@@ -6,7 +6,7 @@ la sección «Importaciones»), por AJAX. Sin JavaScript, vuelve al detalle con 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -18,6 +18,7 @@ from programas.models import ImportacionRelevamiento, Relevamiento
 from programas.selectors.importaciones import contexto_importaciones, puede_importar
 from programas.services import alta_importacion, validacion_importacion
 from programas.services.autorizacion import assert_alcance_relevamiento
+from programas.services.importacion_relevamiento import plantilla
 from programas.views.ajax_utils import is_ajax, rechazar
 
 CAP_RELEVAMIENTO_VER = "becas.relevamiento.ver"
@@ -32,6 +33,18 @@ def _relevamiento(request, pk, *, importar=True):
     if importar and not puede_importar(request.user):
         raise PermissionDenied(SIN_CAPACIDAD)
     return relevamiento
+
+
+@login_required
+def relevamiento_importacion_plantilla(request, pk):
+    """El .xlsx para completar, armado con el formulario de este relevamiento (#1472)."""
+    relevamiento = _relevamiento(request, pk)
+    nombre = f"plantilla-personas-relevamiento-{relevamiento.pk}.xlsx"
+    return HttpResponse(
+        plantilla(relevamiento),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+    )
 
 
 def _importacion(relevamiento, pk):

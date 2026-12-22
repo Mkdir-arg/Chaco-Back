@@ -33,7 +33,7 @@ from programas.forms import (
 )
 from programas.models import Convocatoria, Formulario, ListaEspera, Relevamiento, q_con_identidad
 from programas.selectors.convocatorias import convocatorias_listado_qs
-from programas.selectors.importaciones import contexto_importaciones, puede_importar
+from programas.selectors.importaciones import contexto_importaciones
 from programas.services.autorizacion import (
     assert_alcance_relevamiento,
     aviso_sin_segmentos_becas,
@@ -1176,21 +1176,6 @@ def convocatoria_padron_plantilla(request, pk):
     from programas.services.padron import plantilla_padron
 
     return _descarga_xlsx(plantilla_padron(), "plantilla-padron-habilitados")
-
-
-@login_required
-def relevamiento_importacion_plantilla(request, pk):
-    """El .xlsx para importar personas, armado con el formulario de este relevamiento (#1472).
-
-    La capacidad se evalúa en el Programa Becas, no con ``@requiere``, que la daría por buena
-    aunque venga del rol de otro programa (SEC-06)."""
-    rel = get_object_or_404(Relevamiento.objects.select_related("convocatoria__segmento"), pk=pk)
-    assert_alcance_relevamiento(request.user, rel)
-    if not puede_importar(request.user):
-        raise PermissionDenied("No puede importar personas a un relevamiento.")
-    from programas.services.importacion_relevamiento import plantilla
-
-    return _descarga_xlsx(plantilla(rel), f"plantilla-personas-relevamiento-{rel.pk}")
 
 
 @login_required

@@ -154,6 +154,8 @@ class AltaTests(BaseAlta):
         # La marca es la traza más vieja: con muchas ediciones encima no se pierde.
         registrar_traza(caso, admin, [("Celular", str(n), str(n + 1)) for n in range(TRAZAS_EN_PANTALLA)])
         self.assertContains(self.client.get(url), leyenda)
+        self.quien_confirma.delete()
+        self.assertContains(self.client.get(url), "Importado por un usuario eliminado el")
 
     def test_amplia_el_cupo_solo_en_lo_que_falta(self):
         """CA-7."""

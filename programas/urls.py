@@ -149,7 +149,7 @@ urlpatterns = [
     path("convocatorias/<int:pk>/padron/", rel.convocatoria_padron, name="convocatoria_padron"),
     path(
         "relevamientos/<int:pk>/importacion/plantilla/",
-        rel.relevamiento_importacion_plantilla,
+        imp.relevamiento_importacion_plantilla,
         name="relevamiento_importacion_plantilla",
     ),
     path("relevamientos/<int:pk>/importacion/", imp.relevamiento_importar, name="relevamiento_importar"),
