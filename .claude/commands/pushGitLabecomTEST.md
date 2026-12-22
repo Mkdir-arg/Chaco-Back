@@ -59,13 +59,18 @@ documentos se contradicen, mandan ellos.
      con `git rev-parse HEAD:.gitlab-ci.yml` en los dos lados.
    - Si lo único que difiere es código nuestro más viejo, seguí.
 
-4. **Confirmación.** Mostrale al usuario, antes de pushear:
-   - «Vas a espejar el release `<sha>` a `ecom/test`: despliega **testing**, no producción.»
-   - El resultado del `release-gate` y el link de la corrida.
-   - Los commits pendientes (`git log --oneline <sha-remoto>..main`).
-   - Si el paso 3 encontró cambios de ellos, **decilo antes que nada**.
-
-   Sin un «sí» explícito no hacés nada.
+4. **Frenos.** El espejo a testing está autorizado y no cuenta como «escritura en
+   sistemas externos». Antes de pushear, revisá **todos** los commits pendientes
+   (`git log --oneline <sha-remoto>..main`, no solo el cambio propio) contra la lista de
+   frenos de `CLAUDE.md` («Listo para probar y hecho»): migraciones, cambios de permisos,
+   escrituras en sistemas externos, borrado de datos, una decisión del cliente o tres
+   tarjetas del proyecto en QA.
+   - Si ninguno aplica, el `release-gate` está verde y el paso 3 no encontró cambios de
+     ellos: **espejá sin pedir OK** e informá después el SHA, el gate y los commits
+     espejados.
+   - Si alguno aplica, o el paso 3 encontró cambios de ellos: mostrá eso antes que nada,
+     junto con el release `<sha>`, el resultado del `release-gate` y los commits
+     pendientes, y **frená hasta un «sí» explícito**.
 
 5. **Actualizá `test` sin forzar.** `test` suele estar divergida, así que se crea un commit
    de merge cuyo árbol es idéntico al de `main` y que tiene su commit como segundo padre:
@@ -89,7 +94,7 @@ documentos se contradicen, mandan ellos.
 
 ## Reglas
 
-- Si el usuario no confirma, no hacés nada.
+- Si hay un freno (paso 4) y el usuario no confirma, no hacés nada.
 - Nunca `main`, nunca `origin`, nunca forzar, nunca embeber el PAT.
 - Si el push falla por red o timeout, avisá y **no reintentes a ciegas**. El HTTP 500 en el
   push es tamaño de paquete, no red: se resuelve en tandas (`branching.md`).

@@ -36,6 +36,8 @@ Listo para probar = PR abierto, /auditoria pr sin observaciones bloqueantes ni m
 
 Frená y preguntá si hay migraciones, cambios de permisos, escrituras en sistemas externos, borrado de datos, una decisión del cliente o tres tarjetas del proyecto en QA. Producción siempre requiere mi confirmación escrita.
 
+El espejo a testing está autorizado dentro de la cadena y no cuenta como escritura en sistemas externos. Los frenos se miran sobre todo lo que viaja en el espejo (los commits pendientes de `development`), no solo sobre mi cambio.
+
 Hecho = lo probé yo con un caso real. Nunca lo marques vos.
 
 ## Comandos

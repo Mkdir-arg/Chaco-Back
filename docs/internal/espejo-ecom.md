@@ -167,8 +167,13 @@ Espeja el release a `ecom/test`, que despliega `https://datanach.ecomdev.ar/` (t
 3. Revisar si `ecom/test` tiene commits de ellos (clon superficial; receta en
    `branching.md`). Si tocaron `.gitlab-ci.yml`, nuestra copia tiene que quedar byte a
    byte igual: se comparan blobs antes de seguir.
-4. Mostrar los commits pendientes y el SHA, pedir confirmación, y recién ahí pushear
-   `test` con el commit de alineación (sin `--force`).
+4. **Frenos.** El espejo a testing está autorizado y no cuenta como «escritura en
+   sistemas externos». Revisar todos los commits pendientes (`git log <sha-remoto>..main`,
+   no solo el cambio propio) contra la lista de frenos de `CLAUDE.md` («Listo para probar
+   y hecho»). Si ninguno aplica, el `release-gate` está verde y el paso 3 no encontró
+   cambios de ellos, pushear `test` con el commit de alineación (sin `--force`) sin pedir
+   OK e informar después el SHA, el gate y los commits espejados. Si alguno aplica, o el
+   paso 3 encontró cambios de ellos, mostrarlo y frenar hasta un «sí» explícito.
 5. Verificar con `git ls-remote ecom test` y avisar que el deploy de testing tarda 5 a
    7 minutos.
 6. **Cerrar la sesión informando el SHA espejado.** Ese SHA es el insumo del paso 2.
