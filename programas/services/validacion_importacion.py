@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from functools import partial
+from functools import cache, partial
 from io import BytesIO
 from types import SimpleNamespace
 
@@ -33,6 +33,7 @@ from legajos.models import Ciudadano
 from programas.models import FilaImportacion, Formulario, ImportacionRelevamiento, Relevamiento
 from programas.services.becas import definicion_formulario
 from programas.services.campo import mensaje_pausa, revisar_carga
+from programas.services.catalogo_geografico import par_coherente_en_catalogo
 from programas.services.cupo import get_cupo_stats
 from programas.services.identidad import ORIGEN_PADRON, diferencias_con_el_legajo, identificar
 from programas.services.importacion_relevamiento import COLUMNAS_PERSONA, FILA_CLAVES, FILA_ENCABEZADOS, HOJA_PERSONAS
@@ -259,14 +260,14 @@ def _advertir_diferencias(lectura, identidades):
 def _advertir_respuestas(relevamiento, lectura, definicion, latir):
     """Anticipa las observaciones con las que va a nacer cada caso, con la misma regla que la app (RN-5)."""
     foto = foto_definicion(relevamiento, definicion)
+    par_coherente = cache(par_coherente_en_catalogo)
     ahora = timezone.now()
     for fila in lectura.filas:
         latir(len(lectura.filas))
         respuestas = respuestas_desde_legacy({}, fila.fijos, fila.persona, foto) | fila.respuestas
         caso = Formulario(relevamiento=relevamiento, definicion=foto, respuestas=respuestas, capturado_en=ahora)
         lectura.advertencias.extend(
-            problema(aviso, fila.numero)
-            for aviso in revisar_carga(caso, catalogos=definicion.get("catalogos")).observaciones
+            problema(aviso, fila.numero) for aviso in revisar_carga(caso, par_coherente=par_coherente).observaciones
         )
 
 
