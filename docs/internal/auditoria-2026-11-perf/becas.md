@@ -93,7 +93,7 @@ Relaciones que NO se fusionaron (otro problema en el mismo archivo; van cruzadas
 | B-LIM-05 | Las reglas del catálogo y los reordenamientos escriben desde las vistas, no desde `services/` | ALTA | CONFIRMADO | M | 7 | `programas/views/configuracion.py` |
 | B-LIM-06 | La API de campo tiene el dominio del alta y de la identidad escrito en la vista | ALTA | CONFIRMADO | M | 7 | `programas/api/views.py` |
 | B-SEG-02 | La identidad validada de una persona se puede modificar desde otro caso | MEDIA | RESUELTO (Cambio 662) | S | 0 | Becas · revisión |
-| B-SEG-03 | El cupo de un link público se puede agotar con inscripciones sin valor | MEDIA | PLAUSIBLE | S-M | 0 | Becas · inscripción pública |
+| B-SEG-03 | El cupo de un link público se puede agotar con inscripciones sin valor | MEDIA | RESUELTO (Cambio 664) | S-M | 0 | Becas · inscripción pública |
 | B-SEG-04 | El link público escribe en legajos sin identidad validada | MEDIA | PLAUSIBLE | S-M | 0 | Becas · inscripción pública |
 | B-ERR-02 | «Revalidar con Base de Personas» guarda el sexo sin normalizar y da 500 con `FEMENINO`/`MASCUL… | MEDIA | CONFIRMADO | S | 5 | `programas/views/revision.py` |
 | B-ERR-03 | Editar el contacto del caso reescribe la fila entera y puede revertir una aprobación, un recha… | MEDIA | PLAUSIBLE | S | 5 | `programas/views/revision.py` |
@@ -1155,13 +1155,13 @@ _Pasada 1: severidad MEDIA · estado CONFIRMADO (lectura) · esfuerzo S-M._
 ---
 
 ### B-SEG-03 · El cupo de un link público se puede agotar con inscripciones sin valor
-**Severidad:** MEDIA · **Estado:** PLAUSIBLE · **Eje:** SEG · **Origen:** cruce oct.: SIIS-13 · **Ola:** 0 · **Esfuerzo:** S-M
+**Severidad:** MEDIA · **Estado:** RESUELTO (Cambio 664) · **Eje:** SEG · **Origen:** cruce oct.: SIIS-13 · **Ola:** 0 · **Esfuerzo:** S-M
 - **ID de la pasada 1:** B6-SEG-01
 - **Escenario:** El cupo de un link público puede agotarse con inscripciones sin valor.
-- **Detalle técnico:** Detalle técnico reservado hasta el arreglo; se agrega al informe con el PR que lo cierra.
-- **Solución:** Reservada hasta el arreglo; propuesta por defecto: DECISIÓN CLIENTE: definir qué estados de un caso liberan el recurso finito del link público.
-- **Tests a agregar:** Reservada hasta el arreglo.
-- **Verificación:** Reservada hasta el arreglo.
+- **Detalle técnico:** el tope del relevamiento contaba todos los casos, también los rechazados, así que rechazar una inscripción inventada no devolvía el lugar.
+- **Solución:** se aplicó la propuesta por defecto: en el link público el RECHAZADO libera su lugar (`Relevamiento.lugares_ocupados`).
+- **Tests:** `test_un_rechazado_libera_el_lugar_del_link` y `test_en_el_link_publico_el_rechazado_no_ocupa_lugar`.
+- **Verificación:** mutación; ver el Cambio 664.
 - **Regla para no repetirlo:** **skill** · `.claude/skills/seguridad-django/` (inscripción pública) · «Todo recurso finito que se consume desde la superficie anónima define qué estados lo liberan.»
 
 ---

@@ -2171,7 +2171,7 @@ class CupoRelevamientoForm(forms.ModelForm):
 
     def clean_cupo_maximo(self):
         cupo = self.cleaned_data["cupo_maximo"]
-        utilizados = self.instance.formularios.count()
+        utilizados = self.instance.lugares_ocupados
         if cupo < utilizados:
             raise forms.ValidationError(f"No puede reducirse por debajo de las {utilizados} personas ya relevadas.")
         return cupo

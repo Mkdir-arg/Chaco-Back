@@ -3370,7 +3370,7 @@ class Relevamiento(EliminableMixin, PausableMixin, TimeStamped):
         elif self.territorial_id:
             raise ValidationError({"territorial": "Un relevamiento de formulario público no lleva territorial."})
         if self.pk and self.cupo_maximo is not None:
-            utilizados = self.formularios.count()
+            utilizados = self.lugares_ocupados
             if self.cupo_maximo < utilizados:
                 raise ValidationError(
                     {"cupo_maximo": f"El cupo no puede ser menor que las {utilizados} personas ya relevadas."}
@@ -3470,6 +3470,21 @@ class Relevamiento(EliminableMixin, PausableMixin, TimeStamped):
         return anotado if anotado is not None else self.formularios.count()
 
     @property
+    def lugares_ocupados(self):
+        """Los casos que cuentan contra ``cupo_maximo`` (B-SEG-03).
+
+        En el link público un caso **rechazado** libera su lugar: cualquiera puede
+        inscribir documentos ajenos o inventados, y rechazarlos tiene que devolver el
+        cupo. En un territorial cuentan todos: el tope mide el trabajo de campo.
+
+        Los rechazados van en otra consulta, por el índice ``(relevamiento, estado)``:
+        ``cupo_utilizado`` sigue contando solo por relevamiento (PERF-12).
+        """
+        if not self.es_publico:
+            return self.cupo_utilizado
+        return self.cupo_utilizado - self.formularios.filter(estado=Formulario.Estado.RECHAZADO).count()
+
+    @property
     def cupos_libres_del_relevamiento(self):
         """Lo que le queda **a este relevamiento** de su propio tope de casos.
 
@@ -3478,11 +3493,12 @@ class Relevamiento(EliminableMixin, PausableMixin, TimeStamped):
         ``cupo_disponible`` —el nombre del campo de la API no cambia—, pero acá adentro
         se llama por lo que es.
         """
-        return max(self.cupo_maximo - self.cupo_utilizado, 0)
+        return max(self.cupo_maximo - self.lugares_ocupados, 0)
 
     @property
     def cupo_completo(self):
-        return self.cupo_utilizado >= self.cupo_maximo
+        # Con lugar de sobra alcanza el conteo barato: es lo que paga cada visita al link.
+        return self.cupo_utilizado >= self.cupo_maximo and self.lugares_ocupados >= self.cupo_maximo
 
     def habilitado_en(self, momento):
         if isinstance(momento, date) and not isinstance(momento, datetime):

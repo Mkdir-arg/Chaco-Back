@@ -325,7 +325,7 @@ class AltaDeOficio:
             if existente is None:
                 if dni_en_convocatoria(convocatoria, dni):
                     return ResultadoFila(dni, YA_INSCRIPTO, detalle=self._detalle_ya_inscripto(dni, convocatoria))
-                if rel.formularios.count() >= rel.cupo_maximo:
+                if rel.cupo_completo:
                     raise ValidationError("El relevamiento no tiene cupo para más casos.")
                 formulario = self._crear(rel, fila, identidad)
             else:
