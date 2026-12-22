@@ -17,12 +17,18 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
 from django.test import override_settings
+from django.urls import reverse
 
-from programas.models import AltaIntermediaSIIS, EnvioSIIS, Formulario
+from legajos.models import Ciudadano
+from programas.models import AltaIntermediaSIIS, EnvioSIIS, Formulario, ListaEspera
 from programas.services import proceso_masivo
 from programas.services.siis_envio import (
+    CODIGO_EXCLUIDO,
+    MENSAJE_EXCLUIDO,
     Catalogos,
+    enviar_beneficiario_a_siis,
     guardar_en_tabla_intermedia,
+    mensaje_envio,
     sincronizar_tabla_intermedia,
 )
 from programas.tests.test_siis_envio import _catalogo_falso, _ConPayloadCompleto
@@ -316,9 +322,6 @@ class DrenajePorPaginasTests(_BaseExclusionTest):
 
     def _altas(self, cuantas):
         """``cuantas`` filas pendientes, cada una con su propio caso."""
-        from legajos.models import Ciudadano
-        from programas.models import Formulario
-
         for i in range(cuantas):
             ciudadano = Ciudadano.objects.create(
                 dni=f"4000000{i}", nombre=f"N{i}", apellido=f"A{i}", fecha_nacimiento=date(2000, 1, 1), genero="M"
@@ -362,3 +365,195 @@ class DrenajePorPaginasTests(_BaseExclusionTest):
 
         self.assertEqual(cuenta["altas"], 3)
         self.assertEqual(AltaIntermediaSIIS.objects.filter(sincronizado=False).count(), 2)
+
+
+@override_settings(SIIS_API_CLIENT_ID="id-de-prueba", SIIS_API_CLIENT_SECRET="secreto-de-prueba")
+class TodasLasViasTests(_BaseExclusionTest):
+    """Cambio 657: una persona de la lista no llega a SIIS por **ninguna** vía.
+
+    Cada test pone al lado a otra persona que no está en la lista y comprueba que
+    ella sí sale: sin eso, un comando que no manda a nadie también pasaría.
+    ``cargar_beneficiario`` va siempre simulado: un alta en SIIS no tiene baja.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.libre = self._otro_caso("27999888")
+        crear_tabla_siis_enviar(self.ciudadano.dni)
+        self.api = patch("programas.services.siis_envio.cargar_beneficiario", side_effect=_alta_ok).start()
+        for modulo in ("enviar_casos_siis", "reenviar_siis_pendientes", "procesar_casos_siis"):
+            patch(f"programas.management.commands.{modulo}.Catalogos", _catalogos_falsos).start()
+        patch.object(Catalogos, "sin_red", _catalogos_falsos).start()
+        # Aprobar consulta antes la compatibilidad: tampoco esa llamada sale a la red.
+        patch(
+            "programas.services.validacion_siis.validar_compatibilidad",
+            return_value={"success": True, "compatible": True, "data": {}},
+        ).start()
+        self.addCleanup(patch.stopall)
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+
+    def _otro_caso(self, dni):
+        ciudadano = Ciudadano.objects.create(
+            dni=dni, nombre="Ana", apellido="Gomez", fecha_nacimiento=date(1994, 3, 2), genero="F"
+        )
+        return Formulario.objects.create(
+            relevamiento=self.relevamiento,
+            ciudadano=ciudadano,
+            celular="3624123457",
+            email_contacto="ana@email.com",
+            estado=Formulario.Estado.APROBADO,
+            validado_renaper=True,
+            data=self.formulario.data,
+        )
+
+    def _error_tecnico(self, *casos):
+        for caso in casos:
+            EnvioSIIS.objects.create(
+                formulario=caso, estado=EnvioSIIS.Estado.ERROR, codigo_error="ERROR_TECNICO", documento="1"
+            )
+
+    def correr(self, comando, *args):
+        salida = StringIO()
+        call_command(comando, *args, stdout=salida, stderr=salida)
+        return salida.getvalue()
+
+    def dnis_mandados(self):
+        return [llamada.args[0]["dni"] for llamada in self.api.call_args_list]
+
+    # ── Comandos ────────────────────────────────────────────────────────────
+
+    def test_enviar_casos_siis(self):
+        salida = self.correr("enviar_casos_siis", "--sin-filtro-materias", "--aplicar")
+
+        self.assertEqual(self.dnis_mandados(), [27999888])
+        self.assertFalse(self.formulario.envios_sis.exists())
+        self.assertIn("1 DNI que NO se mandan a SIIS", salida)
+
+    def test_enviar_casos_siis_con_todos_los_flags_que_amplian(self):
+        EnvioSIIS.objects.create(formulario=self.formulario, estado=EnvioSIIS.Estado.RECHAZADO, documento="1")
+
+        self.correr(
+            "enviar_casos_siis",
+            "--sin-filtro-materias",
+            "--reintentar-rechazados",
+            "--estados",
+            "APROBADO,ENVIADO",
+            "--si-entiendo",
+            "--aplicar",
+        )
+
+        self.assertEqual(self.dnis_mandados(), [27999888])
+
+    def test_enviar_casos_siis_en_ensayo_no_lo_cuenta(self):
+        salida = self.correr("enviar_casos_siis", "--sin-filtro-materias")
+
+        self.assertIn("A informar: 1 casos", salida)
+
+    def test_reenviar_siis_pendientes(self):
+        self._error_tecnico(self.formulario, self.libre)
+
+        salida = self.correr("reenviar_siis_pendientes", "--aplicar")
+
+        self.assertEqual(self.dnis_mandados(), [27999888])
+        self.assertEqual(self.formulario.envios_sis.count(), 1)
+        self.assertIn("1 DNI que NO se mandan a SIIS", salida)
+
+    def test_reenviar_siis_pendientes_en_ensayo_no_lo_lista(self):
+        self._error_tecnico(self.formulario, self.libre)
+
+        salida = self.correr("reenviar_siis_pendientes")
+
+        self.assertNotIn(f"caso #{self.formulario.pk} ", salida)
+        self.assertIn(f"caso #{self.libre.pk} ", salida)
+
+    def test_procesar_casos_siis(self):
+        self.correr("procesar_casos_siis", "--sin-filtro-materias", "--solo-enviar", "--si", "--aplicar")
+
+        self.assertEqual(self.dnis_mandados(), [27999888])
+
+    def test_proceso_masivo_si_entra_a_la_lista_con_la_corrida_empezada(self):
+        cuenta = proceso_masivo.Cuenta()
+
+        for caso in (self.formulario, self.libre):
+            proceso_masivo.procesar_caso(caso, self.user, self.cat, cuenta, solo_enviar=True)
+
+        self.assertEqual(self.dnis_mandados(), [27999888])
+        self.assertEqual((cuenta.excluidos, cuenta.altas, cuenta.rechazados), (1, 1, 0))
+
+    def test_vaciado_de_la_tabla_intermedia(self):
+        for caso in (self.formulario, self.libre):
+            guardar_en_tabla_intermedia(caso, self.user, catalogos=self.cat)
+
+        cuenta = sincronizar_tabla_intermedia(self.user)
+
+        self.assertEqual(self.dnis_mandados(), [27999888])
+        self.assertEqual((cuenta["excluidas"], cuenta["altas"]), (1, 1))
+
+    def test_vaciado_si_entra_a_la_lista_con_el_drenaje_empezado(self):
+        """La primera lectura no lo ve; la de la puerta, sí."""
+        guardar_en_tabla_intermedia(self.formulario, self.user, catalogos=self.cat)
+
+        with patch.object(proceso_masivo, "dnis_a_no_enviar", side_effect=[set(), {str(self.ciudadano.dni)}]):
+            cuenta = sincronizar_tabla_intermedia(self.user)
+
+        self.api.assert_not_called()
+        self.assertEqual((cuenta["excluidas"], cuenta["rechazadas"]), (1, 0))
+        self.assertFalse(AltaIntermediaSIIS.objects.get().sincronizado)
+
+    # ── Pantalla ────────────────────────────────────────────────────────────
+
+    def test_boton_enviar_a_siis(self):
+        self.client.force_login(self.user)
+
+        for caso in (self.formulario, self.libre):
+            respuesta = self.client.post(reverse("becas:formulario_enviar_siis", args=[caso.pk]))
+            self.assertEqual(respuesta.status_code, 302)
+
+        self.assertEqual(self.dnis_mandados(), [27999888])
+        self.assertEqual(self.formulario.envio_siis_vigente.codigo_error, CODIGO_EXCLUIDO)
+
+    def test_aprobar_desde_la_revision(self):
+        Formulario.objects.filter(pk=self.formulario.pk).update(estado=Formulario.Estado.ENVIADO)
+        self.client.force_login(self.user)
+
+        with patch("programas.services.cupo.motivo_bloqueo_aprobacion", return_value=None):
+            self.client.post(reverse("becas:formulario_aprobar", args=[self.formulario.pk]))
+
+        self.formulario.refresh_from_db()
+        self.assertEqual(self.formulario.estado, Formulario.Estado.APROBADO)
+        self.api.assert_not_called()
+        self.assertEqual(self.formulario.envios_sis.get().codigo_error, CODIGO_EXCLUIDO)
+
+    def test_promover_desde_la_lista_de_espera(self):
+        Formulario.objects.filter(pk=self.formulario.pk).update(estado=Formulario.Estado.ENVIADO)
+        entrada = ListaEspera.objects.create(formulario=self.formulario, segmento=self.segmento, posicion=1)
+        self.client.force_login(self.user)
+
+        with patch("programas.services.cupo.motivo_bloqueo_aprobacion", return_value=None):
+            self.client.post(reverse("becas:lista_espera_promover", args=[entrada.pk]))
+
+        self.formulario.refresh_from_db()
+        self.assertEqual(self.formulario.estado, Formulario.Estado.APROBADO)
+        self.api.assert_not_called()
+        self.assertEqual(self.formulario.envios_sis.get().codigo_error, CODIGO_EXCLUIDO)
+
+    # ── La puerta común ─────────────────────────────────────────────────────
+
+    def test_la_puerta_lo_cierra_sin_llamar_a_siis_y_dice_por_que(self):
+        envio = enviar_beneficiario_a_siis(self.formulario, self.user, catalogos=self.cat)
+
+        self.api.assert_not_called()
+        self.assertEqual(envio.estado, EnvioSIIS.Estado.RECHAZADO)
+        self.assertFalse(envio.vigente)
+        self.assertEqual(mensaje_envio(envio), ("warning", MENSAJE_EXCLUIDO))
+
+    def test_si_sale_de_la_lista_se_puede_informar(self):
+        enviar_beneficiario_a_siis(self.formulario, self.user, catalogos=self.cat)
+        with connection.cursor() as cur:
+            cur.execute(f"DELETE FROM {TABLA}")
+
+        envio = enviar_beneficiario_a_siis(self.formulario, self.user, catalogos=self.cat)
+
+        self.assertEqual(envio.estado, EnvioSIIS.Estado.ENVIADO)
+        self.assertEqual(self.dnis_mandados(), [int(self.ciudadano.dni)])

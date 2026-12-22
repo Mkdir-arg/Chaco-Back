@@ -3,6 +3,7 @@ error técnico **del que consta que el alta no salió** (fallo de conexión, 401
 503 del legacy). Los ``INCOMPLETO`` y ``RECHAZADO`` necesitan corrección humana y
 no se tocan; los ``INCIERTO`` tampoco, porque el POST pudo haber llegado y el
 alta no tiene baja: esos se liberan a mano con ``conciliar_envios_siis``.
+Tampoco se reintenta a quien esté en la lista de exclusión ``siis_enviar``.
 
 Pensado para un cron o para correr a mano después de una caída del legacy de SIIS.
 
@@ -57,6 +58,8 @@ class Command(ComandoSiisBase):
             .select_related("ciudadano", "relevamiento__convocatoria__segmento__programa")
             .order_by("pk")
         )
+        # Cambio 657: quien está en la lista de exclusión no se reintenta.
+        casos = proceso_masivo.sin_los_que_no_se_envian(casos)
         agotados = proceso_masivo.casos_con_errores_agotados()
         if agotados:
             casos = casos.exclude(pk__in=agotados)
@@ -67,6 +70,7 @@ class Command(ComandoSiisBase):
         self.exigir_sin_corrida_viva({**options, "aplicar": aplicar})
         self.exigir_escritura_siis_permitida({**options, "aplicar": aplicar})
         casos, agotados = self._casos(options["limite"])
+        self.informar_lista_de_exclusion()
         if agotados:
             self._log(
                 f"{len(agotados)} caso(s) con {proceso_masivo.MAX_REINTENTOS} o más errores técnicos quedan "

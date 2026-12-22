@@ -10,7 +10,8 @@ con el resultado (``ENVIADO``, ``INCOMPLETO``, ``RECHAZADO`` o ``ERROR``).
 ``ENVIADO``: los que nunca se mandaron, los que quedaron ``INCOMPLETO`` (por si
 se completaron los datos) y los que fallaron por ``ERROR`` técnico. Los que SIIS
 ya rechazó se saltean salvo ``--reintentar-rechazados``, porque repetirlos sin
-corregir nada solo genera el mismo rechazo.
+corregir nada solo genera el mismo rechazo. Quien esté en la lista de exclusión
+``siis_enviar`` no se manda nunca, con cualquier combinación de flags.
 
 **Estados de DATAÑACH.** ``--estados`` decide cuáles se informan; el default es
 ``APROBADO``. Los otros hay que nombrarlos:
@@ -158,6 +159,8 @@ class Command(ComandoSiisBase):
             .filter(proceso_masivo.Q_CONVOCATORIA_CON_BENEFICIO)
             .order_by("pk")
         )
+        # Cambio 657: la lista de exclusión vale siempre, sin flag que la levante.
+        casos = proceso_masivo.sin_los_que_no_se_envian(casos)
         if options["convocatoria"]:
             casos = casos.filter(relevamiento__convocatoria_id=options["convocatoria"])
         if options["relevamiento"]:
@@ -203,6 +206,8 @@ class Command(ComandoSiisBase):
             raise CommandError(str(exc)) from exc
         if options["sin_filtro_materias"]:
             self._log("SIN filtro por aprobados_materias: se consideran todos los casos.", self.style.WARNING)
+
+        self.informar_lista_de_exclusion()
 
         ya_enviados = (
             EnvioSIIS.objects.filter(estado=EnvioSIIS.Estado.ENVIADO).values("formulario_id").distinct().count()
