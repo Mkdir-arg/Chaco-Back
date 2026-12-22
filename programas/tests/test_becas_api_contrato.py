@@ -589,7 +589,7 @@ class ContratoAppDeCampoTests(_BaseApiTest):
             "origen": "manual",
             "diferencias": {},
         }
-        with patch("programas.api.views.identificar", return_value=no_encontrada):
+        with patch("programas.services.identidad.identificar", return_value=no_encontrada):
             resp = self.client.post(
                 reverse("becas_api:personas-consultar"), {"dni": "40400400", "sexo": "F"}, format="json"
             )

@@ -6,7 +6,7 @@
       </div>
       {% if url_consultar_persona %}
       {% comment %}Issue 1386: «Buscar persona», debajo de la grilla del bloque 1, en «Nuevo caso» de la mesa y en el Formulario 1 de la puerta (cada una pasa su URL; sin URL no se dibuja). Mejora progresiva: sin JS queda oculto y el formulario es el de siempre. El sexo no viaja en el POST (el control no tiene name): solo se manda a la consulta.{% endcomment %}
-      <div class="mb-4 flex flex-wrap items-end gap-3" hidden data-consulta-persona data-consulta-url="{{ url_consultar_persona }}" data-consulta-dni="{{ form.dni.id_for_label }}" data-consulta-completa="nombre:{{ form.nombre.id_for_label }},apellido:{{ form.apellido.id_for_label }}">
+      <div class="mb-4 flex flex-wrap items-end gap-3" hidden data-consulta-persona data-consulta-url="{{ url_consultar_persona }}" data-consulta-dni="{{ form.dni.id_for_label }}" data-consulta-completa="{{ form.completa_nombre_y_apellido }}">
         <div hidden data-consulta-sexo-grupo>
           <label for="consulta-persona-sexo" class="block text-sm font-medium text-heading mb-1">Sexo de la persona</label>
           <select id="consulta-persona-sexo" class="nodo-field" data-consulta-sexo>
