@@ -7,11 +7,12 @@ Las páginas v3 son la fuente y se editan a mano: **nada de acá las pisa**.
 ## Scripts
 
 - `regenerar.py`: corre todo en orden (base SQLite temporal, `migrate`, seed, captura, postproceso).
-- `settings_captura.py`: settings del proyecto con SQLite y sin zeal.
+- `settings_captura.py`: settings del proyecto con SQLite, sin zeal y sin las claves del `.env` (Maps, reCAPTCHA).
+- `_guardas.py`: ninguna carpeta que se borra (`--dir`, `--salida`) toca el repo, y seed y captura cortan si la base no es la SQLite de captura.
 - `seed.py`: siembra una red ficticia (DNI `1234567x`/`7654321x`, «Calle Falsa 123», correos `example.com`).
 - `capturar.py`: pide las 57 pantallas con el test Client, con reloj fijo (02/12/2026 16:20), y guarda `raw/*.html` y `manifiesto.json`.
 - `postproceso.py`: reescribe `/static/` a `../assets/`, neutraliza links, saca `idle-logout.js` y `nodo-submit-guard.js`. Escribe en `--salida`, nunca en `v3/`.
-- `indice_v3.py`: arma `v3/index.html` y reescribe los links de `propuesta-dispositivos-v3.md`.
+- `indice_v3.py`: arma `v3/index.html` y reescribe los links de `propuesta-dispositivos-v3.md` (corre desde cualquier carpeta).
 
 ## Regenerar las capturas (PowerShell, desde la raíz del repo)
 
