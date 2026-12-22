@@ -467,7 +467,7 @@ class NuevaEntregaTests(BaseVistasKits):
         self.assertFalse(EntregaKit.objects.exists())
 
     def test_un_destino_que_no_lleva_stock_no_se_ofrece_y_dice_por_que(self):
-        """Cambio 661. Mutación: sacar ``tipo__maneja_stock`` de ``destinos_posibles`` lo vuelve a ofrecer."""
+        """Cambio 663. Mutación: sacar ``tipo__maneja_stock`` de ``destinos_posibles`` lo vuelve a ofrecer."""
         self._dejar_de_llevar_stock()
 
         respuesta = self.client.get(self.url_club)
@@ -777,7 +777,7 @@ class DetalleDeEntregaTests(BaseVistasKits):
         self.assertIn("sin diferencia", _texto(respuesta.content.decode()))
 
     def test_a_una_institucion_que_no_lleva_stock_no_se_ofrece_reponer_y_dice_por_que(self):
-        """Reponer es una entrega nueva (Cambio 661): queda aceptar la diferencia."""
+        """Reponer es una entrega nueva (Cambio 663): queda aceptar la diferencia."""
         recibida = self._recibida_con_faltante()
         self._dejar_de_llevar_stock()
 

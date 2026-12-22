@@ -738,7 +738,7 @@ class VistaAbastecimientoTests(EscenarioAbastecimiento):
         self.assertNotIn("Lugar Secreto", html)
 
     def test_a_una_institucion_que_no_lleva_stock_no_se_le_prepara_una_entrega(self):
-        """Cambio 661: el faltante se sigue mostrando, pero la mesa no puede enviarle kits."""
+        """Cambio 663: el faltante se sigue mostrando, pero la mesa no puede enviarle kits."""
         html = self._html(self.mesa)
         self.assertNotIn("/emergencia/entregas/nueva/?dispositivo=", html)
         self.assertIn("No recibe kits", self._fila(html, "Salón Parroquial"))

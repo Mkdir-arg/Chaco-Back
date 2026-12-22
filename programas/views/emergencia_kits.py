@@ -566,7 +566,7 @@ class EntregaDetalleView(MesaPermissionMixin, View):
             sin_item_activo = selectores.faltantes_sin_item_activo(lineas)
             lleva_stock = servicio.suma_al_stock(entrega.dispositivo)
             contexto["cerrar_diferencia"] = {
-                # Reponer es una entrega nueva: a una institución que no lleva stock no se le ofrece (Cambio 661).
+                # Reponer es una entrega nueva: a una institución que no lleva stock no se le ofrece (Cambio 663).
                 "sin_stock": not lleva_stock,
                 # «Reponer» solo se ofrece si hay algo que reponer con ítems activos; se hace una sola vez.
                 "url_reponer": (

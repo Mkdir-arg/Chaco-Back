@@ -102,7 +102,7 @@ class BaseKits(BaseCasos):
         self.colchon = TipoKit.objects.create(nombre="Colchón", unidad="unidad", orden=1)
         self.alimentos = TipoKit.objects.create(nombre="Kit alimentario", unidad="kit", orden=2)
         self.agua = TipoKit.objects.create(nombre="Agua 6 l", unidad="bidón", orden=3)
-        # Solo se envían kits a instituciones que llevan stock (Cambio 661).
+        # Solo se envían kits a instituciones que llevan stock (Cambio 663).
         self.tipo.maneja_stock = True
         self.tipo.save(update_fields=["maneja_stock"])
         self.club = self._dispositivo("Club Sarmiento", camas=4, localidad="Resistencia")
@@ -135,7 +135,7 @@ class BaseKits(BaseCasos):
         return servicio.crear_entrega(usuario or self.operador, destino, lineas, **extra)
 
     def _dejar_de_llevar_stock(self):
-        """El tipo deja de llevar stock con entregas ya creadas: el caso de las que estaban abiertas (Cambio 661)."""
+        """El tipo deja de llevar stock con entregas ya creadas: el caso de las que estaban abiertas (Cambio 663)."""
         self.tipo.maneja_stock = False
         self.tipo.save(update_fields=["maneja_stock"])
         for dispositivo in (self.club, self.escuela):
@@ -304,7 +304,7 @@ class CrearEntregaTests(BaseKits):
             self._entrega(dispositivo=en_pantalla)
 
     def test_rn_4_2_un_tipo_sin_camas_que_lleva_stock_recibe_kits(self):
-        """Un merendero no maneja camas y también recibe: lo que cuenta es que lleve stock (RN-4.2, Cambio 661)."""
+        """Un merendero no maneja camas y también recibe: lo que cuenta es que lleve stock (RN-4.2, Cambio 663)."""
         sin_camas = TipoDispositivo.objects.create(
             codigo="MERENDERO", nombre="Merendero", tipos_plaza_admitidos=[], maneja_stock=True
         )
@@ -313,7 +313,7 @@ class CrearEntregaTests(BaseKits):
         self.assertEqual(self._entrega(dispositivo=merendero).dispositivo, merendero)
 
     def test_una_institucion_que_no_lleva_stock_no_es_destino_y_no_se_crea_nada(self):
-        """Cambio 661. Vale lo de la base, no lo de la pantalla. Mutación: sacar el chequeo de ``crear_entrega``."""
+        """Cambio 663. Vale lo de la base, no lo de la pantalla. Mutación: sacar el chequeo de ``crear_entrega``."""
         en_pantalla = Dispositivo.objects.select_related("tipo").get(pk=self.club.pk)
         self._dejar_de_llevar_stock()
 

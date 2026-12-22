@@ -6,7 +6,7 @@ recibido se suma al stock de su edificio, dentro de la misma transacción que la
 (:func:`recibir_entrega` → ``stock.sumar_recepcion_de_kit``). Este módulo **solo suma**: nunca descuenta, y ``stock``
 es quien guarda saldos y movimientos.
 
-**Solo se envía a instituciones que llevan stock** (Cambio 661): :func:`crear_entrega` rechaza las demás, también al
+**Solo se envía a instituciones que llevan stock** (Cambio 663): :func:`crear_entrega` rechaza las demás, también al
 reponer. Las entregas que ya estaban abiertas hacia ellas siguen su curso: se marcan en camino, se cancelan y se reciben
 sin sumar a ningún stock.
 
@@ -457,7 +457,7 @@ def crear_entrega(
     ``PREPARADA``. Una entrega que ya existía por su ``uuid_cliente`` se devuelve tal cual, sin enviarla.
 
     * Exige trabajar en la mesa (``emergencia.operar`` o ``supervisar``).
-    * **RN-4.2** — el destino tiene que estar ``ACTIVO`` y su tipo **llevar stock** (Cambio 661), también al
+    * **RN-4.2** — el destino tiene que estar ``ACTIVO`` y su tipo **llevar stock** (Cambio 663), también al
       reponer. Se relee de la base: lo que cuenta es lo de ahora, no lo de la pantalla.
     * **RN-4.1** — ``lineas`` (ver :func:`_pares_de`): al menos una, ítems del catálogo
       **activos**, cada ítem una sola vez y cantidades enteras > 0. ``ValidationError`` en

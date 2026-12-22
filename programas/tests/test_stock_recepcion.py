@@ -8,7 +8,7 @@ Qué fija este archivo:
   entrega y tiene que ser vinculado, activo y del alcance de ``recibir_kit``.
 * ``crear_entrega`` no envía a una institución con stock que no tiene edificio (decisión 10).
 * No se inactiva ni se desvincula un edificio con saldo mayor que 0 (decisión 6, RN-010-15).
-* Una entrega ya abierta a una institución que no lleva stock se recibe sin sumar (Cambio 661). El orden de candados es entrega → Dispositivo → Edificio → Saldo.
+* Una entrega ya abierta a una institución que no lleva stock se recibe sin sumar (Cambio 663). El orden de candados es entrega → Dispositivo → Edificio → Saldo.
 
 Mutaciones verificadas (romper la regla pone rojo el test que se nombra; ver el cuerpo del PR):
 
@@ -73,7 +73,7 @@ class BaseRecepcionStock(BaseKits):
         return entrega
 
     def _abierta_sin_stock(self, dispositivo):
-        """Una entrega a una institución que no lleva stock: desde el Cambio 661 no se crean, pero quedaron abiertas."""
+        """Una entrega a una institución que no lleva stock: desde el Cambio 663 no se crean, pero quedaron abiertas."""
 
         self.assertFalse(dispositivo.tipo.maneja_stock)
         return self._legada_sin_edificio(dispositivo)

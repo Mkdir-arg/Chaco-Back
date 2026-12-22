@@ -469,7 +469,7 @@ def edificios_a_elegir(dispositivo, original=None):
 
 def destinos_posibles(texto=""):
     """Los dispositivos a los que se les puede enviar una entrega: ``ACTIVO`` y de un tipo que lleva stock (RN-4.2,
-    Cambio 661). Es la misma regla que exige ``services.kits.crear_entrega``.
+    Cambio 663). Es la misma regla que exige ``services.kits.crear_entrega``.
 
     ``texto`` busca en el nombre o en la localidad. Queryset ordenado, para paginar.
     """

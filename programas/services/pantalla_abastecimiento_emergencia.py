@@ -259,7 +259,7 @@ def lista_de_dispositivos(abastecimiento, ahora, *, opera, stock=None):
                 "ultima": _ultima(fila, ahora),
                 "necesita": _que_necesita(fila),
                 "stock": _stock_registrado(fila, stock),
-                # A una institución que no lleva stock no se le envían kits (Cambio 661): la celda dice por qué.
+                # A una institución que no lleva stock no se le envían kits (Cambio 663): la celda dice por qué.
                 "sin_stock": opera and dispositivo.activo and not dispositivo.lleva_stock,
                 "url_preparar": (
                     f"{reverse('emergencia:entrega_nueva')}?dispositivo={dispositivo.id}"

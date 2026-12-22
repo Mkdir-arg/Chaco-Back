@@ -63,7 +63,7 @@ class BaseApiKits(BaseApiEmergencia):
 
     def setUp(self):
         super().setUp()
-        # Solo se envían kits a instituciones que llevan stock (Cambio 661).
+        # Solo se envían kits a instituciones que llevan stock (Cambio 663).
         self.tipo.maneja_stock = True
         self.tipo.save(update_fields=["maneja_stock"])
         self.club.refresh_from_db()
