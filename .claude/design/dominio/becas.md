@@ -179,6 +179,12 @@ principal de la pantalla.
 
 ---
 
+## Sexo del titular, en la tarjeta Identidad del caso
+
+El control de sexo se edita solo con la clave `sexo_protegido` en falso; si no, va como texto. La
+calcula `programas/services/identidad.py`, la misma función que usa la vista al guardar: el template
+no vuelve a decidir con `validado_renaper`.
+
 ## Mapa del lugar de la toma, en el detalle del caso
 
 Evidencia: `programas/templates/programas/becas/revision/_detalle/_trazabilidad.html`.

@@ -28,6 +28,8 @@ a las piezas reales.
   servicio** (patrón #1114: `users.selectors.usuarios.roles_propios_bloqueados`), no solo en el
   buscador o el template. Lo vigila `programas/tests/test_roles_atajos.py`: cada módulo de
   `programas/services` o `programas/views` que hace `groups.add(`/`groups.set(` tiene que aplicar la guarda.
+- **Un dato del legajo que se edita desde un caso de programa se protege con las reglas de todos
+  los casos de la persona**, no solo las del caso abierto (patrón: `services/identidad.py::sexo_protegido`).
 - Probar la guarda por **mutación**: romper la regla y ver el test en rojo. Un test de
   alcance que pasa con "cualquier rol habilita" no prueba nada.
 

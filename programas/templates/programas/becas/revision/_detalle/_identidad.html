@@ -32,7 +32,7 @@
           <dt class="text-body-subtle text-xs uppercase tracking-wide font-semibold mb-1">Sexo</dt>
           <dd class="text-sm">
             {% if formulario.ciudadano %}
-              {% if formulario.validado_renaper and not formulario.identidad_forzada and formulario.ciudadano.genero %}
+              {% if sexo_protegido %}
                 <span class="text-heading font-medium">
                   {{ formulario.ciudadano.get_genero_display|default:"Sin informar" }}
                 </span>

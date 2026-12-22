@@ -35,7 +35,7 @@ from programas.models import Formulario, PreguntaGlobal, RequisitoNativo, TipoCa
 from programas.services.autorizacion import puede_validar_identidad
 from programas.services.cupo import advertencia_aprobacion, motivo_bloqueo_aprobacion
 from programas.services.firma import texto_del_firmante
-from programas.services.identidad import gran_base_activa
+from programas.services.identidad import gran_base_activa, sexo_protegido
 from programas.services.padron import padron_de
 from programas.services.respuestas import respuestas_legibles
 
@@ -226,6 +226,8 @@ def contexto_identidad(formulario, user):
         "genero_form": CiudadanoGeneroRevisionForm(
             initial={"genero": formulario.ciudadano.genero if formulario.ciudadano else ""}
         ),
+        # La misma regla que aplica la vista al guardar: no ofrecer lo que va a rechazar.
+        "sexo_protegido": sexo_protegido(formulario),
         "mapa": mapa_de_la_toma(formulario),
         # Cambio 334: la misma regla que las cuatro acciones de identidad.
         "puede_revalidar_renaper": puede_validar_identidad(user),
