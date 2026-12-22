@@ -805,6 +805,14 @@ class IngresoDirectoEnvioSerializer(CasoEmergenciaEnvioSerializer):
     direccion = texto(help_text="Opcional: sin ella va el domicilio del dispositivo. Hasta 240 caracteres.")
 
 
+class ConCasoAbiertoEnvioSerializer(serializers.Serializer):
+    """Lo que manda la app para ingresar o avisar sobre el caso que la familia ya tenía (Cambio 658)."""
+
+    dni = serializers.CharField(
+        max_length=20, help_text="El `dni` que devolvió `buscar`: el del responsable o el de un integrante confirmado."
+    )
+
+
 class IngresoDirectoSerializer(serializers.Serializer):
     caso = CasoResumenSerializer()
     reservadas = serializers.IntegerField()
