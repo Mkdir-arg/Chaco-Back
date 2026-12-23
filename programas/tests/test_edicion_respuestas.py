@@ -286,14 +286,15 @@ class EdicionDeRespuestasTests(TestCase):
         self.assertEqual(self._trazas(caso), [("Escuela", "EES 1", "EES 2")])
 
     def test_una_fila_que_solo_tiene_un_archivo_no_cuenta_como_quitada(self):
-        for fila in ({"_fila": F1}, {"_fila": F1, "cp-dni": "dni.jpg"}):
+        for fila in ({"_fila": F1}, {"_fila": F1, "cp-dni": "dni.jpg"}, {"_fila": F1, "cp-nombre": ""}):
             with self.subTest(fila=fila):
                 caso = self._caso({"pg-1": "EES 1", "g-hogar": [fila]})
                 AdjuntoFormulario.objects.create(
                     formulario=caso, clave="cp-dni", fila=F1, archivo=ContentFile(b"x", "d.jpg")
                 )
                 self._editar(caso, pg_1="EES 2")
-                self.assertEqual((caso.respuestas["pg-1"], caso.respuestas["g-hogar"]), ("EES 2", [fila]))
+                self.assertEqual(caso.respuestas["pg-1"], "EES 2")
+                self.assertEqual([f["_fila"] for f in caso.respuestas["g-hogar"]], [F1])
                 caso.delete()
                 Ciudadano.objects.all().delete()
 
@@ -334,6 +335,41 @@ class EdicionDeRespuestasTests(TestCase):
         self._editar(caso, pg_1="EES 3")
         self.assertEqual(caso.observaciones_carga, descarte)
 
+    def test_lo_que_depende_de_una_respuesta_que_no_se_puede_mostrar_se_conserva(self):
+        """El navegador la ve vacía, esconde lo que depende de ella y no lo manda."""
+        completa = si("pg-2", "completo", "")
+        trabaja = campo("pg-2", "¿Trabaja?", "SELECTOR", opciones=["Sí", "No"])
+        turnos = campo("pg-5", "Turnos", "SELECTOR_MULTIPLE", opciones=["Mañana", "Tarde"], condicion=completa)
+        hogar = FOTO["items"][2] | {"condicion": completa}
+        foto = FOTO | {"items": [grupo("g-1", "Datos", [campo("pg-1", "Escuela"), trabaja, turnos]), hogar]}
+        filas = [{"_fila": F1, "cp-nombre": "Eva"}]
+        caso = self._caso({"pg-1": "E", "pg-2": "Quizás", "pg-5": ["Tarde"], "g-hogar": filas}, foto=foto)
+        self.assertEqual(caso.respuestas["g-hogar"], filas)
+
+        self._editar(caso, **{"pg-1": "E2", "pg-2": "", "pg-5": None, "g-hogar__filas": None})
+
+        self.assertEqual(self._trazas(caso), [("Escuela", "E", "E2")])
+        self.assertEqual(
+            [caso.respuestas.get(clave) for clave in ("pg-2", "pg-5", "g-hogar")], ["Quizás", ["Tarde"], filas]
+        )
+
+    def test_un_numero_que_el_control_no_devuelve_igual_se_conserva(self):
+        for guardada, reenvio in ((" 20 ", ""), ("20.5", "20.5")):
+            with self.subTest(guardada=guardada):
+                caso = self._caso({"pg-1": "E", "pg-2": "Sí", "pg-3": guardada})
+                self._editar(caso, pg_1="E2", pg_3=reenvio)
+                self.assertEqual((caso.respuestas["pg-1"], caso.respuestas["pg-3"]), ("E2", guardada))
+                caso.delete()
+                Ciudadano.objects.all().delete()
+
+    def test_filas_con_el_mismo_identificador_quedan_como_llegaron(self):
+        filas = [{"_fila": F1, "cp-nombre": "A", "cp-dni": "a.jpg"}, {"_fila": F1, "cp-nombre": "B", "cp-dni": "b.jpg"}]
+        caso = self._caso({"pg-1": "E"})
+        Formulario.objects.filter(pk=caso.pk).update(respuestas=caso.respuestas | {"g-hogar": filas})
+        caso.refresh_from_db()
+        self._editar(caso, pg_1="E2")
+        self.assertEqual((caso.respuestas["pg-1"], caso.respuestas["g-hogar"]), ("E2", filas))
+
     def test_filas_con_traza_por_celda_y_su_archivo_intacto(self):
         filas = [{"_fila": F1, "cp-nombre": "Luis", "cp-dni": "dni.jpg"}, {"_fila": F2, "cp-nombre": "Eva"}]
         caso = self._caso({"pg-1": "EES 1", "g-hogar": filas})
@@ -358,6 +394,20 @@ class EdicionDeRespuestasTests(TestCase):
         self.client.post(self._url(caso), {"version": huella_definicion(caso.respuestas), "pg-1": "EES 2"})
         caso.refresh_from_db()
         self.assertEqual((caso.respuestas["pg-1"], caso.respuestas["g-hogar"]), ("EES 2", filas))
+
+    def test_un_grupo_que_no_es_una_lista_de_filas_no_rompe_la_pantalla(self):
+        for guardado in ("texto", ["a"], {"x": 1}, 7):
+            with self.subTest(guardado=guardado):
+                caso = self._caso({"pg-1": "E"})
+                caso.respuestas["g-hogar"] = guardado
+                caso.save(update_fields=["respuestas"])
+                self.assertEqual(self.client.get(self._url(caso)).status_code, 200)
+                envio = {"version": huella_definicion(caso.respuestas), "pg-1": "E2", "g-hogar__filas": ""}
+                self.assertEqual(self.client.post(self._url(caso), envio).status_code, 302)
+                caso.refresh_from_db()
+                self.assertEqual(caso.respuestas["pg-1"], "E2")
+                caso.delete()
+                Ciudadano.objects.all().delete()
 
     def test_provincia_y_localidad_salen_del_catalogo(self):
         chaco = Provincia.objects.create(nombre="Chaco")
@@ -394,6 +444,14 @@ class EdicionDeRespuestasTests(TestCase):
         self._editar(caso, pg_2="")
         self.assertEqual(caso.respuestas["pg-2"], "Clorinda")
         self._editar(caso, pg_1="Formosa", pg_2="")
+        self.assertNotIn("pg-2", caso.respuestas)
+
+        # Con la provincia escondida se ofrecen todas: la localidad se muestra bien y se puede vaciar.
+        foto["items"][1]["items"][0]["condicion"] = si("lg-tel", "es", "nunca")
+        caso.definicion, caso.respuestas = foto, {"lg-tel": "111", "pg-2": "Clorinda"}
+        caso.save(update_fields=["definicion", "respuestas"])
+        self.assertNotContains(self.client.get(self._url(caso)), "Llegó «")
+        self._editar(caso, pg_2="")
         self.assertNotIn("pg-2", caso.respuestas)
 
     # --- Contacto y apoderado -------------------------------------------------

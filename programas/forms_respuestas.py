@@ -4,14 +4,15 @@ from datetime import date
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils.functional import cached_property
 
 from programas.forms_dinamicos import INPUT_CLASS, RespuestasDisenoForm, _field_para_campo, es_adjunto
 from programas.models import OrigenRequisito, TipoCampo
 from programas.services.catalogo_geografico import localidad_pertenece
 from programas.services.condiciones import filas_de
-from programas.services.filas import problemas_de_forma
-from programas.services.foto_campos import es_repetible, todos_los_campos
-from programas.services.respuestas import campos_de, fecha_de_referencia, huella_definicion
+from programas.services.filas import celdas, id_de_fila, problemas_de_forma
+from programas.services.foto_campos import repetibles_de, todos_los_campos
+from programas.services.respuestas import aplicar, campos_de, fecha_de_referencia, huella_definicion
 
 MENSAJE_CAMBIO_EN_EL_MEDIO = (
     "Las respuestas del caso cambiaron mientras esta pantalla estaba abierta. Volvé al caso y editalas de nuevo."
@@ -32,6 +33,7 @@ class RespuestasCasoForm(RespuestasDisenoForm):
     version = forms.CharField(widget=forms.HiddenInput)
 
     def __init__(self, *args, caso, catalogos=None, **kwargs):
+        self._caso = caso
         self.catalogos = catalogos
         self.hoy = fecha_de_referencia(caso)
         self._conservar = {}
@@ -41,6 +43,8 @@ class RespuestasCasoForm(RespuestasDisenoForm):
         guardadas = caso.respuestas or {}
         # Una lista que llegó mal armada (filas sin identificador, o de más) se conserva sin ofrecerla.
         self._mal_armadas = {clave for clave, _ in problemas_de_forma(caso.definicion, guardadas)}
+        self.foto = caso.definicion
+        self._vistas_al_abrir = self._a_la_vista(guardadas)
         super().__init__(*args, foto=caso.definicion, guardadas=guardadas, **kwargs)
         self.huella = huella_definicion(guardadas)
         self.initial["version"] = self.huella
@@ -98,8 +102,10 @@ class RespuestasCasoForm(RespuestasDisenoForm):
             return False
         if isinstance(limpia, date):
             return limpia.isoformat() == str(guardada)  # el control de fecha solo entiende ISO
-        if nombre in self._provincias:
-            # El navegador solo ofrece las localidades de la provincia elegida.
+        if isinstance(limpia, int):
+            return str(limpia) == str(guardada)
+        if nombre in self._provincias and self._provincias[nombre][0] in self._vistas_al_abrir:
+            # El navegador solo ofrece las localidades de la provincia elegida, si está a la vista.
             return localidad_pertenece(self._provincias[nombre][1], guardada, self.catalogos)
         return True
 
@@ -131,14 +137,39 @@ class RespuestasCasoForm(RespuestasDisenoForm):
             raise ValidationError(MENSAJE_CAMBIO_EN_EL_MEDIO)
         return self.huella
 
+    def clean(self):
+        for nombre in self._reenvio:
+            if nombre in self.errors and self.data.get(nombre) == str(self._conservar[nombre]):
+                del self.errors[nombre]  # el control la mostró y la devolvió tal como estaba
+        return super().clean()
+
     def _respuestas_de(self, cleaned):
         cleaned = dict(cleaned)
+        # Lo que el navegador tuvo a la vista: evaluó las condiciones con lo que mandó, no con lo guardado,
+        # y lo que escondió no viajó.
+        a_la_vista = self._a_la_vista({**self._fijas, **super()._respuestas_de(cleaned)})
         for nombre, guardada in self._conservar.items():
-            if nombre not in self.errors and self._quedo_igual(nombre, cleaned):
+            if nombre not in self.errors and (nombre not in a_la_vista or self._quedo_igual(nombre, cleaned)):
                 cleaned[nombre] = guardada
         respuestas = {**self._fijas, **super()._respuestas_de(cleaned)}
-        self._conservar_en_filas(respuestas)
+        for clave in self._ids_por_loop:
+            if clave in a_la_vista:
+                self._conservar_en_filas(clave, respuestas[clave])
+            else:
+                respuestas[clave] = [dict(fila) for fila in filas_de(self.guardadas.get(clave))]
         return respuestas
+
+    def _a_la_vista(self, respuestas):
+        """Los nombres de los controles y las claves de los loops que esas respuestas dejan visibles."""
+        _, ocultos, efectivas = aplicar(self.foto, respuestas, self.hoy)
+        claves = {campo["clave"] for campo in campos_de(self.foto) if self._se_edita(campo)}
+        claves |= {grupo["clave"] for grupo, _ in repetibles_de(self.foto)}
+        celdas_visibles = {
+            self.nombre_de_celda(celda.campo["clave"], celda.fila)
+            for celda in celdas(self.foto, efectivas, self.hoy)
+            if celda.visible
+        }
+        return (claves - set(ocultos)) | celdas_visibles
 
     def _quedo_igual(self, nombre, cleaned):
         """Si nadie corrigió una respuesta que el formulario no devuelve tal como está guardada."""
@@ -148,29 +179,33 @@ class RespuestasCasoForm(RespuestasDisenoForm):
             return sin_enviar and enviada in _VACIOS
         if nombre in self._provincias:
             provincia, guardada = self._provincias[nombre]
-            if provincia in self.fields and (cleaned.get(provincia) or guardada) != guardada:
+            cambio = provincia in self.fields and (cleaned.get(provincia) or "") != (guardada or "")
+            if cambio and not self._quedo_igual(provincia, cleaned):
                 return False  # con otra provincia, la localidad vieja ya no vale
         return set(enviada if isinstance(enviada, list) else filter(None, [enviada])) == self._reenvio[nombre]
 
-    def _sin_filas_vacias(self, filas):
-        """Una fila que solo tiene lo que no se edita acá (un archivo) no está vacía."""
-        editables = {item["clave"] for _, _, item, _ in self._celdas}
-        propias = {
-            str(fila.get("_fila"))
-            for clave in self._ids_por_loop
-            for fila in filas_de(self.guardadas.get(clave))
-            if set(fila) - editables != {"_fila"} or set(fila) == {"_fila"}
-        }
-        con_datos = {str(fila["_fila"]) for fila in super()._sin_filas_vacias(filas)}
-        return [fila for fila in filas if str(fila["_fila"]) in con_datos | propias]
+    @cached_property
+    def _filas_propias(self):
+        """Las filas guardadas que no están vacías aunque no quede nada para editar: tienen un archivo, o ya
+        habían llegado sin respuestas."""
+        con_adjunto = {id_de_fila(fila) for fila in self._caso.adjuntos.values_list("fila", flat=True)}
+        editables = {campo["clave"] for campo in todos_los_campos(self.foto) if self._se_edita(campo)}
+        propias = set()
+        for clave in self._ids_por_loop:
+            for fila in filas_de(self.guardadas.get(clave)):
+                respondidas = {item for item, valor in fila.items() if item != "_fila" and valor not in _VACIOS}
+                if respondidas - editables or not respondidas or id_de_fila(fila["_fila"]) in con_adjunto:
+                    propias.add(str(fila["_fila"]))
+        return propias
 
-    def _conservar_en_filas(self, respuestas):
-        """Lo que no se edita de cada fila (un archivo, una firma) sigue en su fila."""
-        for grupo in self.foto.get("items") or []:
-            if not es_repetible(grupo) or grupo["clave"] not in respuestas:
-                continue
-            ajenos = {item["clave"] for item in todos_los_campos({"items": [grupo]}) if not self._se_edita(item)}
-            previas = {str(fila.get("_fila")): fila for fila in filas_de(self.guardadas.get(grupo["clave"]))}
-            for fila in respuestas[grupo["clave"]]:
-                previa = previas.get(str(fila.get("_fila"))) or {}
-                fila.update({clave: previa[clave] for clave in ajenos if clave in previa})
+    def _sin_filas_vacias(self, filas):
+        con_datos = {str(fila["_fila"]) for fila in super()._sin_filas_vacias(filas)}
+        return [fila for fila in filas if str(fila["_fila"]) in con_datos | self._filas_propias]
+
+    def _conservar_en_filas(self, clave, filas):
+        """Lo que no se edita de cada fila (un archivo) sigue en su fila."""
+        editables = {campo["clave"] for campo in todos_los_campos(self.foto) if self._se_edita(campo)}
+        previas = {str(fila["_fila"]): fila for fila in filas_de(self.guardadas.get(clave))}
+        for fila in filas:
+            previa = previas.get(str(fila["_fila"]), {})
+            fila.update({item: valor for item, valor in previa.items() if item not in editables})
