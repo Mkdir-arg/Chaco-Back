@@ -137,7 +137,11 @@ class ConvocatoriaFormularioView(CapacidadRequeridaMixin, LoginRequiredMixin, Vi
         ctx.update(
             {
                 "canal_choices": CanalFormulario.choices,
-                "tipo_choices": TipoCampo.choices,
+                # Un archivo o una firma de Becas va como requisito del catálogo, no como campo
+                # propio (`ItemCampoPropioForm` lo rechaza): no se ofrecen en el selector.
+                "tipo_choices": [
+                    (valor, texto) for valor, texto in TipoCampo.choices if valor not in TipoCampo.con_adjunto()
+                ],
                 "presentacion_choices": PresentacionCampo.choices,
                 "operadores": _operadores(),
                 "form_grupo": ItemGrupoForm(),
