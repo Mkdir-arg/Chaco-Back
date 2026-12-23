@@ -143,7 +143,7 @@ class RespuestasCasoForm(RespuestasDisenoForm):
             return str(limpia) == str(guardada)
         if nombre in self._provincias and self._provincias[nombre][0] in self._vistas_al_abrir:
             # El navegador solo ofrece las localidades de la provincia elegida, si está a la vista.
-            return localidad_pertenece(self._provincias[nombre][1], guardada, self.catalogos)
+            return localidad_pertenece(str(self._provincias[nombre][1] or ""), guardada, self.catalogos)
         return True
 
     def _atar_a_la_provincia(self, field, item, nombre, guardada):

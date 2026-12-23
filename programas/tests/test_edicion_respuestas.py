@@ -543,6 +543,11 @@ class EdicionDeRespuestasTests(TestCase):
         self.assertEqual(caso.respuestas["pg-2"], "Resistencia")
         self.assertIsNone(caso.observaciones_carga)
 
+        # Una provincia que llegó como lista no rompe la pantalla.
+        Formulario.objects.filter(pk=caso.pk).update(respuestas=caso.respuestas | {"pg-1": ["Chaco"]})
+        self.assertEqual(self.client.get(self._url(caso)).status_code, 200)
+        Formulario.objects.filter(pk=caso.pk).update(respuestas=caso.respuestas)
+
         # Una localidad de otra provincia: el navegador no la ofrece y manda el control vacío.
         formosa = Provincia.objects.create(nombre="Formosa")
         Localidad.objects.create(
