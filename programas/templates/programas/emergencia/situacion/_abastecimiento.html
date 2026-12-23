@@ -132,7 +132,7 @@ la capacidad que los habilita.{% endcomment %}
           {% endif %}
           {% if abastecimiento.con_accion %}
           <td class="nodo-td nodo-col-acciones text-right">
-            {% if fila.url_preparar %}<a href="{{ fila.url_preparar }}" class="btn-nodo btn-secondary btn-sm btn-fit" aria-label="Preparar entrega para {{ fila.nombre }}">Preparar entrega</a>{% elif fila.sin_stock %}<span class="text-xs text-body-subtle">No recibe kits</span>{% endif %}
+            {% if fila.url_preparar %}<a href="{{ fila.url_preparar }}" class="btn-nodo btn-secondary btn-sm btn-fit whitespace-nowrap" aria-label="Preparar entrega para {{ fila.nombre }}">Preparar entrega</a>{% elif fila.sin_stock %}<span class="text-xs text-body-subtle">No recibe kits</span>{% endif %}
           </td>
           {% endif %}
         </tr>

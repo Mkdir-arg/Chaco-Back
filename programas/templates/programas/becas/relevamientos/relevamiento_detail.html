@@ -265,7 +265,7 @@
                     <span class="text-body-subtle font-normal">({{ f.ciudadano.dni }})</span>
                   {% elif f.datos_identificacion %}
                     {{ f.datos_identificacion.nombre }} {{ f.datos_identificacion.apellido }}
-                    <span class="text-body-subtle font-normal">(offline)</span>
+                    {% if f.datos_identificacion.dni %}<span class="text-body-subtle font-normal">({{ f.datos_identificacion.dni }})</span>{% endif %}
                   {% else %}
                     <span class="text-body-subtle">Sin identificar</span>
                   {% endif %}

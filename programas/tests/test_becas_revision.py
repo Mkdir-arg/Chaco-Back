@@ -1855,6 +1855,43 @@ class UiEnvioSiisTests(_BaseAprobacionTest):
         self.assertContains(resp, "Rechazado por SIIS")
         self.assertContains(resp, "al menos 4 caracteres")
 
+    def test_lo_que_frena_datanach_no_se_muestra_como_rechazo_de_siis(self):
+        """El control local corta antes de la red: atribuírselo a SIIS manda a reclamar a quien no lo vio."""
+        self._aprobar()
+        for codigo in sorted(EnvioSIIS.CODIGOS_SIN_LLAMAR_A_SIIS):
+            with self.subTest(codigo=codigo):
+                EnvioSIIS.objects.create(
+                    formulario=self.form_a,
+                    estado=EnvioSIIS.Estado.RECHAZADO,
+                    documento=self.ciudadano.dni,
+                    codigo_error=codigo,
+                    detalles={"_": ["Motivo del control local."]},
+                )
+
+                resp = self.client.get(reverse("becas:formulario_detalle", args=[self.form_a.pk]))
+
+                self.assertContains(resp, "No informado")
+                self.assertContains(resp, "Por qué no se informó:")
+                self.assertContains(resp, "Motivo del control local.")
+                self.assertNotContains(resp, "Rechazado por SIIS")
+                self.assertNotContains(resp, "SIIS señaló:")
+                self.assertEqual(resp.context["detalles_envio_siis"], [("", "Motivo del control local.")])
+
+    def test_los_codigos_sin_llamar_son_los_que_escribe_el_servicio(self):
+        from programas.services import marca_de_oficio, siis_envio
+
+        self.assertIn(siis_envio.CODIGO_EXCLUIDO, EnvioSIIS.CODIGOS_SIN_LLAMAR_A_SIIS)
+        self.assertIn(marca_de_oficio.CODIGO_ERROR, EnvioSIIS.CODIGOS_SIN_LLAMAR_A_SIIS)
+
+    def test_un_caso_sin_legajo_muestra_nombre_y_dni(self):
+        self.form_a.ciudadano = None
+        self.form_a.datos_identificacion = {"dni": "30999111", "nombre": "Inés", "apellido": "Primera"}
+        self.form_a.save()
+
+        detalle = self.client.get(reverse("becas:formulario_detalle", args=[self.form_a.pk]))
+
+        self.assertContains(detalle, "Inés Primera · DNI 30999111")
+
     def test_enviado_muestra_el_id_y_oculta_las_acciones(self):
         self._aprobar()
         EnvioSIIS.objects.create(
