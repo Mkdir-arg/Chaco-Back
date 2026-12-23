@@ -115,12 +115,16 @@ def detalle_validacion_siis(validacion):
 
 def detalles_envio_siis(envio):
     """``[(campo, mensaje)]`` del intento: SIIS devuelve una lista por campo y
-    los faltantes locales una frase suelta."""
+    los faltantes locales una frase suelta. La clave ``"_"`` es un motivo que no es de
+    ningún campo: sale con el campo vacío."""
     if envio is None:
         return []
     detalles = envio.detalles if isinstance(envio.detalles, dict) else {}
     return [
-        (campo, " ".join(str(m) for m in valor) if isinstance(valor, (list, tuple)) else str(valor))
+        (
+            "" if campo == "_" else campo,
+            " ".join(str(m) for m in valor) if isinstance(valor, (list, tuple)) else str(valor),
+        )
         for campo, valor in detalles.items()
     ]
 

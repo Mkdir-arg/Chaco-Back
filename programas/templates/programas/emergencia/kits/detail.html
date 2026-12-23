@@ -52,7 +52,7 @@ arquetipo Modal con POST clásico. Después de la recepción lo único que la me
     <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="entrega-cerrar-titulo">
       <div class="px-5 py-4 border-b border-light">
         <h2 id="entrega-cerrar-titulo" class="text-heading font-bold">Qué hacer ahora: cerrar la diferencia</h2>
-        <p class="mt-1 text-xs text-body-subtle">El dispositivo recibió menos de lo enviado. La diferencia queda abierta hasta que la mesa elija una de las dos salidas.</p>
+        <p class="mt-1 text-xs text-body-subtle">El dispositivo recibió menos de lo enviado. La diferencia queda abierta hasta que la mesa {% if cerrar_diferencia.url_reponer %}elija una de las dos salidas{% else %}la acepte{% endif %}.</p>
       </div>
       <div class="p-5 space-y-4">
         {% if cerrar_diferencia.sin_item_activo %}
@@ -67,7 +67,7 @@ arquetipo Modal con POST clásico. Después de la recepción lo único que la me
           {% endif %}
           <button type="button" @click="modalAceptar=true" class="btn-nodo btn-secondary btn-sm"><i class="fas fa-check" aria-hidden="true"></i> Aceptar la diferencia</button>
         </div>
-        <p class="text-xs text-body-subtle">Reponer arma otra entrega con lo que faltó y se puede hacer una sola vez. Aceptar la deja como está y pide un motivo.</p>
+        <p class="text-xs text-body-subtle">{% if cerrar_diferencia.url_reponer %}Reponer arma otra entrega con lo que faltó y se puede hacer una sola vez. {% endif %}Aceptar la deja como está y pide un motivo.</p>
       </div>
     </section>
     {% endif %}
