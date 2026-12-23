@@ -2646,6 +2646,8 @@ class TablaCantidadesTest(SimpleTestCase):
     def test_es_la_tabla_canonica_con_caption_y_sus_rotulos(self):
         html = self._render()
         self.assertIn("overflow-x-auto", html)
+        # La regla de nodo-tables.css que deja el control a la vista en el celular cuelga de esta clase.
+        self.assertIn("nodo-tabla-cantidades", html)
         self.assertIn('<caption class="sr-only">Ítems de la entrega</caption>', html)
         self.assertIn('class="nodo-thead-row"', html)
         for rotulo in ("Ítem", "Le falta (estimado)", "Cantidad a enviar"):

@@ -133,7 +133,7 @@ Al corregir (`input`/`change`) o reenviar, el handler limpia error y ARIA sin qu
   consulta solo mientras algo corre y compara una versión que manda la vista, no el HTML (cada render trae otro token CSRF).
   Los envíos van por `data-ajax`; un paso que solo informa usa `_modal_footer.html` sin `accion_texto`. Una respuesta
   `{ok}` puede traer `nivel` («warning») para el tono del aviso de `_ajax_js.html`, o `message` vacío para que no haya aviso: tapa el pie del modal y el paso ya lo dice. Evidencia: «Importar personas» del
-  detalle del relevamiento (`programas/templates/programas/becas/relevamientos/_importacion_modal.html`, Cambio 669).
+  detalle del relevamiento (`programas/templates/programas/becas/relevamientos/_importacion_modal.html`, Cambio 672).
 - Título dinámico Nuevo/Editar: `titulo_x_text` (expresión Alpine) en `_modal_header.html`.
 - Modal sin Alpine: `window.becasModal.bind(overlay, {onClose})` observa la clase `hidden` del
   overlay; Escape y cualquier `[data-becas-modal-cerrar]` llaman a `onClose`. Si el panel llega

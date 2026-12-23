@@ -19,7 +19,7 @@
           {% elif envio_siis.estado == 'INCOMPLETO' %}
             <span class="badge badge-warning">Datos incompletos</span>
           {% elif envio_siis.estado == 'RECHAZADO' %}
-            <span class="badge badge-danger">Rechazado por SIIS</span>
+            <span class="badge {% if envio_siis.frenado_sin_llamar %}badge-warning{% else %}badge-danger{% endif %}">{{ envio_siis.estado_visible }}</span>
           {% else %}
             <span class="badge badge-warning">Error técnico</span>
           {% endif %}
@@ -35,10 +35,10 @@
       {% endif %}
       {% if detalles_envio_siis %}
       <div class="mt-4 rounded-lg bg-warning-soft border border-warning-subtle p-4 text-sm" role="status">
-        <p class="font-semibold text-heading mb-2">{% if envio_siis.estado == 'RECHAZADO' %}SIIS señaló:{% else %}Falta resolver:{% endif %}</p>
+        <p class="font-semibold text-heading mb-2">{% if envio_siis.frenado_sin_llamar %}Por qué no se informó:{% elif envio_siis.estado == 'RECHAZADO' %}SIIS señaló:{% else %}Falta resolver:{% endif %}</p>
         <ul class="space-y-1">
           {% for campo, mensaje in detalles_envio_siis %}
-          <li class="text-body"><span class="text-heading font-medium">{{ campo }}</span> — {{ mensaje }}</li>
+          <li class="text-body">{% if campo %}<span class="text-heading font-medium">{{ campo }}</span> — {% endif %}{{ mensaje }}</li>
           {% endfor %}
         </ul>
       </div>
@@ -94,7 +94,7 @@
           <article class="rounded-lg border border-light bg-secondary p-4">
             <div class="flex items-start justify-between gap-3 flex-wrap">
               <span class="text-sm text-heading font-medium">
-                {{ item.get_estado_display }}{% if item.codigo_error %} · {{ item.codigo_error }}{% endif %}{% if item.siis_id %} · ID #{{ item.siis_id }}{% endif %}
+                {{ item.estado_visible }}{% if item.codigo_error %} · {{ item.codigo_error }}{% endif %}{% if item.siis_id %} · ID #{{ item.siis_id }}{% endif %}
               </span>
               <time class="text-xs text-body-subtle">{{ item.creado|date:"d/m/Y H:i" }}</time>
             </div>
