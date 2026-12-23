@@ -744,21 +744,6 @@
                         </a>
                         
                         
-                        <a href="/roles/"
-                           class="flex items-center gap-N transition-colors duration-N"
-                           style="padding: Npx Npx; border-radius: Npx; text-decoration: none; font-size: Npx; font-family: var(--font-sans);
-                                  background: transparent; color: var(--text-body-subtle); font-weight: N;"
-                           >
-                            
-                            <svg viewBox="N N N N" fill="none" stroke="currentColor" stroke-width="N.N"
-                                 width="N" height="N" aria-hidden="true" class="flex-shrink-N"
-                                 style="color: var(--text-body-subtle);">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                      d="MN NhN.NMN NhN.NMN NhN.NMN.N N.NhNaN.N N.N N N N N.N-N.NVN.NAN.N N.N N N N N.N N.Nh-NaN.N N.N N N N-N.N N.NvN.NAN.N N.N N N N N.N N.NZmN-N.NaN.N N.N N N N-N.N N N.N N.N N N N N.N NZMN.N N.NaN N N N N-N Nv.NcN .N.N.N.N.NhN.Na.N.N N N N .N-.Nv-.NZ"/>
-                            </svg>
-                            Roles
-                        </a>
-                        
                     </div>
                 </div>
             </template>

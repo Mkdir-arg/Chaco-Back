@@ -5,7 +5,8 @@ Hace, sin duplicar nada al repetirse:
 1. Asegura las ``Permission`` del catálogo de capacidades (``core.rbac.CATALOGO``).
 2. Crea/asegura ``RolMeta`` para cada ``Group`` existente (con su categoría).
 3. Crea/asegura el rol protegido ``Administrador`` con **todas** las capacidades,
-   y crea «Operador de backoffice» y «Comunicaciones» si faltan (si existen, no los toca).
+   y crea «Comunicaciones» si falta (si existe, no lo toca). «Operador de backoffice» ya no
+   se siembra (Cambio 674): lo retira ``acomodar_roles``.
 4. Asigna el rol ``Administrador`` a los superusuarios (acceso garantizado).
 
 Ejecutar tras cada ``migrate``::
@@ -23,12 +24,10 @@ from users.models import Capacidad, RolMeta
 from users.services.roles import DEFAULTS_ADMINISTRADOR, asegurar_rol_sembrado
 
 # Categoría inicial sugerida para los grupos legacy conocidos (cosmético).
-#: Claves estables de los dos roles que siembra este comando (OPS-06 fase 2). El rol
+#: Clave estable del Administrador (OPS-06 fase 2). El rol
 #: se reconoce por la clave, no por el nombre: renombrarlo desde el ABM ya no hace que
 #: el arranque siguiente cree un duplicado con el nombre canónico.
 CLAVE_ADMINISTRADOR = rbac.CLAVE_ROL_ADMINISTRADOR
-CLAVE_OPERADOR = "sistema.operador_backoffice"
-NOMBRE_OPERADOR = "Operador de backoffice"
 
 _CATEGORIA_POR_GRUPO = {
     rbac.GRUPO_CIUDADANO_PORTAL: rbac.CATEGORIA_PORTAL,
@@ -39,6 +38,15 @@ ROL_COMUNICACIONES = "Comunicaciones"
 #: Clave estable (OPS-06 fase 2): la misma que pone `users.0035`.
 CLAVE_COMUNICACIONES = "notificaciones.comunicaciones"
 CAPS_COMUNICACIONES = ["notificacion.ver", "notificacion.gestionar", "notificacion.enviar"]
+DEFAULTS_COMUNICACIONES = {
+    "descripcion": (
+        "Arma, prueba y envía campañas de correo masivo desde Notificaciones: lista de "
+        "destinatarios en Excel y cuerpo en HTML."
+    ),
+    "categoria": rbac.CATEGORIA_BACKOFFICE,
+    "protegido": False,
+    "activo": True,
+}
 
 
 class Command(BaseCommand):
@@ -92,63 +100,15 @@ class Command(BaseCommand):
         admin_group.permissions.set(list(codename_a_perm.values()))
         self.stdout.write(self.style.SUCCESS("  ✓ Administrador con todas las capacidades"))
 
-        # 3b. Rol restringido "Operador de backoffice" (#59): menú acotado, sin
-        # módulos operativos (Dashboard/Relevamientos/Conversaciones) ni alta de
-        # ciudadanos. Se siembra **solo al crearlo** (Cambio 104): no es protegido, así
-        # que la pantalla de Roles lo deja editar, desactivar y vaciar, y el arranque
-        # no puede revertir eso (antes lo reactivaba con usuario/rol.administrar).
-        self.stdout.write(self.style.MIGRATE_LABEL("\nRol Operador de backoffice..."))
-        caps_operador = [
-            "ciudadano.ver",
-            # SEC-20 / D-20: la exportación del padrón es capacidad propia, sembrada a
-            # quien tiene `ciudadano.ver` (el PM decidió el 08-oct-2026 que el Operador
-            # la conserva). Mismo criterio que `users.0028` sobre las bases que ya
-            # tienen roles; acá lo necesita la base nueva, donde la 0028 corre antes de
-            # que este rol exista. Separada del ver, se le puede quitar desde el ABM.
-            "ciudadano.exportar",
-            "reporte.ver",
-            "config.administrar",
-            "usuario.administrar",
-            "rol.administrar",
-        ]
-        op_group, _op_meta, op_creado = asegurar_rol_sembrado(
-            CLAVE_OPERADOR,
-            NOMBRE_OPERADOR,
-            {
-                "descripcion": (
-                    "Backoffice sin módulos operativos: sin Dashboard, Relevamientos, "
-                    "Conversaciones ni alta de ciudadanos."
-                ),
-                "categoria": rbac.CATEGORIA_BACKOFFICE,
-                "protegido": False,
-                "activo": True,
-            },
-        )
-        if op_creado:
-            op_group.permissions.set([codename_a_perm[rbac.codename_de(c)] for c in caps_operador])
-            self.stdout.write(
-                self.style.SUCCESS(f"  ✓ Operador de backoffice creado con {len(caps_operador)} capacidades")
-            )
-        else:
-            self.stdout.write("  · Operador de backoffice ya existe (no se tocan sus capacidades ni su estado)")
-
-        # 3c. Rol «Comunicaciones» (análisis 007): las tres capacidades de Notificaciones.
-        # Mismo criterio que el Operador: se siembra solo al crearlo, así lo que se cambie
+        # 3b. Rol «Comunicaciones» (análisis 007): las tres capacidades de Notificaciones.
+        # Se siembra solo al crearlo (Cambio 104), así lo que se cambie
         # desde la pantalla de Roles sobrevive al arranque. En una base que ya existía lo
         # crea `users.0035`, con la misma clave, el mismo nombre, la misma categoría y las mismas tres.
         self.stdout.write(self.style.MIGRATE_LABEL("\nRol Comunicaciones..."))
         com_group, _com_meta, com_creado = asegurar_rol_sembrado(
             CLAVE_COMUNICACIONES,
             ROL_COMUNICACIONES,
-            {
-                "descripcion": (
-                    "Arma, prueba y envía campañas de correo masivo desde Notificaciones: lista de "
-                    "destinatarios en Excel y cuerpo en HTML."
-                ),
-                "categoria": rbac.CATEGORIA_BACKOFFICE,
-                "protegido": False,
-                "activo": True,
-            },
+            DEFAULTS_COMUNICACIONES,
         )
         if com_creado:
             com_group.permissions.set([codename_a_perm[rbac.codename_de(c)] for c in CAPS_COMUNICACIONES])

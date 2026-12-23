@@ -227,11 +227,12 @@ class PermisoTests(BasePlantilla):
         return cliente.get(reverse("becas:relevamiento_importacion_plantilla", args=[relevamiento.pk])).status_code
 
     def test_sin_la_capacidad_da_403_aunque_administre_becas(self):
+        # El link público es otra capacidad, independiente de importar (RN-P13).
+        publico = Permission.objects.get(codename=rbac.codename_de("becas.relevamiento.publico"))
+        Group.objects.get(name=ROL_ADMIN).permissions.remove(self.permiso, publico)
         _, cliente = self._cliente("admin", ROL_ADMIN)
         self.assertEqual(self._estado(cliente), 403)
 
-        # El link público es otra capacidad que se tilda a mano (RN-P13).
-        publico = Permission.objects.get(codename=rbac.codename_de("becas.relevamiento.publico"))
         Group.objects.get(name=ROL_ADMIN).permissions.add(self.permiso)
         self.assertEqual(self._estado(cliente, self.publico), 403)
         Group.objects.get(name=ROL_ADMIN).permissions.add(publico)
@@ -266,6 +267,7 @@ class PermisoTests(BasePlantilla):
         rol = Group.objects.create(name="Rol de otro programa")
         RolMeta.objects.create(grupo=rol, categoria="Programa", programa=otro)
         rol.permissions.add(self.permiso)
+        Group.objects.get(name=ROL_ADMIN).permissions.remove(self.permiso)
         usuario, cliente = self._cliente("mixto", ROL_ADMIN)
         usuario.groups.add(rol)
 

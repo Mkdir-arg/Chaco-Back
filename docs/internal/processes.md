@@ -177,7 +177,7 @@ Para SIIS y correo existen además `diagnosticar_siis` y `diagnosticar_correo`.
 
    !!! warning "No recortar la lista del bootstrap"
        `seed_datos_base` es un paraguas: corre `seed_rbac` y `seed_becas`, crea los
-       roles de menú y carga los catálogos base —incluidas las **localidades**, que
+       roles generales y los de Dispositivos y Emergencia que falten, y carga los catálogos base —incluidas las **localidades**, que
        necesita el selector de zona de los relevamientos— si están vacíos. Como
        `seed_becas` reemplaza el conjunto de capacidades de cada rol, correrlo en
        cada arranque es lo que mantiene los roles alineados con el código.
@@ -187,6 +187,11 @@ Para SIIS y correo existen además `diagnosticar_siis` y `diagnosticar_correo`.
        11/08/2026 mostraba 3 de los 5 roles de Becas porque le faltaban Coordinador
        Regional y Referente. Se arregla corriendo `seed_datos_base` (o `seed_becas`)
        una vez; se evita no recortando la lista.
+
+       El arranque crea lo que falta pero, salvo en Becas, no pisa lo editado desde Roles.
+       Para dejar **todos** los roles de una base como los del código está
+       `python manage.py acomodar_roles`: muestra el plan y solo escribe con `--aplicar`
+       (Cambio 674).
 
    !!! danger "Por qué no hay un comando que lo cree solo"
        Existía `crear_superadmin`, con usuario y contraseña **escritos en el

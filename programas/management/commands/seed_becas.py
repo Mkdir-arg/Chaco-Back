@@ -6,7 +6,7 @@ Crea/asegura, sin duplicar al repetirse:
 2. Los adjuntos obligatorios fijos del formulario, modelados como
    ``PreguntaGlobal`` tipo ARCHIVO (#73 / §7.1 del análisis).
 3. Los cinco roles del programa (Administrador / Coordinador / Coordinador
-   Regional / Referente / Territorial) integrados al RBAC (Group + RolMeta
+   Regional / Asistente de Coordinador / Territorial) integrados al RBAC (Group + RolMeta
    categoría "Programa", acotados al Programa Becas), con sus capacidades (#79).
 
 Corre en cada arranque (``seed_datos_base``), así que **no pisa lo que la pantalla
@@ -48,7 +48,9 @@ PROGRAMA_BECAS_CODIGO = "BECAS"
 ROL_ADMIN = "Becas — Administrador"
 ROL_COORDINADOR = "Becas — Coordinador"
 ROL_COORDINADOR_REGIONAL = "Becas — Coordinador Regional"
-ROL_REFERENTE = "Becas — Referente"
+# Se llamaba «Becas — Referente»: chocaba con el referente de un subsegmento, que es el
+# Coordinador Regional (Cambio 674). La clave sigue siendo ``becas.referente``.
+ROL_REFERENTE = "Becas — Asistente de Coordinador"
 ROL_TERRITORIAL = "Becas — Territorial"
 
 # OPS-06 fase 2: clave estable de cada rol sembrado → nombre con el que nace. Hasta el
@@ -63,7 +65,8 @@ CLAVES_ROLES_BECAS = {
     "becas.territorial": ROL_TERRITORIAL,
 }
 
-# Capacidades opt-in (Cambio 104): ningún rol las recibe por seed, se encienden
+# Capacidades opt-in (Cambio 104): solo el Administrador recibe por seed el link público
+# y la importación (``CAPS_EXTRA_ADMIN_BECAS``); en los demás roles se encienden
 # tildándolas en la pantalla de Roles, y el seed las **conserva** en los roles que
 # ya las tienen. Antes cada arranque las borraba (``permissions.set``).
 # becas.relevamiento.publico: RN-P13, análisis #289 (Cambios 41 y 91).
@@ -82,22 +85,26 @@ CAPACIDADES_OPT_IN = frozenset(
 )
 
 
+# Opt-in para el resto, pero de base en el Administrador (decisión del PM, Cambio 674).
+CAPS_EXTRA_ADMIN_BECAS = ["becas.relevamiento.publico", "becas.relevamiento.importar"]
+
+
 def _capacidades_admin_becas():
     """Capacidades del Administrador: todas las finas de Becas salvo ``becas.campo``
     (no opera la app del territorial, es un rol de backoffice), más el alcance
-    transversal sobre los ABM de Usuarios y Roles del programa.
+    transversal sobre el ABM de Usuarios del programa. El de Roles no: los roles los
+    define solo el Administrador general (Cambio 674).
 
-    Las transversales van explícitas porque ``becas.programa.administrar`` ya no las
-    confiere (ver ``rbac.CAPS_ADMIN_PROGRAMA_*``). Sin ellas el Administrador no vería
-    los usuarios ni los roles de Becas, y como ``asegurar_roles_becas`` usa
+    La transversal va explícita porque ``becas.programa.administrar`` ya no la
+    confiere (ver ``rbac.CAPS_ADMIN_PROGRAMA_*``). Sin ella el Administrador no vería
+    los usuarios de Becas, y como ``asegurar_roles_becas`` usa
     ``permissions.set()``, una corrida del seed revertiría el traspaso de ``users.0020``.
     """
-    # Las opt-in se excluyen a propósito (RN-P13, análisis #289): el lanzamiento
-    # del formulario público está gateado y la capacidad se asigna manualmente
-    # desde la pantalla de Roles, nunca por seed.
+    # Las ``*.eliminar`` se excluyen a propósito: se tildan a mano desde Roles. El link
+    # público y la importación entran por ``CAPS_EXTRA_ADMIN_BECAS``.
     excluidas = {"becas.campo", *CAPACIDADES_OPT_IN}
     finas = [c for c in rbac.codigos_de_capacidad() if c.startswith("becas.") and c not in excluidas]
-    return finas + list(rbac.CAPS_ADMIN_PROGRAMA)
+    return finas + CAPS_EXTRA_ADMIN_BECAS + list(rbac.CAPS_ADMIN_PROGRAMA_USUARIOS)
 
 
 ROLES_BECAS = {
