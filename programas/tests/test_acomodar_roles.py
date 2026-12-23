@@ -132,6 +132,28 @@ class AcomodarRolesTests(TestCase):
         self.assertFalse(self._activo(dashboard))
         self.assertFalse(self._activo(reportes))
 
+    def test_no_pasa_a_consulta_general_a_quien_perderia_una_capacidad(self):
+        reportes = _rol("Reportes", ["reporte.ver", "ciudadano.ver"], clave="menu.reportes")
+        ana = _usuario("ana", reportes)
+
+        salida = _correr("--aplicar")
+
+        self.assertIn("Reportes: «Consulta general» no trae ciudadano.ver", salida)
+        self.assertTrue(self._activo(reportes))
+        self.assertEqual(list(ana.groups.all()), [reportes])
+
+        _correr("--desactivar", "Reportes", "--aplicar")
+
+        self.assertFalse(self._activo(reportes))
+        self.assertEqual(list(ana.groups.all()), [self._por_clave("menu.consulta_general")])
+
+    def test_los_grupos_de_conversaciones_siguen_activos(self):
+        grupos = [_rol("Conversaciones"), _rol("OperadorCharla")]
+
+        _correr("--aplicar")
+
+        self.assertTrue(all(self._activo(g) for g in grupos))
+
     def test_un_rol_a_mano_con_usuarios_no_se_toca_salvo_que_se_lo_nombre(self):
         a_mano = _rol("QA propio", ["mapa.ver"])
         _usuario("probador", a_mano)

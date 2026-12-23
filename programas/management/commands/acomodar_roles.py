@@ -12,12 +12,14 @@ Qué hace, en una sola transacción:
 1. **Roles del sistema:** los identifica por su clave. Crea los que faltan y a los demás les deja el
    nombre, la descripción, el programa, el estado activo y las capacidades del código. En los de
    Becas conserva las capacidades opt-in que se hayan tildado a mano.
-2. **«Dashboard» y «Reportes»:** quien tenga alguno recibe «Consulta general», que los une.
+2. **«Dashboard» y «Reportes»:** quien tenga alguno recibe «Consulta general», que los une. Si al rol
+   se le sumó a mano algo que «Consulta general» no trae, no se toca y se informa, salvo que se lo
+   nombre en ``--desactivar``.
 3. **Roles retirados y roles creados a mano:** los desactiva. No borra ninguno: se reactivan desde
    Roles. Uno con usuarios activos **no** se toca y se informa, salvo que se lo nombre en
    ``--desactivar``.
 
-No toca los marcadores «Ciudadanos» y «Responsable». Si el cambio dejara al sistema o a un programa
+No toca los marcadores «Ciudadanos» y «Responsable» ni los dos grupos de operadores de Conversaciones. Si el cambio dejara al sistema o a un programa
 sin administrador, se cancela entero. El plan es la misma corrida deshecha al final, así que muestra
 exactamente lo que ``--aplicar`` haría. No imprime datos de personas, solo cantidades.
 """
@@ -48,9 +50,11 @@ from users.services.roles import DEFAULTS_ADMINISTRADOR
 
 CLAVE_CONSULTA_GENERAL = "menu.consulta_general"
 
-#: Roles que el sistema sembraba y ya no. Los dos primeros se unen en «Consulta general».
+#: Roles que el sistema sembraba y ya no, y que se unen en «Consulta general».
 CLAVES_UNIDAS = ("menu.dashboard", "menu.reportes")
-CLAVES_RETIRADAS = (*CLAVES_UNIDAS, "sistema.operador_backoffice", "menu.administracion")
+
+#: Grupos que Conversaciones busca por nombre y crea `setup_conversaciones`: no son roles de más.
+GRUPOS_CONVERSACIONES = ("Conversaciones", "OperadorCharla")
 
 
 def roles_del_sistema():
@@ -132,7 +136,7 @@ class Command(BaseCommand):
         con_acceso = self._usuarios_con_rol_activo()
 
         self._emparejar_sistema({p.codigo: p for p in programas})
-        self._unir_consulta_general()
+        self._unir_consulta_general(forzados)
         self._desactivar_sobrantes(forzados)
 
         sin_acceso = len(con_acceso - self._usuarios_con_rol_activo())
@@ -171,7 +175,8 @@ class Command(BaseCommand):
 
     def _emparejar(self, rol, meta, programa, permisos):
         ocupantes = Group.objects.filter(name=rol.nombre)
-        if meta is None:
+        es_nuevo = meta is None
+        if es_nuevo:
             # No se adopta un rol ajeno con ese nombre: le cambiaría los permisos a sus usuarios.
             if ocupantes.exists():
                 self._aviso(f"{rol.nombre}: hay otro rol con ese nombre y sin su clave. Renombralo y repetí el comando")
@@ -197,9 +202,9 @@ class Command(BaseCommand):
             "protegido": rol.clave == rbac.CLAVE_ROL_ADMINISTRADOR,
             "activo": True,
         }
-        if meta.pk and (meta.categoria, meta.programa) != (destino["categoria"], destino["programa"]):
+        if not es_nuevo and (meta.categoria, meta.programa) != (destino["categoria"], destino["programa"]):
             cambios.append("se corrige su alcance")
-        if meta.pk and meta.descripcion != rol.descripcion:
+        if not es_nuevo and meta.descripcion != rol.descripcion:
             cambios.append("se actualiza la descripción")
         for campo, valor in destino.items():
             setattr(meta, campo, valor)
@@ -211,7 +216,7 @@ class Command(BaseCommand):
             finales |= actuales & CAPACIDADES_OPT_IN
         if finales != actuales:
             meta.grupo.permissions.set([permisos[rbac.codename_de(c)] for c in finales])
-            if "se crea" not in cambios:
+            if not es_nuevo:
                 cambios += [f"+ {c}" for c in sorted(finales - actuales)] + [
                     f"- {c}" for c in sorted(actuales - finales)
                 ]
@@ -221,7 +226,7 @@ class Command(BaseCommand):
 
     # -- 2. «Dashboard» y «Reportes» → «Consulta general» ----------------------
 
-    def _unir_consulta_general(self):
+    def _unir_consulta_general(self, forzados):
         destino = Group.objects.filter(meta__clave=CLAVE_CONSULTA_GENERAL).first()
         if destino is None:  # nombre ocupado: ya se avisó, y los dos roles viejos conservan a su gente
             return
@@ -229,6 +234,11 @@ class Command(BaseCommand):
             usuarios = list(meta.grupo.user_set.all())
             if not usuarios:
                 continue
+            pierden = set(rbac.capacidades_de_grupo(meta.grupo)) - set(rbac.capacidades_de_grupo(destino))
+            if pierden:
+                self._aviso(f"{meta.grupo.name}: «{destino.name}» no trae {', '.join(sorted(pierden))}")
+                if meta.grupo.name not in forzados:
+                    continue
             destino.user_set.add(*usuarios)
             meta.grupo.user_set.clear()
             self.stdout.write(f"  → {len(usuarios)} usuario(s) pasan de «{meta.grupo.name}» a «{destino.name}»")
@@ -240,7 +250,9 @@ class Command(BaseCommand):
         del_sistema = {rol.clave for rol in roles_del_sistema()}
         sobrantes = [
             grupo
-            for grupo in Group.objects.exclude(name__in=GRUPOS_FUNCIONALES).select_related("meta").order_by("name")
+            for grupo in Group.objects.exclude(name__in=[*GRUPOS_FUNCIONALES, *GRUPOS_CONVERSACIONES])
+            .select_related("meta")
+            .order_by("name")
             if getattr(getattr(grupo, "meta", None), "clave", None) not in del_sistema
         ]
         desconocidos = set(forzados) - {grupo.name for grupo in sobrantes}

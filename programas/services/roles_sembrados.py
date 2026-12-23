@@ -21,8 +21,8 @@ class RolSembrado:
     nombre: str
     descripcion: str
     capacidades: tuple
-    #: Código del programa al que se ancla (categoría «Programa»).
-    programa: str
+    #: Código del programa al que se ancla (categoría «Programa»). ``None`` es un rol general.
+    programa: str | None
 
 
 DESCRIPCION_ROL_AGENTE = (
