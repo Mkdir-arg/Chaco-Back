@@ -1809,7 +1809,7 @@ class ConvocatoriaForm(forms.ModelForm):
         self._congelar_alcance_si_ya_tiene_relevamientos()
 
     #: Lo que se bloquea una vez que la convocatoria tiene relevamientos (BEC-06).
-    CAMPOS_DE_ALCANCE = ("segmento", "subsegmento", "ocupa_cupo")
+    CAMPOS_DE_ALCANCE = ("segmento", "subsegmento")
 
     def _congelar_alcance_si_ya_tiene_relevamientos(self):
         """El segmento y el subsegmento dejan de editarse en cuanto hay relevamientos.
@@ -1822,8 +1822,15 @@ class ConvocatoriaForm(forms.ModelForm):
 
         Mover una convocatoria de verdad es una operación de datos —hay que migrar
         también la lista de espera—, no una edición de formulario.
+
+        «Otorga beneficio» no mueve nada de eso mientras no haya casos: se bloquea recién
+        con el primer inscripto (pedido del PM, 23/12/2026).
         """
-        self.alcance_congelado = bool(self.instance.pk and self.instance.relevamientos.exists())
+        inscriptos = self.instance.inscriptos_por_relevamiento() if self.instance.pk else []
+        if any(inscriptos):
+            self.fields["ocupa_cupo"].disabled = True
+            self.fields["ocupa_cupo"].help_text = Convocatoria.OCUPA_CUPO_CONGELADO
+        self.alcance_congelado = bool(inscriptos)
         if not self.alcance_congelado:
             return
         for nombre in self.CAMPOS_DE_ALCANCE:

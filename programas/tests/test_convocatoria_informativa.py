@@ -5,7 +5,7 @@ test: la barrera vive en los servicios, no en la UI, y un caso informativo que l
 a SIIS no se deshace desde acá.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from io import StringIO
 from unittest.mock import patch
 
@@ -14,10 +14,19 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from programas.forms import ConvocatoriaForm
 from programas.management.commands.enviar_casos_siis import Command as EnviarCasosSiis
-from programas.models import Convocatoria, Formulario, ListaEspera, Relevamiento, Segmento, ValidacionSIS
+from programas.models import (
+    Convocatoria,
+    Formulario,
+    ImportacionRelevamiento,
+    ListaEspera,
+    Relevamiento,
+    Segmento,
+    ValidacionSIS,
+)
 from programas.services import proceso_masivo
 from programas.services.alta_de_oficio import AltaDeOficio
 from programas.services.cupo import (
@@ -39,7 +48,7 @@ User = get_user_model()
 
 
 def _volver_informativa(convocatoria):
-    """Por ``update()``: con relevamientos cargados el modelo no deja cambiarlo."""
+    """Por ``update()``: con inscriptos el modelo no deja cambiarlo."""
     Convocatoria.objects.filter(pk=convocatoria.pk).update(ocupa_cupo=False)
     convocatoria.refresh_from_db()
 
@@ -213,17 +222,44 @@ class CheckDeLaConvocatoriaTests(TestCase):
         conv.ocupa_cupo = False
         conv.full_clean()
 
-    def test_con_relevamientos_no_se_puede_cambiar(self):
+    def test_con_relevamientos_sin_inscriptos_se_puede_cambiar(self):
         self._relevamiento()
         conv = Convocatoria.objects.get(pk=self.conv.pk)
         conv.ocupa_cupo = False
-        with self.assertRaises(ValidationError) as ctx:
-            conv.full_clean()
-        self.assertIn("ocupa_cupo", ctx.exception.message_dict)
-        self.assertNotIn("segmento", ctx.exception.message_dict)
+        conv.full_clean()
+        form = ConvocatoriaForm(instance=conv)
+        self.assertFalse(form.fields["ocupa_cupo"].disabled)
+        self.assertTrue(form.fields["segmento"].disabled)
 
-    def test_el_form_lo_deshabilita_con_relevamientos(self):
+    def test_con_inscriptos_no_se_puede_cambiar_en_ningun_estado(self):
+        caso = Formulario.objects.create(relevamiento=self._relevamiento())
+        for estado in E.values:
+            for guardado in (True, False):
+                with self.subTest(estado=estado, ocupa_cupo=guardado):
+                    Formulario.objects.filter(pk=caso.pk).update(estado=estado)
+                    Convocatoria.objects.filter(pk=self.conv.pk).update(ocupa_cupo=guardado)
+                    conv = Convocatoria.objects.get(pk=self.conv.pk)
+                    conv.ocupa_cupo = not guardado
+                    with self.assertRaises(ValidationError) as ctx:
+                        conv.full_clean()
+                    self.assertEqual(list(ctx.exception.message_dict), ["ocupa_cupo"])
+
+    def test_una_importacion_en_curso_cuenta_como_inscriptos(self):
+        rel = self._relevamiento()
+        importacion = ImportacionRelevamiento.objects.create(relevamiento=rel, usuario=self.territorial)
+        self.assertEqual(self.conv.inscriptos_por_relevamiento(), [False])
+        importacion.estado = ImportacionRelevamiento.Estado.EN_CURSO
+        importacion.save()
+        self.assertEqual(self.conv.inscriptos_por_relevamiento(), [True])
+
+    def test_alcanza_con_un_relevamiento_con_inscriptos(self):
         self._relevamiento()
+        Formulario.objects.create(relevamiento=self._relevamiento())
+        with self.assertNumQueries(1):
+            self.assertCountEqual(self.conv.inscriptos_por_relevamiento(), [False, True])
+
+    def test_el_form_lo_deshabilita_con_inscriptos(self):
+        Formulario.objects.create(relevamiento=self._relevamiento())
         form = ConvocatoriaForm(instance=Convocatoria.objects.get(pk=self.conv.pk))
         self.assertTrue(form.fields["ocupa_cupo"].disabled)
 
@@ -263,6 +299,50 @@ class PantallasDeLaConvocatoriaTests(TestCase):
         campo = self._input_ocupa_cupo(html)
         self.assertIsNotNone(campo)
         self.assertIn("checked", campo.group(0))
+
+    def _guardar(self, **cambios):
+        datos = {
+            "nombre": "Beca",
+            "segmento": self.segmento.pk,
+            "fecha_inicio": "2026-01-01",
+            "fecha_fin": (timezone.localdate() + timedelta(days=30)).isoformat(),
+            "activo": "True",
+        }
+        respuesta = self.client.post(reverse("becas:convocatoria_editar", args=[self.conv.pk]), datos | cambios)
+        self.conv.refresh_from_db()
+        return respuesta
+
+    def _relevamiento(self):
+        return Relevamiento.objects.create(
+            convocatoria=self.conv, territorial=self.admin, fecha_asignada=date(2026, 6, 1), zona="A"
+        )
+
+    def test_la_edicion_lo_cambia_ida_y_vuelta_sin_inscriptos(self):
+        self._relevamiento()
+        self.assertEqual(self._guardar().status_code, 302)
+        self.assertFalse(self.conv.ocupa_cupo)
+        self.assertEqual(self._guardar(ocupa_cupo="on").status_code, 302)
+        self.assertTrue(self.conv.ocupa_cupo)
+
+    def test_la_edicion_con_inscriptos_conserva_el_valor_y_guarda_el_resto(self):
+        Formulario.objects.create(relevamiento=self._relevamiento())
+        self.assertEqual(self._guardar(nombre="Otro nombre").status_code, 302)
+        self.assertTrue(self.conv.ocupa_cupo)
+        self.assertEqual(self.conv.nombre, "Otro nombre")
+
+    def test_un_inscripto_que_entra_mientras_se_guarda_frena_el_cambio(self):
+        rel = self._relevamiento()
+        original = ConvocatoriaForm.is_valid
+
+        def is_valid(form):
+            valido = original(form)
+            Formulario.objects.create(relevamiento=rel)
+            return valido
+
+        with patch.object(ConvocatoriaForm, "is_valid", is_valid):
+            respuesta = self._guardar()
+        self.assertContains(respuesta, Convocatoria.OCUPA_CUPO_CONGELADO)
+        self.assertTrue(self.conv.ocupa_cupo)
 
     def test_el_form_sin_el_check_en_el_post_lo_toma_como_destildado(self):
         """Por eso las pantallas lo dibujan: es la regla de Django para un checkbox."""
