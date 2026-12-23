@@ -1,7 +1,7 @@
-"""Definición única de los roles de Dispositivos y Emergencia que se siembran a mano.
+"""Definición única de los roles de Dispositivos y Emergencia.
 
-Los recorre ``sembrar_roles_dispositivos_emergencia`` (que corre el PM en el pod de ECOM, donde
-el bootstrap no corre). El agente de relevamiento lo siembra además ``seed_dispositivos`` en el
+Los recorre ``sembrar_roles_dispositivos_emergencia`` (que llama ``seed_datos_base`` y corre el PM
+en el pod de ECOM, donde el bootstrap no corre) y los realinea ``acomodar_roles``. El agente de relevamiento lo siembra además ``seed_dispositivos`` en el
 arranque: los dos leen **esta** definición, así que nombre, clave y capacidad no se repiten.
 
 Cada rol se identifica por su ``clave`` (``RolMeta.clave``), no por el nombre: uno renombrado
@@ -21,8 +21,8 @@ class RolSembrado:
     nombre: str
     descripcion: str
     capacidades: tuple
-    #: Código del programa al que se ancla (categoría «Programa»).
-    programa: str
+    #: Código del programa al que se ancla (categoría «Programa»). ``None`` es un rol general.
+    programa: str | None
 
 
 DESCRIPCION_ROL_AGENTE = (
@@ -82,6 +82,7 @@ ROLES_DISPOSITIVOS_EMERGENCIA = (
             "inspeccion.agente.crear",
             "emergencia.recibir_kit",
             "ciudadano.ver",
+            "ciudadano.crear",
             "stock.ver",
             "stock.entregar",
             "stock.ingresar",
@@ -100,6 +101,7 @@ ROLES_DISPOSITIVOS_EMERGENCIA = (
             "dispositivo.bitacora",
             "emergencia.recibir_kit",
             "ciudadano.ver",
+            "ciudadano.crear",
             "edificio.ver",
             "stock.ver",
             "stock.entregar",
@@ -108,8 +110,8 @@ ROLES_DISPOSITIVOS_EMERGENCIA = (
     ),
     RolSembrado(
         "dispositivos.consulta",
-        "Dispositivos — Consulta",
-        "Solo consulta dispositivos, edificios y su stock.",
+        "Dispositivos — Consulta de institución",
+        "Solo consulta las instituciones de su Equipo, sus edificios y su stock.",
         ("dispositivo.ver", "edificio.ver", "stock.ver"),
         _DISP,
     ),
@@ -121,6 +123,19 @@ ROLES_DISPOSITIVOS_EMERGENCIA = (
         _DISP,
     ),
     ROL_AGENTE_RELEVAMIENTO,
+    RolSembrado(
+        "emergencia.administrador",
+        "Emergencia — Administrador",
+        "Administra el programa Emergencia: usuarios, mesa, situación, y cierre y reapertura de casos.",
+        (
+            "programa.usuario.administrar",
+            "emergencia.operar",
+            "emergencia.supervisar",
+            "emergencia.ver_situacion",
+            "emergencia.cerrar_reabrir",
+        ),
+        _EMER,
+    ),
     RolSembrado(
         "emergencia.agente_territorial",
         "Emergencia — Agente territorial",

@@ -44,7 +44,7 @@ class PantallaTests(BaseAlta):
         """CA-2. El administrador de Becas, con todo lo demás del relevamiento."""
         importacion = self._validar(self._personas(1))
         rol = Group.objects.get(name=ROL_ADMIN)
-        rol.permissions.add(Permission.objects.get(codename=codename_de("becas.relevamiento.publico")))
+        rol.permissions.remove(Permission.objects.get(codename=codename_de("becas.relevamiento.importar")))
         usuario = User.objects.create_user("sin-importar")
         usuario.groups.add(rol)
         self.client.force_login(usuario)

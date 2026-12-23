@@ -370,10 +370,12 @@ class AlcanceBecasTests(MediaBaseTests):
         self.assertNotIn("personas", ruta)
         # Un cliente por usuario: el backoffice admite una sola sesión y volver a entrar cierra la anterior.
         admin, coord_a, coord_b = (self._cliente(u) for u in (self.admin, self.coord_a, self.coord_b))
+        permiso = Permission.objects.get(codename=rbac.codename_de("becas.relevamiento.importar"))
+        self.assertEqual(admin.get(ruta).status_code, 200)  # el Administrador la trae sembrada
+        self.admin.groups.get().permissions.remove(permiso)
         for cliente in (admin, coord_a, coord_b):
             self.assertEqual(cliente.get(ruta).status_code, 403)
 
-        permiso = Permission.objects.get(codename=rbac.codename_de("becas.relevamiento.importar"))
         self.coord_a.groups.get().permissions.add(permiso)  # el rol lo comparten los dos coordinadores
 
         self.assertEqual(coord_a.get(ruta).status_code, 200)

@@ -2,7 +2,7 @@
 
 Lo que se fija acá:
 
-1. En base vacía crea los 11 roles con sus capacidades exactas, anclados a su programa.
+1. En base vacía crea los 12 roles con sus capacidades exactas, anclados a su programa.
 2. Una segunda corrida no duplica ni cambia nada (se reconoce por clave, aunque se renombre).
 3. Si el PM le sacó un permiso a un rol, la corrida no se lo devuelve.
 4. ``--dry-run`` no escribe.
@@ -53,13 +53,13 @@ class SembrarRolesTests(TestCase):
 
     def test_la_definicion_usa_solo_capacidades_del_catalogo_y_de_su_programa(self):
         validos = set(rbac.codigos_de_capacidad())
-        self.assertEqual(len(ROLES_DISPOSITIVOS_EMERGENCIA), 10)
+        self.assertEqual(len(ROLES_DISPOSITIVOS_EMERGENCIA), 11)
         for rol in ROLES_DISPOSITIVOS_EMERGENCIA:
             self.assertLessEqual(set(rol.capacidades), validos, rol.clave)
             fuera = set(rol.capacidades) & rbac.capacidades_fuera_del_programa(rol.programa)
             self.assertFalse(fuera, f"{rol.clave} trae capacidades que no valen en {rol.programa}: {fuera}")
 
-    def test_crea_los_once_roles_con_sus_capacidades_exactas(self):
+    def test_crea_los_doce_roles_con_sus_capacidades_exactas(self):
         salida = _correr()
         for rol in ROLES_DISPOSITIVOS_EMERGENCIA:
             meta = RolMeta.objects.get(clave=rol.clave)
@@ -73,8 +73,8 @@ class SembrarRolesTests(TestCase):
         self.assertEqual(admin.categoria, rbac.CATEGORIA_BACKOFFICE)
         self.assertTrue(admin.protegido)
         self.assertEqual(_capacidades(rbac.CLAVE_ROL_ADMINISTRADOR), set(rbac.codigos_de_capacidad()))
-        self.assertEqual(RolMeta.objects.exclude(clave__isnull=True).count(), 11)
-        self.assertIn("11 creados", salida)
+        self.assertEqual(RolMeta.objects.exclude(clave__isnull=True).count(), 12)
+        self.assertIn("12 creados", salida)
 
     def test_las_capacidades_pedidas_por_el_pm(self):
         _correr()
@@ -94,7 +94,7 @@ class SembrarRolesTests(TestCase):
         salida = _correr()
         self.assertEqual((Group.objects.count(), RolMeta.objects.count(), Permission.objects.count()), antes)
         self.assertEqual(_permisos_por_rol(), permisos)
-        self.assertEqual(salida.count("ya existía"), 11)
+        self.assertEqual(salida.count("ya existía"), 12)
         self.assertIn("0 creados", salida)
 
     def test_un_rol_renombrado_no_se_duplica(self):
@@ -103,7 +103,7 @@ class SembrarRolesTests(TestCase):
         grupo.name = "Solo lectura"
         grupo.save()
         _correr()
-        self.assertFalse(Group.objects.filter(name="Dispositivos — Consulta").exists())
+        self.assertFalse(Group.objects.filter(name="Dispositivos — Consulta de institución").exists())
         self.assertEqual(RolMeta.objects.filter(clave="dispositivos.consulta").count(), 1)
 
     def test_no_devuelve_el_permiso_que_el_pm_saco(self):
@@ -129,13 +129,13 @@ class SembrarRolesTests(TestCase):
         self.assertEqual(Group.objects.count(), 0)
         self.assertEqual(RolMeta.objects.count(), 0)
         self.assertIn("se crearía", salida)
-        self.assertIn("11 por crear", salida)
+        self.assertIn("12 por crear", salida)
         self.assertIn("no se escribió nada", salida)
 
     def test_dry_run_con_roles_existentes_informa_ya_existia(self):
         _correr()
         salida = _correr("--dry-run")
-        self.assertEqual(salida.count("ya existía"), 11)
+        self.assertEqual(salida.count("ya existía"), 12)
         self.assertNotIn("se crearía", salida)
 
     def test_sin_programa_saltea_ese_rol_y_sigue_con_el_resto(self):
@@ -144,7 +144,7 @@ class SembrarRolesTests(TestCase):
         self.assertFalse(RolMeta.objects.filter(clave__startswith="emergencia.").exists())
         self.assertTrue(RolMeta.objects.filter(clave="dispositivos.administrador").exists())
         self.assertTrue(RolMeta.objects.filter(clave=rbac.CLAVE_ROL_ADMINISTRADOR).exists())
-        self.assertIn("4 salteados", salida)
+        self.assertIn("5 salteados", salida)
 
     def test_el_agente_ya_sembrado_por_seed_dispositivos_no_se_toca(self):
         group, _ = asegurar_roles_dispositivos()
@@ -186,11 +186,11 @@ class NombreOcupadoTests(TestCase):
         self.assertEqual(set(grupo.permissions.values_list("pk", flat=True)), {self.perm.pk})
 
     def test_nombre_igual_y_sin_clave_conserva_permisos_categoria_y_clave_nula(self):
-        grupo = self._rol_ajeno("Dispositivos — Consulta")
+        grupo = self._rol_ajeno("Dispositivos — Consulta de institución")
         salida = _correr()
         self._intacto(grupo, None)
         self.assertIn("ya existe un rol con ese nombre", salida)
-        self.assertIn("10 creados, 1 sin crear por nombre ocupado.", salida)
+        self.assertIn("11 creados, 1 sin crear por nombre ocupado.", salida)
 
     def test_nombre_igual_con_otra_clave_no_se_toca_ni_en_la_segunda_corrida(self):
         grupo = self._rol_ajeno("Emergencia — Autoridad", clave="otra.clave")
@@ -211,7 +211,7 @@ class NombreOcupadoTests(TestCase):
         linea = next(x for x in salida.splitlines() if "Dispositivos — Administrador" in x)
         self.assertIn("ya existe un rol con ese nombre", linea)
         self.assertNotIn("se crearía", linea)
-        self.assertIn("10 por crear", salida)
+        self.assertIn("11 por crear", salida)
         self._intacto(grupo, None)
 
 
@@ -226,7 +226,7 @@ class DefensaDelSavepointTests(TestCase):
             Programa.objects.get_or_create(codigo=codigo, defaults={"nombre": codigo.title(), "tipo": tipo})
 
     def test_un_rol_adoptado_por_nombre_no_queda_con_clave_ni_rolmeta(self):
-        sin_meta = Group.objects.create(name="Dispositivos — Consulta")
+        sin_meta = Group.objects.create(name="Dispositivos — Consulta de institución")
         con_meta = Group.objects.create(name="Emergencia — Autoridad")
         RolMeta.objects.create(grupo=con_meta, categoria=rbac.CATEGORIA_BACKOFFICE)
         original = Group.objects.filter

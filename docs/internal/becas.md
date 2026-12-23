@@ -196,7 +196,7 @@ python manage.py seed_becas
 ```
 
 `seed_becas` deja: el `Programa(codigo="BECAS")`, los adjuntos obligatorios fijos
-(`PreguntaGlobal` tipo ARCHIVO) y los 3 roles con sus capacidades. Reejecutable
+(`PreguntaGlobal` tipo ARCHIVO) y los 5 roles con sus capacidades. Reejecutable
 sin duplicar.
 
 ## Tests
