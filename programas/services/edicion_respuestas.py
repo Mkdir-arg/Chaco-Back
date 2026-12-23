@@ -8,7 +8,7 @@ le hace a la ficha de cada persona.
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from programas.models import Formulario
+from programas.models import Formulario, TipoCampo
 from programas.services.becas import carga_anonima_sin_aprobar, registrar_traza
 from programas.services.campo import OBSERVACION_SIN_GPS, PREFIJO_DESCARTE, PREFIJO_SEXO_DESCONOCIDO, revisar_carga
 from programas.services.filas import celdas, id_de_fila
@@ -61,6 +61,7 @@ def editar_respuestas(formulario, respuestas, usuario):
         **{clave: valor for clave, valor in respuestas.items() if valor not in (None, "", [])},
     }
     revision = revisar_carga(formulario)
+    _conservar_firmas(definicion, anteriores, revision.respuestas)
     _exigir_filas_con_archivo(formulario, anteriores, revision.respuestas)
     cambios = _cambios(formulario, anteriores, revision.respuestas)
     if not cambios:
@@ -71,6 +72,14 @@ def editar_respuestas(formulario, respuestas, usuario):
     formulario.observaciones_carga = _observaciones(formulario, revision)
     formulario.save(update_fields=["respuestas", "data", "observaciones_carga", "modificado"])
     return registrar_traza(formulario, usuario, cambios)
+
+
+def _conservar_firmas(definicion, anteriores, respuestas):
+    """Acá no se firma: la revisión de una carga le pondría a cada firma la fecha de esta edición."""
+    for campo in campos_de(definicion):
+        clave = campo["clave"]
+        if campo.get("tipo") == TipoCampo.FIRMA and clave in respuestas and clave in anteriores:
+            respuestas[clave] = anteriores[clave]
 
 
 def _exigir_filas_con_archivo(formulario, anteriores, respuestas):

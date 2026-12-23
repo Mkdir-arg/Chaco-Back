@@ -307,6 +307,51 @@ class EdicionDeRespuestasTests(TestCase):
         self.assertContains(respuesta, "se oculta «Hogar», que tiene archivos adjuntos")
         self.assertEqual(caso.respuestas["pg-2"], "Sí")
 
+    def test_editar_otra_respuesta_no_cambia_la_fecha_de_la_firma(self):
+        foto = FOTO | {"items": [grupo("g-1", "Datos", [campo("pg-1", "Escuela"), campo("cp-fi", "Firma", "FIRMA")])]}
+        firmantes = (
+            {"nombre": "Ana Gómez", "dni": "30111222", "firmado": "2026-12-01T15:20:00-03:00"},
+            {"nombre": "Ana Gómez", "dni": "1", "firmado": "2026-12-01T15:20:00-03:00"},  # con observación
+        )
+        for firmante in firmantes:
+            with self.subTest(firmante=firmante):
+                caso = self._caso({"pg-1": "E"}, foto=foto)
+                caso.respuestas["cp-fi"] = firmante
+                caso.save(update_fields=["respuestas"])
+                self._editar(caso)
+                self.assertEqual((self._trazas(caso), caso.respuestas["cp-fi"]), ([], firmante))
+                self._editar(caso, pg_1="E2")
+                self.assertEqual(self._trazas(caso), [("Escuela", "E", "E2")])
+                self.assertEqual(caso.respuestas["cp-fi"], firmante)
+                caso.delete()
+                Ciudadano.objects.all().delete()
+
+    def test_una_lista_en_una_pregunta_de_una_sola_respuesta_se_conserva(self):
+        # «Sí» y «No» están entre las opciones: el selector marcaría una de las dos y la mandaría.
+        for tipo, guardada in (
+            ("STRING", ["a", "b"]),
+            ("STRING", {"x": 1}),
+            ("SELECTOR", ["Sí", "No"]),
+            ("SELECTOR", ["Sí"]),
+            ("DATE", ["2020-01-01"]),
+            ("DATE", 20200101),
+        ):
+            with self.subTest(tipo=tipo, guardada=guardada):
+                extra = {"opciones": ["Sí", "No"]} if tipo == "SELECTOR" else {}
+                otra = campo("pg-8", "Otra", tipo, **extra)
+                foto = FOTO | {"items": [grupo("g-1", "Datos", [campo("pg-1", "Escuela"), otra])]}
+                caso = self._caso({"pg-1": "E"}, foto=foto)
+                caso.respuestas["pg-8"] = guardada
+                caso.save(update_fields=["respuestas"])
+                form = self.client.get(self._url(caso)).context["form"]
+                if isinstance(guardada, (list, dict)):
+                    self.assertFalse(form["pg-8"].value())
+                self.assertIn("no es una respuesta válida", form.fields["pg-8"].help_text)
+                self._editar(caso, pg_1="E2", pg_8="")
+                self.assertEqual((caso.respuestas["pg-8"], self._trazas(caso)), (guardada, [("Escuela", "E", "E2")]))
+                caso.delete()
+                Ciudadano.objects.all().delete()
+
     def test_ocultar_una_firma_deja_en_la_traza_quien_firmo(self):
         firma = campo("cp-fi", "Firma", "FIRMA", condicion=si("pg-2", "es", "Sí"))
         trabaja = campo("pg-2", "¿Trabaja?", "SELECTOR", opciones=["Sí", "No"])

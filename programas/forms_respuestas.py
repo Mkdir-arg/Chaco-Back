@@ -49,6 +49,9 @@ class RespuestasCasoForm(RespuestasDisenoForm):
         self.foto = caso.definicion
         self._vistas_al_abrir = self._a_la_vista(guardadas)
         super().__init__(data.copy() if data else None, foto=caso.definicion, guardadas=guardadas)
+        for nombre in self._reenvio.keys() & self._conservar.keys():
+            if self._forma_ajena(self.fields[nombre], self._conservar[nombre]):
+                self.initial[nombre] = ""  # el control mostraría el texto de la lista, o una de sus opciones
         self.huella = huella_definicion(guardadas)
         self.initial["version"] = self.huella
         self._grupos = [grupo for grupo in self._grupos if self._tiene_campos(grupo)]
@@ -121,10 +124,17 @@ class RespuestasCasoForm(RespuestasDisenoForm):
             return valores
         return []
 
+    @staticmethod
+    def _forma_ajena(field, guardada):
+        """Una lista o un objeto en una pregunta de una sola respuesta."""
+        return isinstance(guardada, (list, dict)) and not isinstance(field, forms.MultipleChoiceField)
+
     def _se_puede_mostrar(self, field, nombre, guardada):
         """Si el control dibuja la respuesta guardada, y por lo tanto la vuelve a mandar igual."""
+        if self._forma_ajena(field, guardada):
+            return False
         try:
-            limpia = field.clean(guardada)
+            limpia = field.clean(str(guardada) if isinstance(field, forms.DateField) else guardada)
         except ValidationError:
             return False
         if isinstance(limpia, date):
