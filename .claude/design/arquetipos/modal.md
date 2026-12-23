@@ -128,6 +128,12 @@ Al corregir (`input`/`change`) o reenviar, el handler limpia error y ARIA sin qu
   botón y el envío AJAX espera la respuesta; un resultado aproximado no se guarda (`componentes/ubicacion_domicilio.md`).
   Un edificio de ubicación reservada sigue con latitud y longitud a mano, sin la pieza.
   Observar y Rechazar (P4) no tienen Form de Django: su `textarea` a mano es el canon de «Confirmación con motivo».
+- **Modal por pasos que sigue un trabajo del servidor**: el encabezado queda fijo y el cuerpo con su pie es un fragmento
+  (`#importacion-paso`, `tabindex="-1"`) que se reemplaza según el estado, con `_stepper.html` arriba. El JS de la pantalla
+  consulta solo mientras algo corre y compara una versión que manda la vista, no el HTML (cada render trae otro token CSRF).
+  Los envíos van por `data-ajax`; un paso que solo informa usa `_modal_footer.html` sin `accion_texto`. Una respuesta
+  `{ok}` puede traer `nivel` («warning») para el tono del aviso de `_ajax_js.html`, o `message` vacío para que no haya aviso: tapa el pie del modal y el paso ya lo dice. Evidencia: «Importar personas» del
+  detalle del relevamiento (`programas/templates/programas/becas/relevamientos/_importacion_modal.html`, Cambio 672).
 - Título dinámico Nuevo/Editar: `titulo_x_text` (expresión Alpine) en `_modal_header.html`.
 - Modal sin Alpine: `window.becasModal.bind(overlay, {onClose})` observa la clase `hidden` del
   overlay; Escape y cualquier `[data-becas-modal-cerrar]` llaman a `onClose`. Si el panel llega

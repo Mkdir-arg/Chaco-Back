@@ -2018,6 +2018,7 @@ class ContextoDetalleTests(_BaseRevisionTest):
             "tiene_conflicto_duplicado_pendiente",
             "titulo_caso",
             "trazas",
+            "importacion",
             "ultimo_aviso",
             "validacion_sis",
             # #347 (E7): la versión vigente del diseño, para avisar solo cuando

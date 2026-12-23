@@ -23,7 +23,9 @@ from programas.models import (
 )
 from programas.services import alta_importacion, marca_importacion
 from programas.services.alta_importacion import confirmar, correr, reanudar
+from programas.services.becas import registrar_traza
 from programas.services.eliminacion import EliminacionBloqueada, eliminar, mensaje_bloqueo
+from programas.services.marca_de_caso import TRAZAS_EN_PANTALLA
 from programas.services.padron import cargar_padron
 from programas.services.validacion_importacion import SIN_SENAL
 from programas.tests.test_importacion_validacion import BaseValidacion
@@ -139,6 +141,21 @@ class AltaTests(BaseAlta):
         caso = self._casos().get()
         self.assertEqual(caso.apoderado_ciudadano.dni, "20111222")
         self.assertEqual(str(caso.apoderado_fecha_nacimiento), "1970-01-01")
+
+    def test_el_detalle_dice_quien_lo_importo_y_cuando(self):
+        importacion = self._importar(self._personas(1))
+        (caso,) = self._casos()
+        admin = User.objects.create_superuser("admin-leyenda", password="x")
+        self.client.force_login(admin)
+        url = reverse("becas:formulario_detalle", args=[caso.pk])
+        leyenda = f"Importado por {importacion.usuario.username} el {timezone.localdate():%d/%m/%Y}"
+
+        self.assertContains(self.client.get(url), leyenda)
+        # La marca es la traza más vieja: con muchas ediciones encima no se pierde.
+        registrar_traza(caso, admin, [("Celular", str(n), str(n + 1)) for n in range(TRAZAS_EN_PANTALLA)])
+        self.assertContains(self.client.get(url), leyenda)
+        self.quien_confirma.delete()
+        self.assertContains(self.client.get(url), "Importado por un usuario eliminado el")
 
     def test_amplia_el_cupo_solo_en_lo_que_falta(self):
         """CA-7."""

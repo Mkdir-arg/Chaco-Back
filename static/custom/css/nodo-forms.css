@@ -50,6 +50,28 @@ input[type="color"].nodo-field {
     cursor: pointer;
 }
 
+/* Archivo: sin esto el botón nativo queda pegado al borde de arriba y con el estilo del
+   navegador. Se centra en el alto del campo y toma los tokens del botón terciario. */
+input[type="file"].nodo-field {
+    padding: 0 14px 0 6px;
+    line-height: 40px;
+    cursor: pointer;
+}
+
+input[type="file"].nodo-field::file-selector-button {
+    height: 30px;
+    margin: 0 10px 0 0;
+    padding: 0 12px;
+    font: inherit;
+    line-height: 28px;
+    font-weight: 600;
+    color: var(--text-fg-brand);
+    background: var(--bg-white);
+    border: 1px solid var(--border-brand);
+    border-radius: var(--rounded-full);
+    cursor: pointer;
+}
+
 textarea.nodo-field {
     min-height: 80px;
     padding: 12px 14px;

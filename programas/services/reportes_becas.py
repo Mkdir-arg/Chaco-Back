@@ -16,6 +16,7 @@ from programas.services.autorizacion import (
     sin_formularios_publicos_si_no_puede,
     subsegmentos_visibles,
 )
+from programas.services.marca_importacion import marcada as importado
 from programas.services.reportes import Reporte
 
 
@@ -276,7 +277,8 @@ def reporte_produccion(user, *, segmento_id=None, territorial_id=None, desde=Non
             grupo["vencidos"] += total
 
     forms = (
-        Formulario.objects.filter(relevamiento__in=qs)
+        # RF-11: lo que se importó por Excel no es trabajo de campo del territorial.
+        Formulario.objects.filter(~importado(), relevamiento__in=qs)
         .values(
             "relevamiento__territorial_id",
             "relevamiento__territorial__first_name",

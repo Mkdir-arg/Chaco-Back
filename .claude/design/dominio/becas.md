@@ -285,6 +285,12 @@ En `programas/templates/programas/becas/relevamientos/relevamiento_detail.html`,
 público rotula **«Cupo ocupado (sin rechazadas)»** y lee `lugares_ocupados`; el territorial sigue con
 «Personas relevadas». La solapa muestra siempre el total de casos.
 
+La misma pantalla lleva **«Importar personas»** en el encabezado (`btn-tertiary btn-sm`, solo con
+`becas.relevamiento.importar` y si hoy se le puede importar) y, debajo de los datos, la sección
+«Importaciones» (`_importaciones.html`): tabla densa sin columna de acciones, con el avance en
+`_contador_avance.html` y el estado en badge. El modal es la variante «por pasos que sigue un trabajo
+del servidor» de `.claude/design/arquetipos/modal.md`.
+
 **El segmento y el subsegmento de una convocatoria con relevamientos se muestran deshabilitados,
 no escondidos.** `ConvocatoriaForm` les pone `disabled=True` y un `help_text` que dice por qué
 («No se puede cambiar: la convocatoria ya tiene relevamientos»). El control sigue en el

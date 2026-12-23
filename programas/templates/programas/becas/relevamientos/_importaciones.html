@@ -1,0 +1,36 @@
+{% comment %}Sección «Importaciones» del detalle del relevamiento (tarea 1475): avance de la que corre e historial.
+Contexto: `contexto_importaciones`. Los `data-*` los lee `becas-importacion.js`.{% endcomment %}
+{% if importaciones %}
+<section class="mt-6 space-y-3" aria-labelledby="importaciones-titulo" data-importaciones
+         data-url="{% url 'becas:relevamiento_importacion_estado' relevamiento.pk %}" data-version="{{ importacion_version }}"
+         data-estado="{{ importacion.estado }}" data-corriendo="{{ importacion.corriendo|yesno:'1,0' }}">
+  <h2 id="importaciones-titulo" class="text-sm font-bold text-heading">Importaciones</h2>
+  {% if importacion.estado == "EN_CURSO" and importacion.interrumpida %}{% include "programas/becas/relevamientos/_importacion_interrumpida.html" %}{% endif %}
+  <div class="bg-white rounded-xl border border-base shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse">
+        <thead>
+          <tr class="nodo-thead-row">
+            <th class="nodo-th">Fecha</th>
+            <th class="nodo-th">Importó</th>
+            <th class="nodo-th">Personas</th>
+            <th class="nodo-th">Lugares sumados al cupo</th>
+            <th class="nodo-th">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in importaciones %}
+          <tr class="hover:bg-secondary">
+            <td class="nodo-td text-body whitespace-nowrap">{{ i.creado|date:"d/m/Y H:i" }}</td>
+            <td class="nodo-td text-heading font-medium">{% if i.usuario %}{{ i.usuario.get_full_name|default:i.usuario.username }}{% else %}—{% endif %}</td>
+            <td class="nodo-td text-body">{% if i.estado == "EN_CURSO" %}{% include "components/_contador_avance.html" with hechos=i.procesadas total=i.total_filas etiqueta="importadas" nombre="Avance de la importación" only %}{% else %}{{ i.total_filas|default:"—" }}{% endif %}</td>
+            <td class="nodo-td text-body">{{ i.cupo_ampliado|default:"—" }}</td>
+            <td class="nodo-td"><span class="badge {% if i.estado == 'TERMINADA' %}badge-success{% elif i.estado == 'CON_ERRORES' %}badge-danger{% elif i.estado == 'LISTA' %}badge-warning{% else %}badge-info{% endif %} badge-dot">{{ i.get_estado_display }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}

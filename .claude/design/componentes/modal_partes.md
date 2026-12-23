@@ -46,7 +46,7 @@ text-heading` (envuelto junto al subtítulo en `flex-1 min-w-0`) y la X
 |---|---|
 | `cancelar` | Expresión Alpine de cierre |
 | `cancelar_texto` | Texto del botón de cancelar |
-| `accion_texto` | Texto de la acción |
+| `accion_texto` | Texto de la acción. Sin él, el pie lleva solo el botón de cerrar: para un paso que informa y no pide nada (el avance de «Importar personas», `relevamientos/_importacion_paso.html`) |
 | `accion_icono` | Ícono de la acción |
 | `accion_tono` | `brand` (por defecto) o `danger` |
 | `form_id` | Apunta con `form=` a un `<form>` de afuera del pie |

@@ -7,6 +7,7 @@ from programas.views import cupo as cpo
 from programas.views import dashboard_becas as dsh
 from programas.views import diseno as dis
 from programas.views import eliminacion as eli
+from programas.views import importaciones as imp
 from programas.views import inicio_becas as ini
 from programas.views import pausas as pau
 from programas.views import proceso_masivo as masivo
@@ -148,8 +149,24 @@ urlpatterns = [
     path("convocatorias/<int:pk>/padron/", rel.convocatoria_padron, name="convocatoria_padron"),
     path(
         "relevamientos/<int:pk>/importacion/plantilla/",
-        rel.relevamiento_importacion_plantilla,
+        imp.relevamiento_importacion_plantilla,
         name="relevamiento_importacion_plantilla",
+    ),
+    path("relevamientos/<int:pk>/importacion/", imp.relevamiento_importar, name="relevamiento_importar"),
+    path(
+        "relevamientos/<int:pk>/importacion/estado/",
+        imp.relevamiento_importacion_estado,
+        name="relevamiento_importacion_estado",
+    ),
+    path(
+        "relevamientos/<int:pk>/importacion/<int:importacion_pk>/confirmar/",
+        imp.relevamiento_importacion_confirmar,
+        name="relevamiento_importacion_confirmar",
+    ),
+    path(
+        "relevamientos/<int:pk>/importacion/<int:importacion_pk>/reanudar/",
+        imp.relevamiento_importacion_reanudar,
+        name="relevamiento_importacion_reanudar",
     ),
     path("relevamientos/<int:pk>/padron/", rel.relevamiento_padron, name="relevamiento_padron"),
     path("relevamientos/<int:pk>/padron/quitar/", rel.relevamiento_padron_quitar, name="relevamiento_padron_quitar"),

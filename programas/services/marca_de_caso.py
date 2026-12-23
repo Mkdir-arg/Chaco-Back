@@ -10,6 +10,9 @@ from django.db.models import Exists, OuterRef
 
 from programas.models import TracaFormulario
 
+#: Cuántas trazas trae el detalle del caso.
+TRAZAS_EN_PANTALLA = 50
+
 
 @dataclass(frozen=True)
 class MarcaDeCaso:
@@ -24,6 +27,16 @@ class MarcaDeCaso:
         """``Exists`` correlacionado por ``formulario_id`` (indexado), para filtrar o excluir en
         un queryset de ``Formulario``: nunca un ``IN`` con ids."""
         return Exists(TracaFormulario.objects.filter(formulario_id=OuterRef("pk"), campo=self.campo))
+
+    def traza(self, formulario, trazas):
+        """La traza de la marca, con quién y cuándo, o ``None``.
+
+        ``trazas`` son las que la pantalla ya trajo. La marca es de las más viejas: solo se
+        consulta aparte si no está ahí y el caso tiene más trazas que las traídas."""
+        encontrada = next((traza for traza in trazas if traza.campo == self.campo), None)
+        if encontrada is None and len(trazas) >= TRAZAS_EN_PANTALLA:
+            encontrada = formulario.trazas.select_related("editado_por").filter(campo=self.campo).first()
+        return encontrada
 
     def marcar(self, formulario, usuario):
         """Escribe la marca si el caso no la tiene. Idempotente."""
