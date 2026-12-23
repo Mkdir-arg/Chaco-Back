@@ -6,6 +6,7 @@ from programas.views import configuracion as cfg
 from programas.views import cupo as cpo
 from programas.views import dashboard_becas as dsh
 from programas.views import diseno as dis
+from programas.views import edicion_respuestas as ers
 from programas.views import eliminacion as eli
 from programas.views import importaciones as imp
 from programas.views import inicio_becas as ini
@@ -209,6 +210,7 @@ urlpatterns = [
     path("revision/relevamiento/<int:relevamiento_pk>/", rev.revision_formularios, name="revision_formularios"),
     path("revision/relevamiento/<int:pk>/terminar/", rev.relevamiento_terminar, name="revision_terminar"),
     path("revision/formulario/<int:pk>/", rev.formulario_detalle, name="formulario_detalle"),
+    path("revision/formulario/<int:pk>/respuestas/", ers.formulario_respuestas, name="formulario_respuestas"),
     path("revision/formulario/<int:pk>/validar-sis/", rev.formulario_validar_sis, name="formulario_validar_sis"),
     path("revision/formulario/<int:pk>/aprobar/", rev.formulario_aprobar, name="formulario_aprobar"),
     path(

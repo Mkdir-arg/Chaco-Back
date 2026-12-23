@@ -6,6 +6,7 @@ Vive fuera de `programas/views/` y no importa nada de vistas: lo usan servicios,
 
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 
@@ -53,3 +54,25 @@ def entero_de_parametro(valor, max_digitos=None):
     if max_digitos is not None and len(texto) > max_digitos:
         return None
     return int(texto)
+
+
+def next_valido(request):
+    """El ``next`` de la request, solo si es una ruta interna de ``/becas/``.
+
+    TIT-9 / DE-3. ``destino_seguro`` descarta lo que apunte a otro host o a otro esquema
+    (``//malo.tld/x``, ``javascript:…``) y el prefijo descarta el resto del sistema, así que el
+    volver del caso nunca puede llevar afuera. Cualquier otra cosa devuelve ``""`` y el
+    llamador cae en el destino de siempre.
+    """
+    return destino_seguro(request, "", desde=("GET",), prefijo="/becas/")
+
+
+def query_next(request):
+    """``"?next=…"`` para pegar a una URL, o ``""`` si no hay origen válido."""
+    siguiente = next_valido(request)
+    return f"?{urlencode({'next': siguiente})}" if siguiente else ""
+
+
+def url_del_caso(request, formulario):
+    """URL del caso conservando el origen: los POST vuelven a donde estaba el usuario."""
+    return reverse("becas:formulario_detalle", args=[formulario.pk]) + query_next(request)
