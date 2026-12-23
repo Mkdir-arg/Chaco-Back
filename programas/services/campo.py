@@ -93,6 +93,11 @@ CODE_GRACIA_VENCIDA = "GRACIA_VENCIDA"
 PREFIJO_RELOJ_ADELANTADO = "Reloj del teléfono adelantado "
 RELOJ_ADELANTADO = PREFIJO_RELOJ_ADELANTADO + "{minutos} min (capturado_en recibido: {recibido})."
 
+#: Lo que ``edicion_respuestas`` necesita reconocer al recalcular.
+PREFIJO_DESCARTE = "Se descartó la respuesta a "
+PREFIJO_SEXO_DESCONOCIDO = "El sexo de la persona llegó como "
+OBSERVACION_SIN_GPS = "El segmento pide ubicación GPS y la carga llegó sin coordenadas."
+
 
 def mensaje_pausa(relevamiento):
     """El texto de la pausa de ``iniciar``/``finalizar``/alta, o ``None``."""
@@ -255,7 +260,7 @@ def revisar_carga(formulario, relevamiento=None, identidad=None, par_coherente=N
         observaciones.append(f"La respuesta «{clave}» no pertenece a la definición del canal app.")
 
     for clave in sorted(set(respuestas) - set(efectivas)):
-        observaciones.append(f"Se descartó la respuesta a «{_etiqueta(definicion, clave)}»: no correspondía pedirla.")
+        observaciones.append(f"{PREFIJO_DESCARTE}«{_etiqueta(definicion, clave)}»: no correspondía pedirla.")
 
     for campo in campos_de(definicion):
         clave = campo.get("clave")
@@ -284,12 +289,12 @@ def revisar_carga(formulario, relevamiento=None, identidad=None, par_coherente=N
         # legajo: la persona queda sin sexo y nadie sabe por qué. El legajo
         # acepta F, M y X (no binario); lo que se observa es lo que no es
         # ninguno de los tres, no «lo que no es F ni M».
-        observaciones.append(f"El sexo de la persona llegó como «{sexo}» y no es un valor conocido: quedó sin cargar.")
+        observaciones.append(f"{PREFIJO_SEXO_DESCONOCIDO}«{sexo}» y no es un valor conocido: quedó sin cargar.")
 
     if _requiere_gps(relevamiento or formulario.relevamiento) and (
         formulario.gps_lat is None or formulario.gps_lng is None
     ):
-        observaciones.append("El segmento pide ubicación GPS y la carga llegó sin coordenadas.")
+        observaciones.append(OBSERVACION_SIN_GPS)
 
     return Revision(respuestas=efectivas, observaciones=observaciones)
 
@@ -668,7 +673,7 @@ def _descartes_en_filas(grupo, crudas, efectivas):
         for clave in sorted(set(cruda) - set(efectiva) - {"_fila"}):
             if not _vacio(cruda[clave]):
                 observaciones.append(
-                    f"Se descartó la respuesta a «{etiquetas.get(clave, clave)}» en {etiqueta_de_fila(grupo, numero)}: "
+                    f"{PREFIJO_DESCARTE}«{etiquetas.get(clave, clave)}» en {etiqueta_de_fila(grupo, numero)}: "
                     "no correspondía pedirla."
                 )
     return observaciones

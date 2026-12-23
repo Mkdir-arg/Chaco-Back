@@ -617,6 +617,11 @@ def formulario_detalle(request, pk):
             # quedaba con datos nuevos y el historial diciendo que no pasó nada.
             with transaction.atomic():
                 if cambios:
+                    # El caso se guarda entero: sin esto se pisaría una edición de respuestas hecha en el medio.
+                    formulario.refresh_from_db(
+                        fields=["respuestas", "data", "observaciones_carga", "estado"],
+                        from_queryset=Formulario.objects.select_for_update(),
+                    )
                     form.save()
                     sincronizar_desde_legacy(formulario)  # las respuestas por clave siguen a las columnas
                     resolver_ciudadano_offline(formulario)

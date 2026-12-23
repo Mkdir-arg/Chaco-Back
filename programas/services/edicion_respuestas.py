@@ -10,9 +10,10 @@ from django.db import transaction
 
 from programas.models import Formulario
 from programas.services.becas import carga_anonima_sin_aprobar, registrar_traza
-from programas.services.campo import revisar_carga
+from programas.services.campo import OBSERVACION_SIN_GPS, PREFIJO_DESCARTE, PREFIJO_SEXO_DESCONOCIDO, revisar_carga
 from programas.services.filas import celdas, id_de_fila
-from programas.services.foto_campos import claves_de_respuesta
+from programas.services.firma import es_firmante, texto_del_firmante
+from programas.services.foto_campos import claves_de_respuesta, repetibles_de
 from programas.services.identidad import casos_validados_de
 from programas.services.respuestas import (
     aplicar,
@@ -54,33 +55,65 @@ def editar_respuestas(formulario, respuestas, usuario):
         raise ValidationError(motivo)
     definicion = formulario.definicion
     anteriores = formulario.respuestas or {}
-    _exigir_filas_con_archivo(formulario, anteriores, respuestas)
     conocidas = claves_de_respuesta(definicion)
     formulario.respuestas = {
         **{clave: valor for clave, valor in anteriores.items() if clave not in conocidas},
         **{clave: valor for clave, valor in respuestas.items() if valor not in (None, "", [])},
     }
     revision = revisar_carga(formulario)
+    _exigir_filas_con_archivo(formulario, anteriores, revision.respuestas)
     cambios = _cambios(formulario, anteriores, revision.respuestas)
     if not cambios:
         formulario.respuestas = anteriores
         return 0
     formulario.respuestas = revision.respuestas
     formulario.data, _ = legacy_desde_respuestas(revision.respuestas, definicion)
-    formulario.observaciones_carga = revision.texto or None
+    formulario.observaciones_carga = _observaciones(formulario, revision)
     formulario.save(update_fields=["respuestas", "data", "observaciones_carga", "modificado"])
     return registrar_traza(formulario, usuario, cambios)
 
 
 def _exigir_filas_con_archivo(formulario, anteriores, respuestas):
-    """Quitar una fila con un archivo lo dejaría guardado y sin mostrarse."""
-    quitadas = _ids_de_filas(formulario.definicion, anteriores) - _ids_de_filas(formulario.definicion, respuestas)
-    if quitadas and quitadas & {id_de_fila(fila) for fila in formulario.adjuntos.values_list("fila", flat=True)}:
-        raise ValidationError("Una de las filas que quitaste tiene un archivo adjunto y no se puede quitar.")
+    """Quitar una fila con un archivo, u ocultar su grupo, lo dejaría guardado y sin mostrarse."""
+    definicion = formulario.definicion
+    quitadas = _filas(definicion, anteriores) - _filas(definicion, respuestas)
+    if not quitadas:
+        return
+    con_archivo = {id_de_fila(fila) for fila in formulario.adjuntos.values_list("fila", flat=True)}
+    loops = {clave for clave, fila in quitadas if fila in con_archivo}
+    if not loops:
+        return
+    _, ocultos, _ = aplicar(definicion, formulario.respuestas, fecha_de_referencia(formulario))
+    for grupo, _campos in repetibles_de(definicion):
+        if grupo["clave"] in loops & ocultos:
+            titulo = grupo.get("titulo") or grupo["clave"]
+            raise ValidationError(
+                f"Con ese cambio se oculta «{titulo}», que tiene archivos adjuntos. No se guardó nada."
+            )
+    raise ValidationError("Una de las filas que quitaste tiene un archivo adjunto y no se puede quitar.")
 
 
-def _ids_de_filas(definicion, respuestas):
-    return {id_de_fila(celda.fila) for celda in celdas(definicion, respuestas) if celda.fila}
+def _filas(definicion, respuestas):
+    """``{(clave del loop, _fila)}`` de las filas guardadas."""
+    return {(celda.grupo["clave"], id_de_fila(celda.fila)) for celda in celdas(definicion, respuestas) if celda.fila}
+
+
+def _observaciones(formulario, revision):
+    """Las del caso como quedó, sin perder las de la carga original que acá no se pueden volver a calcular.
+
+    La falta de GPS no sale de las respuestas: si el caso entró sin esa observación (el link la
+    acepta), editarlo no se la agrega."""
+    previas = (formulario.observaciones_carga or "").splitlines()
+    de_la_carga = [PREFIJO_DESCARTE]
+    if not (formulario.ciudadano and formulario.ciudadano.genero):
+        de_la_carga.append(PREFIJO_SEXO_DESCONOCIDO)
+    lineas = [linea for linea in previas if linea.startswith(tuple(de_la_carga))]
+    lineas += [
+        linea
+        for linea in revision.texto.splitlines()
+        if linea not in lineas and (linea != OBSERVACION_SIN_GPS or linea in previas)
+    ]
+    return "\n".join(lineas) or None
 
 
 def _cambios(formulario, anteriores, nuevas):
@@ -108,6 +141,8 @@ def _por_pregunta(formulario, respuestas):
 
 
 def _texto(campo, valor):
+    if es_firmante(valor):
+        return texto_del_firmante(valor)
     texto = legible(campo, valor)
     if isinstance(texto, list):
         return ", ".join(map(str, texto))
@@ -154,7 +189,7 @@ def recalcular_observaciones(formulario):
     Solo si ya tenía observaciones: un caso del link entra validado y no se le agregan."""
     if formulario.estado != Formulario.Estado.ENVIADO or not formulario.observaciones_carga:
         return
-    texto = revisar_carga(formulario).texto or None
+    texto = _observaciones(formulario, revisar_carga(formulario))
     if texto != formulario.observaciones_carga:
         formulario.observaciones_carga = texto
         formulario.save(update_fields=["observaciones_carga", "modificado"])

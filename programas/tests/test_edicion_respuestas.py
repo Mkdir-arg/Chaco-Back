@@ -4,6 +4,7 @@ from datetime import date
 from io import StringIO
 
 from django.contrib.auth.models import Group, User
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.test import TestCase
@@ -249,6 +250,90 @@ class EdicionDeRespuestasTests(TestCase):
         self._editar(caso, pg_1=None)
         self.assertEqual(caso.respuestas["pg-1"], "Marta")
 
+    def test_una_opcion_que_ya_no_existe_se_conserva_si_no_se_tocan_las_demas(self):
+        caso = self._caso({"pg-1": "EES 1", "pg-5": ["Tarde", "Noche"]})
+        self.assertContains(self.client.get(self._url(caso)), "Llegó «Tarde, Noche»")
+
+        self._editar(caso, pg_1="EES 2", pg_5=["Tarde"])
+        self.assertEqual((caso.respuestas["pg-1"], caso.respuestas["pg-5"]), ("EES 2", ["Tarde", "Noche"]))
+
+        self._editar(caso, pg_5=["Mañana"])
+        self.assertEqual(caso.respuestas["pg-5"], ["Mañana"])
+
+    def test_una_fecha_que_el_control_no_muestra_se_conserva(self):
+        foto = FOTO | {"items": [grupo("g-1", "Datos", [campo("pg-1", "Escuela"), campo("pg-2", "Ingreso", "DATE")])]}
+        caso = self._caso({"pg-1": "EES 1", "pg-2": "31/12/2020"}, foto=foto)
+        self._editar(caso, pg_1="EES 2", pg_2="")
+        self.assertEqual(caso.respuestas["pg-2"], "31/12/2020")
+        self._editar(caso, pg_2="2020-12-30")
+        self.assertEqual(caso.respuestas["pg-2"], "2020-12-30")
+
+    def test_un_grupo_de_solo_archivos_no_se_ofrece_ni_se_pierde(self):
+        foto = FOTO | {
+            "items": [
+                grupo("g-1", "Datos", [campo("pg-1", "Escuela")]),
+                grupo("g-docs", "Documentos", [campo("cp-doc", "Documento", "ARCHIVO")], repetible={}),
+            ]
+        }
+        filas = [{"_fila": F1, "cp-doc": "a.jpg"}, {"_fila": F2, "cp-doc": "b.jpg"}]
+        caso = self._caso({"pg-1": "EES 1", "g-docs": filas}, foto=foto)
+        AdjuntoFormulario.objects.create(formulario=caso, clave="cp-doc", fila=F1, archivo=ContentFile(b"x", "a.jpg"))
+        self.assertNotContains(self.client.get(self._url(caso)), "g-docs__filas")
+
+        self._editar(caso, pg_1="EES 2")
+
+        self.assertEqual((caso.respuestas["pg-1"], caso.respuestas["g-docs"]), ("EES 2", filas))
+        self.assertEqual(self._trazas(caso), [("Escuela", "EES 1", "EES 2")])
+
+    def test_una_fila_que_solo_tiene_un_archivo_no_cuenta_como_quitada(self):
+        for fila in ({"_fila": F1}, {"_fila": F1, "cp-dni": "dni.jpg"}):
+            with self.subTest(fila=fila):
+                caso = self._caso({"pg-1": "EES 1", "g-hogar": [fila]})
+                AdjuntoFormulario.objects.create(
+                    formulario=caso, clave="cp-dni", fila=F1, archivo=ContentFile(b"x", "d.jpg")
+                )
+                self._editar(caso, pg_1="EES 2")
+                self.assertEqual((caso.respuestas["pg-1"], caso.respuestas["g-hogar"]), ("EES 2", [fila]))
+                caso.delete()
+                Ciudadano.objects.all().delete()
+
+    def test_ocultar_un_grupo_con_archivos_dice_por_que_no_se_guarda(self):
+        hogar = FOTO["items"][2] | {"condicion": si("pg-2", "es", "Sí")}
+        foto = FOTO | {"items": [*FOTO["items"][:2], hogar]}
+        caso = self._caso({"pg-1": "E", "pg-2": "Sí", "g-hogar": [{"_fila": F1, "cp-nombre": "Eva"}]}, foto=foto)
+        AdjuntoFormulario.objects.create(formulario=caso, clave="cp-dni", fila=F1, archivo=ContentFile(b"x", "d.jpg"))
+        respuesta = self._editar(caso, pg_2="No")
+        self.assertContains(respuesta, "se oculta «Hogar», que tiene archivos adjuntos")
+        self.assertEqual(caso.respuestas["pg-2"], "Sí")
+
+    def test_ocultar_una_firma_deja_en_la_traza_quien_firmo(self):
+        firma = campo("cp-fi", "Firma", "FIRMA", condicion=si("pg-2", "es", "Sí"))
+        trabaja = campo("pg-2", "¿Trabaja?", "SELECTOR", opciones=["Sí", "No"])
+        foto = FOTO | {"items": [grupo("g-1", "Datos", [trabaja, firma])]}
+        firmante = {"nombre": "Ana Gómez", "dni": "30111222", "firmado": "2026-12-01T15:20:00-03:00"}
+        caso = self._caso({"pg-2": "Sí"}, foto=foto)
+        caso.respuestas["cp-fi"] = firmante
+        caso.save(update_fields=["respuestas"])
+        self._editar(caso, pg_2="No")
+        self.assertIn(("Firma", "Ana Gómez · DNI 30111222 · 01/12/2026 15:20", ""), self._trazas(caso))
+
+    def test_editar_no_borra_ni_agrega_observaciones_que_no_salen_de_las_respuestas(self):
+        sexo = "El sexo de la persona llegó como «Z» y no es un valor conocido: quedó sin cargar."
+        descarte = "Se descartó la respuesta a «Horas por semana»: no correspondía pedirla."
+        Segmento.objects.update(requiere_gps=True)
+        caso = self._caso({"pg-1": "EES 1"})
+        Formulario.objects.filter(pk=caso.pk).update(observaciones_carga=f"{sexo}\n{descarte}")
+        caso.refresh_from_db()
+
+        self._editar(caso, pg_1="EES 2")
+        self.assertEqual(set(caso.observaciones_carga.splitlines()), {sexo, descarte})
+        self._corregir_contacto(caso, celular="222")
+        self.assertEqual(set(caso.observaciones_carga.splitlines()), {sexo, descarte})
+
+        Ciudadano.objects.filter(pk=caso.ciudadano_id).update(genero="F")
+        self._editar(caso, pg_1="EES 3")
+        self.assertEqual(caso.observaciones_carga, descarte)
+
     def test_filas_con_traza_por_celda_y_su_archivo_intacto(self):
         filas = [{"_fila": F1, "cp-nombre": "Luis", "cp-dni": "dni.jpg"}, {"_fila": F2, "cp-nombre": "Eva"}]
         caso = self._caso({"pg-1": "EES 1", "g-hogar": filas})
@@ -296,6 +381,20 @@ class EdicionDeRespuestasTests(TestCase):
         self._editar(caso, pg_2="Resistencia")
         self.assertEqual(caso.respuestas["pg-2"], "Resistencia")
         self.assertIsNone(caso.observaciones_carga)
+
+        # Una localidad de otra provincia: el navegador no la ofrece y manda el control vacío.
+        formosa = Provincia.objects.create(nombre="Formosa")
+        Localidad.objects.create(
+            nombre="Clorinda", municipio=Municipio.objects.create(nombre="Pilcomayo", provincia=formosa)
+        )
+        cache.clear()
+        caso.respuestas["pg-2"] = "Clorinda"
+        caso.save(update_fields=["respuestas"])
+        self.assertContains(self.client.get(self._url(caso)), "Llegó «Clorinda»")
+        self._editar(caso, pg_2="")
+        self.assertEqual(caso.respuestas["pg-2"], "Clorinda")
+        self._editar(caso, pg_1="Formosa", pg_2="")
+        self.assertNotIn("pg-2", caso.respuestas)
 
     # --- Contacto y apoderado -------------------------------------------------
     def _corregir_contacto(self, caso, **datos):
