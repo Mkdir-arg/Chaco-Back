@@ -28,8 +28,8 @@ incluye al lado del badge de estado de la convocatoria (listado, detalle), del r
 `info` «Convocatoria informativa» y sin las secciones de SIIS ni «Acciones de revisión». El check
 se dibuja solo con `programas/templates/programas/becas/_ocupa_cupo_campo.html` (`field`) en las
 **tres** pantallas que guardan la convocatoria —pantalla de alta, modal del listado y edición del
-detalle—: un checkbox que no viaja en el POST se lee como falso. Se congela con el alcance
-(BEC-06). En el dashboard la fila suma el mismo badge en `becas-dashboard.js`, y Pendientes y Cupo
+detalle—: un checkbox que no viaja en el POST se lee como falso. Se deshabilita con el primer
+inscripto (el segmento y el subsegmento, ya con el primer relevamiento). En el dashboard la fila suma el mismo badge en `becas-dashboard.js`, y Pendientes y Cupo
 muestran «—» y «no ocupa cupo».
 
 Un módulo nuevo arma **su propio** parcial de badges con el mismo patrón:

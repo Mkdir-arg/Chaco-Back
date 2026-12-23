@@ -13,6 +13,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, F, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -440,6 +441,18 @@ class ConvocatoriaUpdateView(CapacidadRequeridaMixin, LoginRequiredMixin, Update
         return reverse("becas:convocatoria_detalle", kwargs={"pk": self.object.pk})
 
     def form_valid(self, form):
+        if "ocupa_cupo" not in form.changed_data:
+            return self._guardar(form)
+        with transaction.atomic():
+            # Una inscripción que entra mientras se guarda toma el candado del relevamiento
+            # (`Formulario.save`): con él tomado, se vuelve a mirar que siga sin inscriptos.
+            list(self.object.relevamientos.select_for_update().order_by("pk").values_list("pk", flat=True))
+            if not any(self.object.inscriptos_por_relevamiento()):
+                return self._guardar(form)
+        form.add_error("ocupa_cupo", Convocatoria.OCUPA_CUPO_CONGELADO)
+        return self.form_invalid(form)
+
+    def _guardar(self, form):
         messages.success(self.request, "Convocatoria actualizada.")
         respuesta = super().form_valid(form)
         if self.object.activo and ({"fecha_fin", "activo"} & set(form.changed_data)):
