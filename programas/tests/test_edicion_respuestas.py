@@ -353,6 +353,54 @@ class EdicionDeRespuestasTests(TestCase):
             [caso.respuestas.get(clave) for clave in ("pg-2", "pg-5", "g-hogar")], ["Quizás", ["Tarde"], filas]
         )
 
+    def test_lo_que_depende_de_un_grupo_que_no_se_ofrece_se_conserva(self):
+        docs = grupo("g-docs", "Documentos", [campo("cp-doc", "Documento", "ARCHIVO")], repetible={})
+        con_docs = si("g-docs", "ge", 1)
+        turnos = campo("pg-5", "Turnos", "SELECTOR_MULTIPLE", opciones=["Mañana", "Tarde"], condicion=con_docs)
+        datos = grupo("g-1", "Datos", [campo("pg-1", "Escuela"), turnos])
+        foto = FOTO | {"items": [docs, datos, FOTO["items"][2] | {"condicion": con_docs}]}
+        guardadas = {
+            "pg-1": "E",
+            "pg-5": ["Tarde"],
+            "g-docs": [{"_fila": F1, "cp-doc": "a.jpg"}],
+            "g-hogar": [{"_fila": F2, "cp-nombre": "Eva"}],
+        }
+        caso = self._caso(guardadas, foto=foto)
+
+        self._editar(caso, **{"pg-1": "E2", "pg-5": None, "g-hogar__filas": None})
+
+        self.assertEqual(self._trazas(caso), [("Escuela", "E", "E2")])
+
+    def test_un_numero_mal_cargado_se_puede_corregir_y_vaciar(self):
+        for guardada, enviado, queda in (("veinte", "0", 0), ("20.5", "", None), ("20.5", "21", 21), ("05", "", None)):
+            with self.subTest(guardada=guardada, enviado=enviado):
+                caso = self._caso({"pg-1": "E", "pg-2": "Sí", "pg-3": guardada})
+                self._editar(caso, pg_3=enviado)
+                self.assertEqual(caso.respuestas.get("pg-3"), queda)
+                caso.delete()
+                Ciudadano.objects.all().delete()
+
+    def test_corregir_algo_que_depende_de_un_numero_mal_cargado(self):
+        horas = campo("pg-3", "Horas", "INT")
+        turnos = campo(
+            "pg-5", "Turnos", "SELECTOR_MULTIPLE", opciones=["Mañana", "Tarde"], condicion=si("pg-3", "ge", 18)
+        )
+        foto = FOTO | {"items": [grupo("g-1", "Datos", [horas, turnos])]}
+        caso = self._caso({"pg-3": "20.5", "pg-5": ["Tarde"]}, foto=foto)
+        self._editar(caso, pg_5=["Mañana"])
+        self.assertEqual((caso.respuestas["pg-3"], caso.respuestas["pg-5"]), ("20.5", ["Mañana"]))
+
+    def test_despues_de_un_rechazo_lo_escondido_sigue_estando(self):
+        hogar = FOTO["items"][2] | {"condicion": si("pg-2", "es", "Sí")}
+        foto = FOTO | {"items": [*FOTO["items"][:2], hogar]}
+        fila = {"_fila": F1, "cp-nombre": "Eva"}
+        caso = self._caso({"pg-1": "E", "pg-2": "Sí", "pg-3": 20, "g-hogar": [fila]}, foto=foto)
+        AdjuntoFormulario.objects.create(formulario=caso, clave="cp-dni", fila=F1, archivo=ContentFile(b"x", "d.jpg"))
+        escondidos = {"pg-3": None, "g-hogar__filas": None, f"cp-nombre__{F1}": None}
+        respuesta = self._editar(caso, pg_2="No", **escondidos)
+        form = respuesta.context["form"]
+        self.assertEqual((form["pg-3"].value(), form[f"cp-nombre__{F1}"].value()), ("20", "Eva"))
+
     def test_un_numero_que_el_control_no_devuelve_igual_se_conserva(self):
         for guardada, reenvio in ((" 20 ", ""), ("20.5", "20.5")):
             with self.subTest(guardada=guardada):

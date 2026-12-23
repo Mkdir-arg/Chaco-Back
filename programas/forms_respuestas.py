@@ -1,5 +1,6 @@
 """El formulario para editar las respuestas de un caso en revisión (#1476)."""
 
+import re
 from datetime import date
 
 from django import forms
@@ -18,6 +19,8 @@ MENSAJE_CAMBIO_EN_EL_MEDIO = (
     "Las respuestas del caso cambiaron mientras esta pantalla estaba abierta. Volvé al caso y editalas de nuevo."
 )
 _VACIOS = (None, "", [])
+#: Lo que acepta un ``<input type="number">``.
+_NUMERO_HTML = re.compile(r"-?\d*\.?\d+([eE][-+]?\d+)?")
 
 
 class RespuestasCasoForm(RespuestasDisenoForm):
@@ -32,12 +35,12 @@ class RespuestasCasoForm(RespuestasDisenoForm):
 
     version = forms.CharField(widget=forms.HiddenInput)
 
-    def __init__(self, *args, caso, catalogos=None, **kwargs):
+    def __init__(self, data=None, *, caso, catalogos=None):
         self._caso = caso
         self.catalogos = catalogos
         self.hoy = fecha_de_referencia(caso)
         self._conservar = {}
-        self._reenvio = {}  # {nombre: lo que manda el control de una respuesta que no puede mostrar, si no lo tocan}
+        self._reenvio = {}  # {nombre: lo que manda, si no lo tocan, el control de una respuesta que no muestra igual}
         self._provincias = {}  # {nombre de la localidad: (nombre de su provincia, la guardada)}
         self._loops_fijos = set()
         guardadas = caso.respuestas or {}
@@ -45,7 +48,7 @@ class RespuestasCasoForm(RespuestasDisenoForm):
         self._mal_armadas = {clave for clave, _ in problemas_de_forma(caso.definicion, guardadas)}
         self.foto = caso.definicion
         self._vistas_al_abrir = self._a_la_vista(guardadas)
-        super().__init__(*args, foto=caso.definicion, guardadas=guardadas, **kwargs)
+        super().__init__(data.copy() if data else None, foto=caso.definicion, guardadas=guardadas)
         self.huella = huella_definicion(guardadas)
         self.initial["version"] = self.huella
         self._grupos = [grupo for grupo in self._grupos if self._tiene_campos(grupo)]
@@ -75,6 +78,13 @@ class RespuestasCasoForm(RespuestasDisenoForm):
             return {"tipo": "loop", "clave": grupo["clave"], "campos": []}
         return super()._preparar_loop(grupo, guardadas)
 
+    def _ids_de_filas(self, clave_loop, guardadas):
+        nombre = f"{clave_loop}__filas"
+        if self.is_bound and nombre not in self.data:
+            # Un grupo a la vista siempre manda sus filas, aunque sean ninguna: este estaba escondido.
+            self.data[nombre] = ",".join(str(fila["_fila"]) for fila in filas_de(guardadas))
+        return super()._ids_de_filas(clave_loop, guardadas)
+
     def _field_de(self, item, nombre, guardada):
         field = _field_para_campo(item, self.catalogos)
         if item.get("fuente_opciones") == "localidad" and self.catalogos:
@@ -87,12 +97,24 @@ class RespuestasCasoForm(RespuestasDisenoForm):
             widget = forms.Textarea(attrs={"class": INPUT_CLASS, "rows": 3}) if varias_lineas else field.widget
             field = forms.CharField(label=field.label, max_length=max(500, len(str(guardada))), widget=widget)
         self._conservar[nombre] = guardada
+        reenvio = guardada if isinstance(guardada, list) else [str(guardada)]
         if not self._se_puede_mostrar(field, nombre, guardada):
             valor = ", ".join(map(str, guardada)) if isinstance(guardada, list) else guardada
             field.help_text = f"Llegó «{valor}», que no es una respuesta válida. Queda así si no la corregís."
-            marcadas = guardada if isinstance(guardada, list) and hasattr(field, "choices") else []
-            self._reenvio[nombre] = {str(valor) for valor in marcadas if field.valid_value(valor)}
+            reenvio = self._reenvio[nombre] = self._lo_que_muestra(field, reenvio)
+        if self.is_bound and nombre not in self.data and not isinstance(field, forms.MultipleChoiceField):
+            self.data.setlist(nombre, reenvio)  # estaba escondido: solo un selector múltiple puede no viajar vacío
         return field
+
+    @staticmethod
+    def _lo_que_muestra(field, valores):
+        """De una respuesta que no cierra, lo que el control igual muestra y vuelve a mandar."""
+        if isinstance(field, forms.MultipleChoiceField):
+            return [str(valor) for valor in valores if field.valid_value(valor)]
+        if isinstance(field, forms.IntegerField) and _NUMERO_HTML.fullmatch(valores[0]):
+            field.widget.attrs["step"] = "any"  # con el paso por defecto no deja corregir un decimal
+            return valores
+        return []
 
     def _se_puede_mostrar(self, field, nombre, guardada):
         """Si el control dibuja la respuesta guardada, y por lo tanto la vuelve a mandar igual."""
@@ -116,7 +138,7 @@ class RespuestasCasoForm(RespuestasDisenoForm):
             field.widget.attrs["data-geo-provincia"] = f"{clave_provincia}{fila}"
             respuestas = self._fila_guardada(fila.removeprefix("__")) if fila else self.guardadas
             self._provincias[nombre] = (f"{clave_provincia}{fila}", respuestas.get(clave_provincia))
-        field.widget.attrs["data-geo-valor"] = (self.data.get(nombre) if self.is_bound else guardada) or ""
+        field.widget.attrs["data-geo-valor"] = (self.data.get(nombre, guardada) if self.is_bound else guardada) or ""
 
     def _fila_guardada(self, id_fila):
         filas = (fila for clave in self._ids_por_loop for fila in filas_de(self.guardadas.get(clave)))
@@ -139,24 +161,23 @@ class RespuestasCasoForm(RespuestasDisenoForm):
 
     def clean(self):
         for nombre in self._reenvio:
-            if nombre in self.errors and self.data.get(nombre) == str(self._conservar[nombre]):
-                del self.errors[nombre]  # el control la mostró y la devolvió tal como estaba
+            if nombre in self.errors and self._quedo_igual(nombre):
+                del self.errors[nombre]
         return super().clean()
 
     def _respuestas_de(self, cleaned):
         cleaned = dict(cleaned)
-        # Lo que el navegador tuvo a la vista: evaluó las condiciones con lo que mandó, no con lo guardado,
-        # y lo que escondió no viajó.
-        a_la_vista = self._a_la_vista({**self._fijas, **super()._respuestas_de(cleaned)})
-        for nombre, guardada in self._conservar.items():
-            if nombre not in self.errors and (nombre not in a_la_vista or self._quedo_igual(nombre, cleaned)):
-                cleaned[nombre] = guardada
+        multiples = {nombre for nombre in self._conservar if isinstance(self.fields[nombre], forms.MultipleChoiceField)}
+        iguales = {nombre for nombre in self._reenvio if self._quedo_igual(nombre)}
+        # Un selector múltiple que no viajó puede estar vacío o escondido. El navegador evalúa las condiciones
+        # con lo que muestra, no con lo guardado, y no conoce las filas de los grupos que no se ofrecen.
+        mostrado = cleaned | {n: self._conservar[n] for n in iguales - multiples if self._reenvio[n]}
+        fijas = {clave: valor for clave, valor in self._fijas.items() if clave not in self._loops_fijos}
+        escondidos = multiples - self._a_la_vista({**fijas, **super()._respuestas_de(mostrado)})
+        cleaned |= {nombre: self._conservar[nombre] for nombre in iguales | escondidos}
         respuestas = {**self._fijas, **super()._respuestas_de(cleaned)}
         for clave in self._ids_por_loop:
-            if clave in a_la_vista:
-                self._conservar_en_filas(clave, respuestas[clave])
-            else:
-                respuestas[clave] = [dict(fila) for fila in filas_de(self.guardadas.get(clave))]
+            self._conservar_en_filas(clave, respuestas[clave])
         return respuestas
 
     def _a_la_vista(self, respuestas):
@@ -171,30 +192,29 @@ class RespuestasCasoForm(RespuestasDisenoForm):
         }
         return (claves - set(ocultos)) | celdas_visibles
 
-    def _quedo_igual(self, nombre, cleaned):
-        """Si nadie corrigió una respuesta que el formulario no devuelve tal como está guardada."""
-        enviada = cleaned.get(nombre)
-        if nombre not in self._reenvio:
-            sin_enviar = nombre not in self.data and not isinstance(self.fields[nombre], forms.MultipleChoiceField)
-            return sin_enviar and enviada in _VACIOS
+    def _quedo_igual(self, nombre):
+        """Si nadie tocó una respuesta que el control no muestra tal como está guardada."""
         if nombre in self._provincias:
             provincia, guardada = self._provincias[nombre]
-            cambio = provincia in self.fields and (cleaned.get(provincia) or "") != (guardada or "")
-            if cambio and not self._quedo_igual(provincia, cleaned):
-                return False  # con otra provincia, la localidad vieja ya no vale
-        return set(enviada if isinstance(enviada, list) else filter(None, [enviada])) == self._reenvio[nombre]
+            if provincia in self.fields and self.data.get(provincia, "") != (guardada or ""):
+                if provincia not in self._reenvio or not self._quedo_igual(provincia):
+                    return False  # con otra provincia, la localidad vieja ya no vale
+        return {valor for valor in self.data.getlist(nombre) if valor} == set(self._reenvio[nombre])
+
+    @cached_property
+    def _claves_editables(self):
+        return {campo["clave"] for campo in todos_los_campos(self.foto) if self._se_edita(campo)}
 
     @cached_property
     def _filas_propias(self):
         """Las filas guardadas que no están vacías aunque no quede nada para editar: tienen un archivo, o ya
         habían llegado sin respuestas."""
         con_adjunto = {id_de_fila(fila) for fila in self._caso.adjuntos.values_list("fila", flat=True)}
-        editables = {campo["clave"] for campo in todos_los_campos(self.foto) if self._se_edita(campo)}
         propias = set()
         for clave in self._ids_por_loop:
             for fila in filas_de(self.guardadas.get(clave)):
                 respondidas = {item for item, valor in fila.items() if item != "_fila" and valor not in _VACIOS}
-                if respondidas - editables or not respondidas or id_de_fila(fila["_fila"]) in con_adjunto:
+                if respondidas - self._claves_editables or not respondidas or id_de_fila(fila["_fila"]) in con_adjunto:
                     propias.add(str(fila["_fila"]))
         return propias
 
@@ -204,8 +224,7 @@ class RespuestasCasoForm(RespuestasDisenoForm):
 
     def _conservar_en_filas(self, clave, filas):
         """Lo que no se edita de cada fila (un archivo) sigue en su fila."""
-        editables = {campo["clave"] for campo in todos_los_campos(self.foto) if self._se_edita(campo)}
         previas = {str(fila["_fila"]): fila for fila in filas_de(self.guardadas.get(clave))}
         for fila in filas:
             previa = previas.get(str(fila["_fila"]), {})
-            fila.update({item: valor for item, valor in previa.items() if item not in editables})
+            fila.update({item: valor for item, valor in previa.items() if item not in self._claves_editables})
