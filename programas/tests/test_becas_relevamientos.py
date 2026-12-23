@@ -169,6 +169,14 @@ class AltaRelevamientoTests(_BaseRelevTest):
     cuenta nada.
     """
 
+    def setUp(self):
+        super().setUp()
+        # Con el link público el form suma ``tipo`` y Django valida su CheckConstraint
+        # contra la base dentro de un savepoint propio, que no es el que se mide acá.
+        Group.objects.get(name=ROL_ADMIN).permissions.remove(
+            Permission.objects.get(codename=rbac.codename_de("becas.relevamiento.publico"))
+        )
+
     def _savepoints(self, datos):
         self.client.force_login(self.admin)
         with CaptureQueriesContext(connection) as capturadas:
@@ -952,6 +960,9 @@ class ConvocatoriaDetalleAlcanceTests(_BaseRelevTest):
         self.assertEqual(resp.context["n_beneficiarios"], 2)
 
     def test_sin_la_capacidad_el_admin_tampoco_ve_los_casos_del_link_publico(self):
+        Group.objects.get(name=ROL_ADMIN).permissions.remove(
+            Permission.objects.get(codename=rbac.codename_de("becas.relevamiento.publico"))
+        )
         resp = self._detalle(self.admin)
 
         self.assertEqual({f.pk for f in resp.context["beneficiarios"]}, {self.caso_territorial.pk})

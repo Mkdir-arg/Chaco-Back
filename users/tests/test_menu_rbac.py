@@ -10,10 +10,8 @@ from core import rbac
 from users.models import RolMeta
 from users.tests.test_rbac import _perm, render_sidebar
 
-_CAPS_OPERADOR = [
+_CAPS_MENU_ACOTADO = [
     "ciudadano.ver",
-    # SEC-20 / D-20 (PM, 08-oct-2026): la exportación del padrón es capacidad propia y
-    # se siembra a quien tiene `ciudadano.ver`, así que el Operador la conserva.
     "ciudadano.exportar",
     "reporte.ver",
     "config.administrar",
@@ -22,29 +20,15 @@ _CAPS_OPERADOR = [
 ]
 
 
-class OperadorBackofficeSeedTests(TestCase):
-    """#59 — el seed crea el rol 'Operador de backoffice' idempotente."""
-
-    def test_seed_crea_operador_con_caps_exactas(self):
-        call_command("seed_rbac", verbosity=0, stdout=StringIO())
-        g = Group.objects.get(name="Operador de backoffice")
-        self.assertCountEqual(rbac.capacidades_de_grupo(g), _CAPS_OPERADOR)
-        self.assertFalse(g.meta.protegido)
-        self.assertEqual(g.meta.categoria, rbac.CATEGORIA_BACKOFFICE)
-
-    def test_seed_idempotente(self):
-        call_command("seed_rbac", verbosity=0, stdout=StringIO())
-        call_command("seed_rbac", verbosity=0, stdout=StringIO())
-        g = Group.objects.get(name="Operador de backoffice")  # no duplica
-        self.assertCountEqual(rbac.capacidades_de_grupo(g), _CAPS_OPERADOR)
-
-
 class MenuRestringidoTests(TestCase):
     """#59 — el sidebar se gobierna por capacidades (ítems gateados)."""
 
     def setUp(self):
         call_command("seed_rbac", verbosity=0, stdout=StringIO())
-        self.rol = Group.objects.get(name="Operador de backoffice")
+        # Un rol de menú acotado, armado a mano: el seed ya no trae ninguno (Cambio 674).
+        self.rol = Group.objects.create(name="Menú acotado")
+        RolMeta.objects.create(grupo=self.rol, categoria=rbac.CATEGORIA_BACKOFFICE)
+        self.rol.permissions.set([_perm(c) for c in _CAPS_MENU_ACOTADO])
         self.user = User.objects.create_user("op", password="x")
         self.user.groups.add(self.rol)
 

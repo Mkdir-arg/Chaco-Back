@@ -8,7 +8,6 @@ from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, Permission, User
-from django.contrib.contenttypes.models import ContentType
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.core import mail
 from django.core.cache import cache
@@ -41,7 +40,7 @@ from programas.models import (
 )
 from programas.views.cupo import promover_lista_espera_view
 from programas.views.revision import formulario_aprobar, formulario_rechazar, formulario_reenviar_aviso
-from users.models import Capacidad, RolMeta
+from users.models import RolMeta
 
 
 class _BaseRevisionTest(TestCase):
@@ -1464,16 +1463,13 @@ class BandejasPaginadasTests(_BaseRevisionTest):
         )
         caso_publico = Formulario.objects.create(relevamiento=rel_publico, celular="3624777777")
 
+        permiso = Permission.objects.get(codename=rbac.codename_de("becas.relevamiento.publico"))
+        Group.objects.get(name=ROL_ADMIN).permissions.remove(permiso)
+
         resp = self.client.get(reverse("becas:revision"))
         self.assertEqual(resp.context["page_obj"].paginator.count, 62)
         self.assertNotIn(caso_publico.pk, [f.pk for f in resp.context["formularios"]])
 
-        content_type = ContentType.objects.get_for_model(Capacidad)
-        permiso, _ = Permission.objects.get_or_create(
-            content_type=content_type,
-            codename=rbac.codename_de("becas.relevamiento.publico"),
-            defaults={"name": "Formulario público"},
-        )
         Group.objects.get(name=ROL_ADMIN).permissions.add(permiso)
 
         resp = self.client.get(reverse("becas:revision"))

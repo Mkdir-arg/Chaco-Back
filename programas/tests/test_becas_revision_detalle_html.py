@@ -39,15 +39,11 @@ from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from django.contrib.auth.models import Group, Permission
-from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 
-from core import rbac
 from legajos.models import Ciudadano
-from programas.management.commands.seed_becas import ROL_ADMIN
 from programas.models import (
     AdjuntoFormulario,
     EnvioSIIS,
@@ -59,7 +55,6 @@ from programas.models import (
     TracaFormulario,
     ValidacionSIS,
 )
-from users.models import Capacidad
 
 from .test_becas_revision import _BaseRevisionTest
 
@@ -164,13 +159,8 @@ class RenderDelDetalleTests(_BaseRevisionTest):
         """Caso cargado por el link público: el relevamiento cambia de tipo y con
         él las migas, el origen y el badge de canal.
 
-        `becas.relevamiento.publico` es **opt-in** (RN-P13): ni siquiera el rol
-        de administración de Becas la trae sembrada, así que hay que tildarla o
-        el caso da 403 antes de renderizar."""
-        ct = ContentType.objects.get_for_model(Capacidad)
-        Group.objects.get(name=ROL_ADMIN).permissions.add(
-            Permission.objects.get(codename=rbac.codename_de("becas.relevamiento.publico"), content_type=ct)
-        )
+        El rol de administración de Becas trae sembrada `becas.relevamiento.publico`
+        (RN-P13); sin ella el caso da 403 antes de renderizar."""
         self.rel_a.tipo = Relevamiento.Tipo.PUBLICO
         self.rel_a.territorial = None
         self.rel_a.save(update_fields=["tipo", "territorial"])

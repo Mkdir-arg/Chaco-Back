@@ -53,7 +53,7 @@ from users.services.territoriales import (
 # para el mensaje de error). Son roles de backoffice y no llevan segmento: los da
 # de alta el admin del programa. ``referente`` es el Coordinador Regional que queda
 # a cargo de un subsegmento —así lo llama la UI de segmentos—, no el rol
-# "Becas — Referente".
+# "Becas — Asistente de Coordinador".
 logger = logging.getLogger(__name__)
 
 ROLES_BACKOFFICE = {
