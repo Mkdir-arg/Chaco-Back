@@ -113,19 +113,18 @@ class RbacBecasTests(TestCase):
                 self.assertFalse(rbac.puede(usuario, "becas.revision.editar", programa=self.becas))
 
     def test_admin_recibe_el_alcance_de_los_abm_del_programa(self):
-        """El seed le da las dos capacidades transversales explícitamente.
+        """El seed le da explícitamente la de Usuarios; la de Roles es del Administrador general.
 
         La paraguas ``becas.programa.administrar`` ya no las confiere, y como
         ``asegurar_roles_becas`` usa ``permissions.set()``, si el seed no las incluyera
-        una corrida revertiría el traspaso de ``users.0020`` y el Administrador se
-        quedaría sin los ABM de Usuarios y Roles.
+        una corrida dejaría al Administrador sin el ABM de Usuarios.
         """
         from users.selectors.roles import programas_administrables_roles, programas_administrables_usuarios
 
-        for capacidad in rbac.CAPS_ADMIN_PROGRAMA:
-            self.assertTrue(rbac.puede(self.admin, capacidad, programa=self.becas), capacidad)
+        self.assertTrue(rbac.puede(self.admin, "programa.usuario.administrar", programa=self.becas))
+        self.assertFalse(rbac.puede(self.admin, "programa.rol.administrar", programa=self.becas))
         self.assertEqual(list(programas_administrables_usuarios(self.admin)), [self.becas])
-        self.assertEqual(list(programas_administrables_roles(self.admin)), [self.becas])
+        self.assertEqual(list(programas_administrables_roles(self.admin)), [])
         # El Coordinador no administra el programa: su alcance son sus territoriales.
         self.assertEqual(list(programas_administrables_usuarios(self.coord)), [])
 

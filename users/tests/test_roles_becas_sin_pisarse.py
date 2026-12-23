@@ -152,7 +152,7 @@ class AltaTests(Base):
         form = self._form([self.referente, self.coordinador])
 
         self.assertFalse(form.is_valid())
-        esperado = MENSAJE_ROLES_SE_PISAN.format(a=ROL_COORDINADOR, b=ROL_REFERENTE)
+        esperado = MENSAJE_ROLES_SE_PISAN.format(a=ROL_REFERENTE, b=ROL_COORDINADOR)
         self.assertEqual(form.errors["groups"], [esperado])
 
     def test_acepta_coordinador_mas_territorial(self):
@@ -328,7 +328,7 @@ class AvisoDelSelectorTests(SimpleTestCase):
         self.assertEqual(resultado["modales"][0]["type"], "warning")
         self.assertEqual(
             resultado["modales"][0]["message"],
-            MENSAJE_ROLES_SE_PISAN.format(a=ROL_COORDINADOR, b=ROL_REFERENTE),
+            MENSAJE_ROLES_SE_PISAN.format(a=ROL_REFERENTE, b=ROL_COORDINADOR),
         )
         # El selector de la pantalla ya ve el rol destildado: chips y contadores no lo cuentan.
         self.assertEqual(resultado["vistos"], ["coord:true", "ref:false"])

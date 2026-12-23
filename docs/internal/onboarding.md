@@ -50,7 +50,8 @@ En `services/` de cada app. Las views solo orquestan.
 **¿Cómo sé qué permisos tiene cada rol?**
 En el `CATALOGO` de `core/rbac.py`: un Rol es un `Group` + `users.RolMeta`, y sus
 capacidades se tildan desde el ABM de Roles. El sembrado de arranque está en
-`users/management/commands/seed_rbac.py` y `programas/management/commands/seed_becas.py`.
+`users/management/commands/seed_rbac.py` y `seed_datos_base.py` (generales),
+`programas/management/commands/seed_becas.py` y `programas/services/roles_sembrados.py`.
 
 **¿Cómo funciona el multi-institución?**
 El middleware `config/middlewares/institucion_redirect.py` maneja el contexto por institución.

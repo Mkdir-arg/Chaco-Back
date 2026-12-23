@@ -170,15 +170,14 @@ class CapacidadTests(TestCase):
     def test_se_evalua_con_alcance_de_programa(self):
         self.assertTrue(rbac.es_codigo_de_programa(IMPORTAR))
 
-    def test_ningun_rol_de_becas_nace_con_ella_y_el_arranque_conserva_la_tildada(self):
+    def test_solo_el_administrador_nace_con_ella_y_el_arranque_conserva_la_tildada(self):
         call_command("seed_becas", stdout=StringIO())
         self.assertIn(IMPORTAR, CAPACIDADES_OPT_IN)
         admin, coordinador = (Group.objects.get(name=n) for n in (ROL_ADMIN, ROL_COORDINADOR))
-        for rol in (admin, coordinador):
-            self.assertNotIn(IMPORTAR, rbac.capacidades_de_grupo(rol))
+        self.assertIn(IMPORTAR, rbac.capacidades_de_grupo(admin))
+        self.assertNotIn(IMPORTAR, rbac.capacidades_de_grupo(coordinador))
 
         coordinador.permissions.add(Permission.objects.get(codename=rbac.codename_de(IMPORTAR)))
         call_command("seed_becas", stdout=StringIO())
 
         self.assertIn(IMPORTAR, rbac.capacidades_de_grupo(coordinador))
-        self.assertNotIn(IMPORTAR, rbac.capacidades_de_grupo(admin))

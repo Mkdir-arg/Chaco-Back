@@ -12,7 +12,7 @@ así que no puede pisar lo que la pantalla de Roles y la de Programas dejan edit
   sembrados se identifican por ``RolMeta.clave`` (OPS-06 fase 2): uno renombrado desde el
   ABM **sigue siendo el mismo** y el arranque no crea un duplicado con el nombre
   canónico; un rol hecho a mano no tiene clave y nunca recibe capacidades del seed.
-- «Operador de backoffice» solo se siembra al crearlo.
+- Los roles retirados en el Cambio 674 no vuelven con el arranque.
 - ``crear_programas`` no pisa el estado ni los demás campos del Programa Becas.
 
 Los catálogos base (``loaddata`` de localidades, 1,5 MB) se omiten: no son parte de lo
@@ -31,11 +31,11 @@ from django.test import TestCase
 from core import rbac
 from programas.management.commands import seed_becas
 from programas.models import Programa
+from programas.services.roles_sembrados import ROLES_DISPOSITIVOS_EMERGENCIA
 from users.models import Capacidad, RolMeta
 
 PUBLICO = "becas.relevamiento.publico"
 PROCESO_MASIVO = "becas.programa.proceso_masivo"
-OPERADOR = "Operador de backoffice"
 
 
 def _correr(comando="seed_datos_base"):
@@ -70,9 +70,18 @@ class SeedRolesBecasTests(TestCase):
         self.assertIn(PUBLICO, _codigos(self.referente))
 
     def test_la_capacidad_opt_in_no_se_siembra_sola(self):
-        # RN-P13: la capacidad se enciende a mano desde Roles, nunca por seed.
+        # RN-P13: se enciende a mano desde Roles. El Administrador la trae de base (Cambio 674).
         for nombre in seed_becas.ROLES_BECAS:
-            self.assertNotIn(PUBLICO, _codigos(Group.objects.get(name=nombre)))
+            with self.subTest(rol=nombre):
+                self.assertEqual(PUBLICO in _codigos(Group.objects.get(name=nombre)), nombre == seed_becas.ROL_ADMIN)
+
+    def test_el_administrador_de_becas_maneja_usuarios_y_no_roles(self):
+        codigos = _codigos(Group.objects.get(name=seed_becas.ROL_ADMIN))
+
+        self.assertIn("programa.usuario.administrar", codigos)
+        self.assertIn("becas.relevamiento.importar", codigos)
+        self.assertNotIn("programa.rol.administrar", codigos)
+        self.assertFalse({c for c in codigos if c.endswith(".eliminar")})
 
     def test_el_proceso_masivo_es_solo_del_administrador(self):
         # Decisión del PM del 17/10/2026 (Cambio 332): la semilla le da
@@ -265,38 +274,30 @@ class SeedRolesBecasTests(TestCase):
             self.assertEqual(rol.meta.programa.codigo, seed_becas.PROGRAMA_BECAS_CODIGO)
 
 
-class SeedOperadorBackofficeTests(TestCase):
-    def test_al_crearlo_lleva_sus_capacidades(self):
+class RolesRetiradosTests(TestCase):
+    """Cambio 674: el arranque no siembra más estos cuatro, y si la base los tiene no los toca."""
+
+    RETIRADOS = {"Operador de backoffice", "Administración", "Dashboard", "Reportes"}
+
+    def test_una_base_nueva_no_los_tiene(self):
         _correr()
 
-        operador = Group.objects.get(name=OPERADOR)
+        self.assertFalse(Group.objects.filter(name__in=self.RETIRADOS).exists())
         self.assertEqual(
-            _codigos(operador),
-            {
-                "ciudadano.ver",
-                "ciudadano.exportar",
-                "reporte.ver",
-                "config.administrar",
-                "usuario.administrar",
-                "rol.administrar",
-            },
+            _codigos(Group.objects.get(name="Consulta general")), {"dashboard.ver", "reporte.ver", "mapa.ver"}
         )
-        self.assertTrue(operador.meta.activo)
 
-    def test_desactivado_y_sin_capacidades_sigue_asi(self):
-        _correr()
-        operador = Group.objects.get(name=OPERADOR)
-        operador.permissions.clear()
-        RolMeta.objects.filter(grupo=operador).update(activo=False)
+    def test_uno_desactivado_no_se_reactiva(self):
+        operador = Group.objects.create(name="Operador de backoffice")
+        RolMeta.objects.create(grupo=operador, clave="sistema.operador_backoffice", activo=False)
 
         _correr()
 
-        self.assertEqual(_codigos(operador), set())
         self.assertFalse(RolMeta.objects.get(grupo=operador).activo)
 
 
 class ClaveEstableDeLosRolesSembradosTests(TestCase):
-    """OPS-06 fase 2: los roles del arranque llevan ``RolMeta.clave`` (doce, y trece con «Comunicaciones», Cambio 199).
+    """OPS-06 fase 2: los roles del arranque llevan ``RolMeta.clave`` (Cambios 193, 199 y 674).
 
     Con la clave, el seed reconoce un rol renombrado desde el ABM y deja de crear un
     duplicado con el nombre canónico (escenario 3 de la ficha). Los cinco roles de menú
@@ -305,6 +306,8 @@ class ClaveEstableDeLosRolesSembradosTests(TestCase):
     """
 
     def test_el_seed_deja_la_clave_puesta(self):
+        # En la base real lo crea una migración, que la suite saltea.
+        Programa.objects.create(codigo="DISPOSITIVOS", nombre="Dispositivos", tipo=Programa.TipoPrograma.DISPOSITIVOS)
         _correr()
 
         claves = dict(RolMeta.objects.exclude(clave=None).values_list("clave", "grupo__name"))
@@ -313,29 +316,28 @@ class ClaveEstableDeLosRolesSembradosTests(TestCase):
             claves,
             {
                 "sistema.administrador": rbac.ROL_ADMINISTRADOR,
-                "sistema.operador_backoffice": OPERADOR,
                 "becas.administrador": seed_becas.ROL_ADMIN,
                 "becas.coordinador": seed_becas.ROL_COORDINADOR,
                 "becas.coordinador_regional": seed_becas.ROL_COORDINADOR_REGIONAL,
                 "becas.referente": seed_becas.ROL_REFERENTE,
                 "becas.territorial": seed_becas.ROL_TERRITORIAL,
-                "menu.dashboard": "Dashboard",
+                "menu.consulta_general": "Consulta general",
                 "menu.ciudadanos": "Gestión de Ciudadanos",
-                "menu.reportes": "Reportes",
                 "menu.configuracion": "Configuración",
-                "menu.administracion": "Administración",
                 # Cambio 199: el rol de Notificaciones lo siembra `seed_rbac` con su clave.
                 "notificaciones.comunicaciones": "Comunicaciones",
+                # Cambio 674: el arranque siembra también los de Dispositivos y Emergencia.
+                **{rol.clave: rol.nombre for rol in ROLES_DISPOSITIVOS_EMERGENCIA},
             },
         )
 
     def test_dos_roles_de_menu_renombrados_no_se_duplican(self):
         """El escenario 3 medido en la revisión: renombrar «Gestión de Ciudadanos» y
-        «Administración» y correr el arranque dos veces daba **dos roles más**, y el
+        «Administración» (hoy retirado) y correr el arranque dos veces daba **dos roles más**, y el
         «Administración» duplicado nace con `usuario.administrar` + `rol.administrar`,
         cero usuarios y `clave=None`, al lado del que la gente usa."""
         _correr()
-        for nombre, nuevo in (("Gestión de Ciudadanos", "Legajos"), ("Administración", "Mesa de sistemas")):
+        for nombre, nuevo in (("Gestión de Ciudadanos", "Legajos"), ("Configuración", "Mesa de sistemas")):
             grupo = Group.objects.get(name=nombre)
             grupo.name = nuevo
             grupo.save()
@@ -345,22 +347,22 @@ class ClaveEstableDeLosRolesSembradosTests(TestCase):
         _correr()
 
         self.assertEqual(Group.objects.count(), roles_antes)
-        self.assertFalse(Group.objects.filter(name__in=["Gestión de Ciudadanos", "Administración"]).exists())
+        self.assertFalse(Group.objects.filter(name__in=["Gestión de Ciudadanos", "Configuración"]).exists())
         self.assertEqual(
             _codigos(Group.objects.get(name="Mesa de sistemas")),
-            {"usuario.administrar", "rol.administrar"},
+            {"config.ver", "config.administrar"},
         )
 
     def test_un_rol_de_menu_no_recupera_las_capacidades_que_le_sacaron(self):
         """La contracara de reconocerlo: sigue siendo «solo al crearlo» (Cambio 104),
         así que el arranque no revierte lo que el ABM editó."""
         _correr()
-        reportes = Group.objects.get(name="Reportes")
-        reportes.permissions.clear()
+        consulta = Group.objects.get(name="Consulta general")
+        consulta.permissions.clear()
 
         _correr()
 
-        self.assertEqual(_codigos(reportes), set())
+        self.assertEqual(_codigos(consulta), set())
 
     def test_un_rol_creado_a_mano_no_lleva_clave(self):
         """La clave es de los sembrados: lo que crea el ABM no la tiene."""
@@ -371,19 +373,6 @@ class ClaveEstableDeLosRolesSembradosTests(TestCase):
         _correr()
 
         self.assertIsNone(RolMeta.objects.get(grupo=propio).clave)
-
-    def test_el_operador_de_backoffice_renombrado_no_se_duplica(self):
-        """La otra mitad: ``seed_rbac`` también reconoce el suyo por la clave."""
-        _correr()
-        operador = Group.objects.get(name=OPERADOR)
-        operador.name = "Mesa de entradas"
-        operador.save()
-        roles_antes = Group.objects.count()
-
-        _correr()
-
-        self.assertEqual(Group.objects.count(), roles_antes)
-        self.assertFalse(Group.objects.filter(name=OPERADOR).exists())
 
     def test_el_administrador_renombrado_no_se_duplica_y_sigue_protegido(self):
         _correr()
@@ -403,19 +392,12 @@ class ClaveEstableDeLosRolesSembradosTests(TestCase):
 
 class SeedGestionCiudadanosTests(TestCase):
     def test_quien_ve_ciudadanos_nace_exportando(self):
-        """SEC-20 / D-20: en una base nueva la 0028 no encuentra roles; el seed cumple la regla.
-
-        El criterio es `ciudadano.ver` (decisión del PM, 08-oct-2026), así que el
-        «Operador de backoffice» —que ve y no edita— también nace exportando: nadie
-        pierde la exportación con el deploy.
-        """
+        """SEC-20 / D-20: en una base nueva la 0028 no encuentra roles; el seed cumple la regla."""
         _correr()
 
-        for nombre in ("Gestión de Ciudadanos", OPERADOR):
-            with self.subTest(rol=nombre):
-                codigos = _codigos(Group.objects.get(name=nombre))
-                self.assertIn("ciudadano.ver", codigos)
-                self.assertIn("ciudadano.exportar", codigos)
+        codigos = _codigos(Group.objects.get(name="Gestión de Ciudadanos"))
+        self.assertIn("ciudadano.ver", codigos)
+        self.assertIn("ciudadano.exportar", codigos)
 
 
 class CrearProgramasTests(TestCase):
