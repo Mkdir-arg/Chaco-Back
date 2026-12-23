@@ -3108,7 +3108,7 @@ class Convocatoria(EliminableMixin, PausableMixin, TimeStamped):
     )
     # Convocatoria informativa (análisis #1509): sin tildar, la convocatoria solo
     # recaba información. Sus casos nunca se aprueban, no entran en lista de espera,
-    # no van a SIIS y no cuentan como pendientes. Se fija con el alcance (BEC-06).
+    # no van a SIIS y no cuentan como pendientes. Se fija con el primer inscripto.
     ocupa_cupo = models.BooleanField(
         default=True,
         db_default=True,
@@ -3134,7 +3134,8 @@ class Convocatoria(EliminableMixin, PausableMixin, TimeStamped):
 
     def clean(self):
         """El subsegmento (si se indica) pertenece al segmento, las fechas van en
-        orden (BEC-20) y el alcance no se mueve con relevamientos hechos (BEC-06)."""
+        orden (BEC-20) y el alcance no se mueve con relevamientos hechos (BEC-06), ni
+        «Otorga beneficio» con inscriptos."""
         super().clean()
         if self.subsegmento_id and self.segmento_id:
             if self.subsegmento.segmento_id != self.segmento_id:
@@ -3145,6 +3146,7 @@ class Convocatoria(EliminableMixin, PausableMixin, TimeStamped):
 
     #: Los campos cuyo cambio hay que detectar sin releer la fila (BEC-06).
     CAMPOS_DE_ALCANCE = ("segmento_id", "subsegmento_id", "ocupa_cupo")
+    OCUPA_CUPO_CONGELADO = "No se puede cambiar si otorga beneficio: la convocatoria ya tiene inscriptos."
 
     @property
     def es_informativa(self):
@@ -3165,8 +3167,26 @@ class Convocatoria(EliminableMixin, PausableMixin, TimeStamped):
             instancia._alcance_original = tuple(getattr(instancia, campo) for campo in cls.CAMPOS_DE_ALCANCE)
         return instancia
 
+    def inscriptos_por_relevamiento(self):
+        """Un booleano por relevamiento: si ya tiene inscriptos. Lista vacía = sin relevamientos.
+
+        Cuenta cualquier caso, en el estado que esté, y la importación ya confirmada: no se
+        cancela y va a crear los suyos. Una sola consulta responde las dos preguntas del
+        congelado (¿hay relevamientos?, ¿hay inscriptos?).
+        """
+        casos = Formulario.objects.filter(relevamiento=models.OuterRef("pk"))
+        importando = ImportacionRelevamiento.objects.filter(
+            relevamiento=models.OuterRef("pk"), estado=ImportacionRelevamiento.Estado.EN_CURSO
+        )
+        return list(
+            self.relevamientos.order_by()
+            .annotate(con_inscriptos=models.Q(models.Exists(casos)) | models.Q(models.Exists(importando)))
+            .values_list("con_inscriptos", flat=True)
+        )
+
     def _validar_alcance_congelado(self):
         """BEC-06: con relevamientos cargados, el segmento y el subsegmento quedan fijos.
+        «Otorga beneficio» se fija después, recién con el primer inscripto.
 
         El formulario ya los deshabilita; esto cubre al admin de Django y a
         cualquier escritura que pase por `full_clean`. Cambiarlos libera el cupo
@@ -3180,9 +3200,8 @@ class Convocatoria(EliminableMixin, PausableMixin, TimeStamped):
         actual = tuple(getattr(self, campo) for campo in self.CAMPOS_DE_ALCANCE)
         if anterior == actual:
             return
-        if not self.relevamientos.exists():
-            return
-        if anterior[:2] != actual[:2]:
+        inscriptos = self.inscriptos_por_relevamiento()
+        if inscriptos and anterior[:2] != actual[:2]:
             raise ValidationError(
                 {
                     "segmento": (
@@ -3191,11 +3210,10 @@ class Convocatoria(EliminableMixin, PausableMixin, TimeStamped):
                     )
                 }
             )
-        # Solo cambió `ocupa_cupo`: con casos cargados, pasar a informativa dejaría
-        # aprobados y lista de espera huérfanos, y al revés casos sin resolver.
-        raise ValidationError(
-            {"ocupa_cupo": "No se puede cambiar si otorga beneficio: la convocatoria ya tiene relevamientos."}
-        )
+        # Con casos cargados, pasar a informativa dejaría aprobados y lista de espera
+        # huérfanos, y al revés casos sin resolver.
+        if any(inscriptos) and anterior[2] != actual[2]:
+            raise ValidationError({"ocupa_cupo": self.OCUPA_CUPO_CONGELADO})
 
     @property
     def esta_vencida(self):

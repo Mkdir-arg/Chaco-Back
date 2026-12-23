@@ -2,7 +2,7 @@
 Check «Otorga beneficio (ocupa cupo)» de la convocatoria (análisis 1509). Único lugar que lo
 dibuja: el alta (modal y pantalla) y la edición lo incluyen, porque un checkbox que no viaja
 en el POST se lee como falso y volvía informativa a la convocatoria sin que nadie lo pidiera.
-Con relevamientos el campo llega `disabled` desde el form (BEC-06) y toma el valor guardado.
+Con inscriptos el campo llega `disabled` desde el form y toma el valor guardado.
 
 Uso: {% include "programas/becas/_ocupa_cupo_campo.html" with field=form.ocupa_cupo %}
 {% endcomment %}
