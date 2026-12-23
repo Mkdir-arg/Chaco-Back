@@ -126,6 +126,15 @@ class PantallaTests(_Base):
         self.assertEqual(nivel["alcance"], "segmento")
         self.assertFalse(nivel["eliminable"])
 
+    def test_el_campo_propio_no_ofrece_archivo_ni_firma(self):
+        """Los rechaza `ItemCampoPropioForm`: ofrecerlos terminaba siempre en un 400."""
+        resp = self.client.get(self._url("convocatoria_formulario"))
+        ofrecidos = [valor for valor, _ in resp.context["tipo_choices"]]
+        self.assertEqual(ofrecidos, ["STRING", "INT", "SELECTOR", "SELECTOR_MULTIPLE", "DATE"])
+        html = resp.content.decode()
+        self.assertNotIn('<option value="ARCHIVO">', html)
+        self.assertNotIn('<option value="FIRMA">', html)
+
     def test_el_detalle_enlaza_al_constructor_solo_a_quien_puede(self):
         resp = self.client.get(reverse("becas:convocatoria_detalle", args=[self.pk]))
         self.assertEqual(resp.status_code, 200)
