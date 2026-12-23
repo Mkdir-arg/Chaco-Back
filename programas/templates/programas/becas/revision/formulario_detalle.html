@@ -43,6 +43,8 @@ claves que pone `formulario_detalle` llegan igual que antes (las fija
     {% if formulario.sincronizado_tarde %}
       {# G1-04: la captura se hizo en fecha y el teléfono la subió tras el cierre. #}
       <span class="badge badge-warning"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Sincronizado tarde</span>
+    {% endif %}{% if importacion %}
+      <span class="badge badge-gray"><i class="fas fa-file-excel" aria-hidden="true"></i> Importado por {% if importacion.editado_por %}{{ importacion.editado_por.get_full_name|default:importacion.editado_por.username }}{% else %}un usuario eliminado{% endif %} el {{ importacion.created_at|date:"d/m/Y" }}</span>
     {% endif %}
   {% endpage_header %}
 

@@ -14,3 +14,4 @@ _MARCA = MarcaDeCaso(CAMPO_TRAZA, DETALLE_MARCA)
 es_importado = _MARCA.tiene
 marcada = _MARCA.marcada
 marcar = _MARCA.marcar
+traza_de_importacion = _MARCA.traza

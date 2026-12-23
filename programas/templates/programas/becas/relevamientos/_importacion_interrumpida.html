@@ -1,0 +1,10 @@
+{% comment %}Una importación confirmada que se cortó (RF-9): se retoma, nunca se cancela.{% endcomment %}
+<div class="space-y-3">
+  {% include "components/_alerta.html" with tono="warning" titulo="La importación se interrumpió" texto="Los casos ya creados están bien. Al retomarla se crean los que faltan, sin repetir ninguno." %}
+  {% if puede_importar %}
+  <form method="post" action="{% url 'becas:relevamiento_importacion_reanudar' relevamiento.pk importacion.pk %}" data-ajax>
+    {% csrf_token %}
+    <button type="submit" class="btn-nodo btn-brand btn-sm"><i class="fas fa-play" aria-hidden="true"></i> Retomar importación</button>
+  </form>
+  {% endif %}
+</div>

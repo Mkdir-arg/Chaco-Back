@@ -73,7 +73,9 @@ from programas.services.cupo import (
 )
 from programas.services.identidad import casos_validados_de, gran_base_activa, sexo_protegido
 from programas.services.listados import PaginadorConConteo
+from programas.services.marca_de_caso import TRAZAS_EN_PANTALLA
 from programas.services.marca_de_oficio import es_alta_de_oficio
+from programas.services.marca_importacion import traza_de_importacion
 from programas.services.padron import fila_padron, identidad_del_caso
 from programas.services.personas import consultar_persona
 from programas.services.respuestas import respuestas_legibles, sincronizar_desde_legacy
@@ -664,7 +666,7 @@ def formulario_detalle(request, pk):
     # rastro. Se lee de las trazas **ya traídas** para la sección «Traza de
     # cambios»: una consulta más por esto sería una consulta por cada caso que se
     # abre, y el panel es informativo.
-    trazas = list(formulario.trazas.select_related("editado_por")[:50])
+    trazas = list(formulario.trazas.select_related("editado_por")[:TRAZAS_EN_PANTALLA])
     resultado_aviso = resultado_vigente(formulario, en_espera=posicion_espera is not None)
     ultimo_aviso = next((traza for traza in trazas if traza.campo == CAMPO_TRAZA_AVISO), None)
     return render(
@@ -691,6 +693,7 @@ def formulario_detalle(request, pk):
             **contexto_respuestas(formulario, bloques_completos),
             **contexto_siis(formulario, request.user),
             "trazas": trazas,
+            "importacion": traza_de_importacion(formulario, trazas),
             # G1-14: panel «Aviso al ciudadano». ``resultado_aviso`` vacío = el
             # caso no está resuelto y no hay nada que reenviar.
             "resultado_aviso": resultado_aviso,

@@ -1,9 +1,10 @@
 {% extends "includes/base.html" %}
-{% load rbac nodo_ui becas_extras %}
+{% load static rbac nodo_ui becas_extras %}
 {% block title %}Becas · {{ relevamiento.nombre }}{% endblock %}
 
 {% block main-content %}
-<div class="space-y-6" x-data="{ tab: new URLSearchParams(window.location.search).get('tab') || 'info' }">
+<div x-data="{ tab: new URLSearchParams(window.location.search).get('tab') || 'info', modalImportar: false }">
+<div class="space-y-6">
 
   {% url 'becas:relevamientos' as url_relevamientos %}
   {% becas_migas relevamiento as migas %}
@@ -16,6 +17,11 @@
     <a href="{% url 'becas:gestionar_pausa' 'relevamiento' relevamiento.pk %}" class="btn-nodo {% if relevamiento.pausado %}btn-brand{% else %}btn-danger{% endif %} btn-sm">
       {% if relevamiento.pausado %}<i class="fas fa-play" aria-hidden="true"></i> Reanudar{% else %}Pausar{% endif %}
     </a>
+    {% endif %}
+    {% if importacion_disponible %}
+    <button type="button" @click="modalImportar=true" class="btn-nodo btn-tertiary btn-sm">
+      <i class="fas fa-file-import" aria-hidden="true"></i> Importar personas
+    </button>
     {% endif %}
   {% endpage_header %}
 
@@ -222,6 +228,7 @@
         </div>
         {% endif %}
       </div>
+      <div id="importaciones-relevamiento">{% include "programas/becas/relevamientos/_importaciones.html" %}</div>
     </div>
 
     {# ============ TAB: Personas relevadas ============ #}
@@ -300,8 +307,12 @@
     </div>
   </div>
 </div>
+{% if puede_importar %}{% include "programas/becas/relevamientos/_importacion_modal.html" %}{% endif %}
+</div>
 {% include "programas/becas/relevamientos/_copiar_link_js.html" %}
 {% include "user/_alta_rapida_modal.html" %}
 {% endblock %}
 
-{% block customJS %}{% include "programas/becas/_confirm_js.html" %}{% endblock %}
+{% block customJS %}{% include "programas/becas/_ajax_js.html" %}
+<script src="{% static 'custom/js/becas-modal.js' %}"></script>
+<script src="{% static 'custom/js/becas-importacion.js' %}"></script>{% endblock %}
