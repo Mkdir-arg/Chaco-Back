@@ -8,6 +8,7 @@
  *
  *   var formulario = NodoFormularioTipo.montar(contenedor, {
  *     itemsId: 'formulario-tipo-items',   // id del json_script con los ítems planos (por defecto ese)
+ *     hoy: new Date(2026, 5, 1),          // fecha con la que se evalúan las condiciones (por defecto, hoy)
  *     archivoGuardado: true,              // un ARCHIVO ya guardado (`data-valor`) cuenta como respondido
  *     alAplicar: function (info) {},      // info.faltantes: textos de los obligatorios visibles sin responder
  *   });
@@ -79,7 +80,7 @@
         var actual = leer(cajas[item.clave]);
         if (actual !== null) { respuestas[item.clave] = actual; }
       });
-      var resultado = motor ? motor.aplicar(items, respuestas) : { ocultos: new Set(), efectivas: {} };
+      var resultado = motor ? motor.aplicar(items, respuestas, config.hoy) : { ocultos: new Set(), efectivas: {} };
       var ocultos = resultado.ocultos;
       var faltantes = [];
       items.forEach(function (item) {
@@ -98,7 +99,7 @@
         var contexto = {};
         Object.keys(resultado.efectivas || {}).forEach(function (k) { if (k !== clave) { contexto[k] = resultado.efectivas[k]; } });
         var leidas = respuestas[clave] || [];
-        filas.aplicarEnFilas(caja, hijosDe(clave), leidas, contexto, loops, ocultos.has(clave));
+        filas.aplicarEnFilas(caja, hijosDe(clave), leidas, contexto, loops, ocultos.has(clave), config.hoy);
         if (ocultos.has(clave)) { return; }
         // Los obligatorios de cada fila que quedaron a la vista y sin responder.
         filas.filas(caja).forEach(function (fila, i) {

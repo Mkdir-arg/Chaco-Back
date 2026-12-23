@@ -69,7 +69,7 @@ P14 identifica el contexto con `eyebrow="Tipo de dispositivo"` sobre el título 
   `?next=` y **la vista lo valida** —`url_has_allowed_host_and_scheme` **más** el prefijo de la
   sección, por ejemplo `/becas/`— antes de pasarlo como `volver_url`; sin origen válido cae en
   su destino de siempre. El `next` viaja en los `action` y en los redirect de los POST para no
-  perderlo al guardar. Evidencia: `programas/views/revision.py` (`_next_valido`, `_origen_del_caso`) y
+  perderlo al guardar. Evidencia: `programas/urls_seguras.py` (`next_valido`), `programas/views/revision.py` (`_origen_del_caso`) y
   `programas/templates/programas/becas/revision/formulario_detalle.html`.
 
 ## No usar / errores comunes

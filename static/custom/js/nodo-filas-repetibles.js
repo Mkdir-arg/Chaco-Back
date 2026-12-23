@@ -131,14 +131,14 @@
    * que devolvió `respuestasDe` para este loop; `contexto`, lo efectivo de afuera. Con `oculto`
    * (el loop entero oculto por su condición) se deshabilita todo.
    */
-  function aplicarEnFilas(loop, hijos, leidas, contexto, loops, oculto) {
+  function aplicarEnFilas(loop, hijos, leidas, contexto, loops, oculto, hoy) {
     loop = elLoop(loop);
     if (!loop) { return; }
     var motor = global.NodoCondiciones;
     filas(loop).forEach(function (fila, i) {
       var visibles = (oculto || !motor || !motor.evaluarFila)
         ? null
-        : motor.evaluarFila(hijos, leidas[i] || {}, contexto, undefined, loops).visibles;
+        : motor.evaluarFila(hijos, leidas[i] || {}, contexto, hoy, loops).visibles;
       hijos.forEach(function (hijo) {
         var caja = fila.querySelector('[data-item="' + hijo.clave + '"]');
         if (!caja) { return; }

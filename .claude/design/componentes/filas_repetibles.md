@@ -45,7 +45,9 @@ vez por fila y agrega las que necesite.
 - Condiciones por fila: los motores de cada pantalla (`nodo-formulario.js`, `nodo-formulario-tipo.js`)
   leen el loop con `NodoFilasRepetibles.respuestasDe` y ocultan y deshabilitan, fila por fila, con
   `aplicarEnFilas` (lo oculto no viaja en el POST). Un loop oculto por su condición deshabilita todo,
-  también el oculto de las filas.
+  también el oculto de las filas. `aplicarEnFilas` recibe la fecha con la que se evalúan (por defecto, hoy).
+- Un formulario puede dejar columnas afuera con `_se_edita(item)` de `FilasRepetiblesMixin`: «Editar respuestas» del caso
+  (Cambio 671) no ofrece archivos ni firmas, y los conserva en su fila.
 
 ## Lectura: tabla de filas respondidas (issue 1497)
 

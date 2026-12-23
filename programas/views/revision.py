@@ -11,7 +11,7 @@ por segmento. La validación SIIS conserva y presenta el detalle auditable de EC
 import logging
 from datetime import datetime, time, timedelta
 from functools import cached_property, wraps
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlparse
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -71,6 +71,11 @@ from programas.services.cupo import (
     cerrar_espera_activa,
     es_caso_informativo,
 )
+from programas.services.edicion_respuestas import (
+    llevar_contacto_a_la_ficha,
+    motivo_no_editable,
+    recalcular_observaciones,
+)
 from programas.services.identidad import casos_validados_de, gran_base_activa, sexo_protegido
 from programas.services.listados import PaginadorConConteo
 from programas.services.marca_de_caso import TRAZAS_EN_PANTALLA
@@ -82,7 +87,7 @@ from programas.services.respuestas import respuestas_legibles, sincronizar_desde
 from programas.services.siis import SiisCatalogError, catalogo_geografico, funciones_programa
 from programas.services.siis_envio import Catalogos, enviar_beneficiario_a_siis, mensaje_envio, provincia_de
 from programas.services.validacion_siis import validar_formulario_en_siis
-from programas.views.ajax_utils import destino_seguro
+from programas.urls_seguras import next_valido, query_next, url_del_caso
 from programas.views.cupo import CAP_BENEFICIARIO_VER, CAP_CUPO_VER
 
 logger = logging.getLogger(__name__)
@@ -281,28 +286,6 @@ def _marcar_en_espera_activa(formularios):
     return formularios
 
 
-def _next_valido(request):
-    """El ``next`` de la request, solo si es una ruta interna de ``/becas/``.
-
-    TIT-9 / DE-3. ``destino_seguro`` descarta lo que apunte a otro host o a otro esquema
-    (``//malo.tld/x``, ``javascript:…``) y el prefijo descarta el resto del sistema, así que el
-    volver del caso nunca puede llevar afuera. Cualquier otra cosa devuelve ``""`` y el
-    llamador cae en el destino de siempre.
-    """
-    return destino_seguro(request, "", desde=("GET",), prefijo="/becas/")
-
-
-def _query_next(request):
-    """``"?next=…"`` para pegar a una URL, o ``""`` si no hay origen válido."""
-    siguiente = _next_valido(request)
-    return f"?{urlencode({'next': siguiente})}" if siguiente else ""
-
-
-def _url_caso(request, formulario):
-    """URL del caso conservando el origen: los POST vuelven a donde estaba el usuario."""
-    return reverse("becas:formulario_detalle", args=[formulario.pk]) + _query_next(request)
-
-
 def _nombre_de_url(url):
     """``url_name`` de una ruta interna, o ``""`` si no resuelve."""
     try:
@@ -319,7 +302,7 @@ def _origen_del_caso(request, formulario):
     transversales: ahí la ruta es «Revisión → bandeja → Caso N», y en el resto la
     arma ``{% becas_migas %}`` con la jerarquía del programa.
     """
-    destino = _next_valido(request)
+    destino = next_valido(request)
     nombre = _nombre_de_url(destino) if destino else ""
     if nombre not in ETIQUETA_ORIGEN_CASO:
         return (
@@ -634,9 +617,17 @@ def formulario_detalle(request, pk):
             # quedaba con datos nuevos y el historial diciendo que no pasó nada.
             with transaction.atomic():
                 if cambios:
+                    # El caso se guarda entero: sin esto se pisaría una edición de respuestas hecha en el medio.
+                    formulario.refresh_from_db(
+                        fields=["respuestas", "data", "observaciones_carga", "estado"],
+                        from_queryset=Formulario.objects.select_for_update(),
+                    )
                     form.save()
                     sincronizar_desde_legacy(formulario)  # las respuestas por clave siguen a las columnas
                     resolver_ciudadano_offline(formulario)
+                    corregidas = [campo for campo in editables if anteriores[campo] != form.cleaned_data[campo]]
+                    llevar_contacto_a_la_ficha(formulario, corregidas)
+                    recalcular_observaciones(formulario)
                 else:
                     # #347: sin cambios no se reescribe el caso (ni su `modificado`);
                     # «Guardar» solo repara lo que haya quedado a medias: la foto
@@ -653,7 +644,7 @@ def formulario_detalle(request, pk):
                 messages.success(request, f"Caso actualizado ({n} cambio(s) registrado(s)).")
             else:
                 messages.info(request, "No hubo cambios para guardar.")
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
     else:
         form = FormularioRevisionForm(instance=formulario, pide_apoderado=mostrar_apoderado)
         if not puede_editar_caso:
@@ -681,7 +672,7 @@ def formulario_detalle(request, pk):
             "volver_label": volver_label,
             "migas_origen": migas_origen,
             # El origen viaja en los POST del caso para no perderlo al guardar.
-            "next_qs": _query_next(request),
+            "next_qs": query_next(request),
             "form": form,
             "mostrar_apoderado": mostrar_apoderado,
             # RED-54: los tres bloques que arma `selectors/revision.py`. Lo que
@@ -701,6 +692,7 @@ def formulario_detalle(request, pk):
             "aviso_por_correo_activo": formulario.relevamiento.confirmar_por_email,
             "puede_reenviar_aviso": puede_editar_caso,
             "puede_editar_caso": puede_editar_caso,
+            "puede_editar_respuestas": puede_editar_caso and not motivo_no_editable(formulario),
             # ``conflicto_pendiente`` ya resolvio esta misma pregunta unas lineas arriba.
             "tiene_conflicto_duplicado_pendiente": conflicto_pendiente is not None,
             "conflicto_pendiente": conflicto_pendiente,
@@ -730,23 +722,23 @@ def formulario_validar_sis(request, pk):
     )
     assert_alcance_formulario(request.user, formulario)
     if request.method != "POST":
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     if _programa_sin_siis(formulario):
         messages.error(request, MENSAJE_PROGRAMA_SIN_SIIS)
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
 
     try:
         validacion = validar_formulario_en_siis(formulario, request.user)
     except ValueError as error:
         messages.error(request, str(error))
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     if validacion.estado == ValidacionSIS.Estado.OK:
         messages.success(request, "SIIS informo que la persona es compatible.")
     elif validacion.estado == ValidacionSIS.Estado.RECHAZADO:
         messages.warning(request, f"SIIS rechazo la compatibilidad: {validacion.motivo or 'sin motivo informado'}")
     else:
         messages.error(request, validacion.motivo or "No se pudo validar contra SIIS.")
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 @login_required
@@ -786,7 +778,7 @@ def formulario_reenviar_aviso(request, pk):
         messages.success(request, f"Aviso reenviado a {formulario.email_contacto}.")
     else:
         messages.error(request, "No se pudo enviar el aviso. Quedó registrado en la traza del caso.")
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 @login_required
@@ -805,7 +797,7 @@ def formulario_enviar_siis(request, pk):
     else:
         _, nivel, texto = _informar_a_siis(formulario, request.user)
         getattr(messages, nivel)(request, texto)
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 @login_required
@@ -820,7 +812,7 @@ def formulario_datos_siis(request, pk):
     assert_alcance_formulario(request.user, formulario)
     if _programa_sin_siis(formulario):
         messages.error(request, MENSAJE_PROGRAMA_SIN_SIIS)
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     form = DatosSiisForm(request.POST, actuales=formulario.datos_siis)
     if not form.is_valid():
         # ALR-8: era un aviso flotante por cada campo con error, encimados. Va uno
@@ -831,7 +823,7 @@ def formulario_datos_siis(request, pk):
             for campo, errores in form.errors.items()
         )
         messages.error(request, f"No se guardaron los datos para SIIS. Revisá: {detalle}")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     nuevos = form.como_datos_siis()
     quitar = form.campos_a_quitar()
     # SIIS-17: el merge va adentro de la transacción y sobre la fila releída bajo
@@ -862,7 +854,7 @@ def formulario_datos_siis(request, pk):
         messages.success(request, "Datos para SIIS guardados. Reenviá el caso para informarlo.")
     else:
         messages.info(request, "No hubo cambios para guardar.")
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 @login_required
@@ -912,24 +904,24 @@ def formulario_actualizar_genero(request, pk):
     formulario = get_object_or_404(Formulario.objects.select_related("ciudadano"), pk=pk)
     assert_alcance_formulario(request.user, formulario)
     if request.method != "POST":
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     dni, genero_anterior = identidad_del_caso(formulario)
     if not dni:
         messages.error(request, "El caso no tiene un DNI cargado.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     if sexo_protegido(formulario):
         messages.info(request, "La identidad de la persona ya fue validada; el sexo es de solo lectura.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
 
     form = CiudadanoGeneroRevisionForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Seleccioná un sexo válido.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
 
     genero_nuevo = form.cleaned_data["genero"]
     if genero_anterior == genero_nuevo:
         messages.info(request, "El sexo no cambió.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
 
     etiquetas = dict(Ciudadano.Genero.choices)
     if formulario.ciudadano is None:
@@ -948,7 +940,7 @@ def formulario_actualizar_genero(request, pk):
         messages.success(request, "Sexo guardado.")
     else:
         messages.success(request, "Sexo guardado. Ya podés revalidar con Base de Personas.")
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 @login_required
@@ -961,7 +953,7 @@ def formulario_aprobar(request, pk):
     if request.method == "POST":
         if _tiene_conflicto_duplicado_pendiente(formulario):
             messages.error(request, "Primero debés resolver el conflicto de cargas duplicadas.")
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         # CMP-N1 (decisión del usuario): quien está en lista de espera se aprueba
         # promoviéndolo desde Cupo. Aprobarlo acá, con cupo libre, lo pasaba a
         # APROBADO y dejaba su fila de ``ListaEspera`` activa, colgando.
@@ -969,7 +961,7 @@ def formulario_aprobar(request, pk):
         # mirar ``aprobar_o_poner_en_espera`` bajo el lock del segmento.
         if _espera_activa(formulario).exists():
             messages.error(request, MENSAJE_CASO_EN_ESPERA)
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         # BEC-14: un doble clic en «Aprobar» llegaba dos veces acá y cada request
         # consultaba a SIIS antes de darse cuenta de que el caso ya no estaba
         # ENVIADO. La relectura es una consulta y evita la segunda consulta
@@ -977,12 +969,12 @@ def formulario_aprobar(request, pk):
         estado_actual = Formulario.objects.filter(pk=formulario.pk).values_list("estado", flat=True).first()
         if estado_actual != Formulario.Estado.ENVIADO:
             messages.error(request, "El caso ya fue resuelto por otra operación: recargá la pantalla.")
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         if es_caso_informativo(formulario):
             # Análisis #1509 (RN-I2): antes de consultar a SIIS, que respondería otra cosa
             # («no se consultan en SIIS») a una pregunta que acá no corresponde hacer.
             messages.error(request, CONVOCATORIA_INFORMATIVA)
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         # Programa que no valida con SIIS: ni consulta ni alta ni avisos de SIIS.
         con_siis = not _programa_sin_siis(formulario)
         try:
@@ -1036,7 +1028,7 @@ def formulario_aprobar(request, pk):
                 protocol="https" if request.is_secure() else "http",
                 domain=request.get_host(),
             )
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 @login_required
@@ -1045,7 +1037,7 @@ def formulario_resolver_duplicado(request, pk):
     formulario = get_object_or_404(Formulario, pk=pk, conflicto_duplicado=True)
     assert_alcance_formulario(request.user, formulario)
     if request.method != "POST" or formulario.conflicto_resuelto:
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
 
     decision = request.POST.get("decision")
     with transaction.atomic():
@@ -1053,14 +1045,14 @@ def formulario_resolver_duplicado(request, pk):
         previo = Formulario.objects.select_for_update().filter(pk=formulario.duplicado_de_id).first()
         if previo is None:
             messages.error(request, "No se encontró la carga anterior vinculada.")
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         # Las dos guardas de arriba —``conflicto_resuelto`` y el estado— se
         # miraron sobre una lectura sin candado. Se rehacen acá, con las dos
         # filas bloqueadas, porque entre una y otra pudo resolverse el conflicto
         # desde otra pestaña o aprobarse el caso desde la revisión.
         if formulario.conflicto_resuelto:
             messages.error(request, "El conflicto ya lo resolvió otro usuario.")
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
 
         # Ninguna de las dos ramas manda el aviso del Cambio 44, y es deliberado:
         # las dos cargas son de la MISMA persona en el mismo relevamiento, asi que
@@ -1072,7 +1064,7 @@ def formulario_resolver_duplicado(request, pk):
         if decision == "conservar_previo":
             if formulario.estado != Formulario.Estado.ENVIADO:
                 messages.error(request, "Esta carga ya fue resuelta y no puede descartarse desde aquí.")
-                return redirect(_url_caso(request, formulario))
+                return redirect(url_del_caso(request, formulario))
             estado_anterior = formulario.estado
             formulario.estado = Formulario.Estado.RECHAZADO
             formulario.motivo_rechazo = f"Carga duplicada del Formulario {previo.numero}."
@@ -1088,7 +1080,7 @@ def formulario_resolver_duplicado(request, pk):
         elif decision == "conservar_actual":
             if previo.estado != Formulario.Estado.ENVIADO:
                 messages.error(request, "La carga anterior ya fue procesada y no puede reemplazarse desde aquí.")
-                return redirect(_url_caso(request, formulario))
+                return redirect(url_del_caso(request, formulario))
             previo.estado = Formulario.Estado.RECHAZADO
             previo.motivo_rechazo = f"Reemplazado por la carga duplicada del Formulario {formulario.numero}."
             previo.save(update_fields=["estado", "motivo_rechazo", "modificado"])
@@ -1104,7 +1096,7 @@ def formulario_resolver_duplicado(request, pk):
             messages.success(request, f"Se conservó esta carga y se descartó el caso {previo.numero}.")
         else:
             messages.error(request, "Seleccioná qué carga querés conservar.")
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 @login_required
@@ -1117,7 +1109,7 @@ def formulario_rechazar(request, pk):
     if request.method == "POST":
         if _tiene_conflicto_duplicado_pendiente(formulario):
             messages.error(request, "Primero debés resolver el conflicto de cargas duplicadas.")
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         # Simetria con la aprobacion, que corta en ``aprobar_o_poner_en_espera``.
         # Sin esta guarda un doble clic rechazaba dos veces --y desde el Cambio 44
         # mandaba dos correos-- y un POST armado a mano podia rechazar a un
@@ -1125,15 +1117,15 @@ def formulario_rechazar(request, pk):
         # aprobado.
         if formulario.estado != Formulario.Estado.ENVIADO:
             messages.error(request, "Solo se pueden rechazar casos pendientes de resolución.")
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         if es_caso_informativo(formulario):
             # Análisis #1509: en una informativa no hay resolución (ni el correo de rechazo).
             messages.error(request, CONVOCATORIA_INFORMATIVA)
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         motivo = (request.POST.get("motivo") or "").strip()
         if not motivo:
             messages.error(request, "Debés indicar el motivo del rechazo.")
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         # BEC-09: un caso que no se puede consultar en SIIS —sin ciudadano con DNI,
         # o de un segmento sin programa vinculado— igual se puede rechazar. Antes el
         # `ValueError` cortaba acá: el caso quedaba ENVIADO para siempre y
@@ -1173,7 +1165,7 @@ def formulario_rechazar(request, pk):
                 cerrar_espera_activa(formulario, request.user, "caso rechazado")
         if pisaria_otra_resolucion:
             messages.error(request, "Otro usuario resolvió este caso mientras lo rechazabas. No se cambió nada.")
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         # Aviso al ciudadano (Cambio 44), con el motivo textual tal como lo
         # escribió el técnico (decisión del cliente). Si el correo falla, el
         # rechazo ya quedó firme: el servicio loguea y devuelve False.
@@ -1194,7 +1186,7 @@ def formulario_rechazar(request, pk):
         elif validacion and validacion.estado == ValidacionSIS.Estado.ERROR:
             messages.warning(request, "SIIS no respondió correctamente; quedó registrado para reintentar.")
         messages.success(request, "Caso rechazado.")
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 @login_required
@@ -1203,7 +1195,7 @@ def formulario_revalidar_renaper(request, pk):
     formulario = get_object_or_404(Formulario.objects.select_related("ciudadano"), pk=pk)
     assert_alcance_formulario(request.user, formulario)
     if request.method != "POST":
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     if not gran_base_activa():
         # Cambio 57: apagada por configuración mientras el servicio no responde.
         messages.error(
@@ -1211,27 +1203,27 @@ def formulario_revalidar_renaper(request, pk):
             "Base de Personas está desactivada por configuración. Usá «Validar contra el padrón» "
             "o la validación manual.",
         )
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     ciudadano = formulario.ciudadano
     dni, sexo = identidad_del_caso(formulario)
     if not dni:
         messages.error(request, "El caso no tiene un DNI cargado para revalidar.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     if sexo not in ("F", "M"):
         messages.error(request, "Completá el sexo F o M antes de consultar Base de Personas.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     resultado = consultar_persona(dni, sexo)
     if not resultado.get("success"):
         mensaje = resultado.get("error") or "Base de Personas no pudo validar a la persona."
         messages.error(request, mensaje)
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
 
     datos = resultado.get("data") or {}
     estado_anterior = formulario.get_origen_validacion_display() if formulario.validado_renaper else "Pendiente"
     if ciudadano is None:
         if not (datos.get("nombre") and datos.get("apellido")):
             messages.error(request, "Base de Personas respondió sin nombre y apellido: no alcanza para validar.")
-            return redirect(_url_caso(request, formulario))
+            return redirect(url_del_caso(request, formulario))
         with transaction.atomic():
             acreditar_caso_sin_legajo(
                 formulario,
@@ -1241,7 +1233,7 @@ def formulario_revalidar_renaper(request, pk):
                 ("Base de Personas", estado_anterior, "Validado"),
             )
         messages.success(request, "Identidad revalidada correctamente con Base de Personas.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     cambios = []
     nuevos = {
         "nombre": datos.get("nombre") or ciudadano.nombre,
@@ -1276,7 +1268,7 @@ def formulario_revalidar_renaper(request, pk):
         registrar_traza(formulario, request.user, cambios)
 
     messages.success(request, "Identidad revalidada correctamente con Base de Personas.")
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 @login_required
@@ -1289,25 +1281,25 @@ def formulario_validar_padron(request, pk):
     formulario = get_object_or_404(Formulario.objects.select_related("ciudadano", "relevamiento__convocatoria"), pk=pk)
     assert_alcance_formulario(request.user, formulario)
     if request.method != "POST":
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     if formulario.validado_renaper:
         messages.error(request, "La identidad de este caso ya está validada.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     ciudadano = formulario.ciudadano
     dni, sexo = identidad_del_caso(formulario)
     if not dni:
         messages.error(request, "El caso necesita un DNI para buscarlo en el padrón.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     fila = fila_padron(formulario.relevamiento, dni, sexo)
     if fila is None:
         messages.error(request, f"El DNI {dni} no figura en el padrón de la convocatoria con ese sexo.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     if not fila.tiene_identidad:
         messages.error(
             request,
             "La persona figura en el padrón pero sin nombre y apellido: subí un padrón con esos datos o validá a mano.",
         )
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
 
     validada = ("Validación de identidad", "Pendiente", "Validada por padrón")
     if ciudadano is None:
@@ -1325,7 +1317,7 @@ def formulario_validar_padron(request, pk):
                 validada,
             )
         messages.success(request, "Identidad validada contra el padrón de la convocatoria.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
 
     with transaction.atomic():
         cambios = [validada]
@@ -1347,7 +1339,7 @@ def formulario_validar_padron(request, pk):
         formulario.save(update_fields=["validado_renaper", "origen_validacion", "modificado"])
         registrar_traza(formulario, request.user, cambios)
     messages.success(request, "Identidad validada contra el padrón de la convocatoria.")
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 @login_required
@@ -1368,18 +1360,18 @@ def formulario_forzar_identidad(request, pk):
     formulario = get_object_or_404(Formulario.objects.select_related("ciudadano"), pk=pk)
     assert_alcance_formulario(request.user, formulario)
     if request.method != "POST":
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     if formulario.validado_renaper:
         messages.error(request, "La identidad de este caso ya está validada.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
     if not identidad_del_caso(formulario)[0]:
         messages.error(request, "El caso necesita un DNI antes de validar la identidad.")
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
 
     form = ForzarIdentidadForm(request.POST)
     if not form.is_valid():
         messages.error(request, next(iter(form.errors.values()))[0])
-        return redirect(_url_caso(request, formulario))
+        return redirect(url_del_caso(request, formulario))
 
     motivo = form.cleaned_data["motivo"]
     with transaction.atomic():
@@ -1408,7 +1400,7 @@ def formulario_forzar_identidad(request, pk):
         request,
         "Identidad validada manualmente. Queda registrado en la traza junto con el motivo.",
     )
-    return redirect(_url_caso(request, formulario))
+    return redirect(url_del_caso(request, formulario))
 
 
 # Estados desde los que se puede cerrar la revisión: el campo ya está cerrado,

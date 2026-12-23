@@ -160,6 +160,12 @@ solo pone etiqueta y error.
     `saldo_visto` y `uuid_cliente`, y a la vista `motivo`, `cantidad_contada` (con `numero(0)`, tope
     `CANTIDAD_MAXIMA`) y `detalle`. Los errores de un oculto suben al error general; el resto de las reglas (detalle
     obligatorio, saldo que cambió) las decide el servicio. Ver `modal.md`.
+- **Editar respuestas de un caso** (Cambio 671, `programas/templates/programas/becas/revision/formulario_respuestas.html`): el
+  esqueleto de la golden con los grupos de `RespuestasCasoForm` dentro de la misma surface, cada uno con `h2 text-heading font-bold`
+  y `border-t border-light mt-5 pt-4` desde el segundo, y sus celdas vía `dispositivos/legajo/_formulario_tipo_filas.html` (por eso
+  no pasa el marcador del include de campo: se valida por revisión). Lo que no se edita pero mira una condición va en un `div hidden`,
+  sin `name`. Las condiciones corren a la fecha en que la persona respondió: opción `hoy` de `NodoFormularioTipo.montar`. Se entra
+  por «Editar respuestas» (`btn-tertiary btn-sm`) en el encabezado de la sección «Respuestas» del caso, solo mientras está pendiente.
 - Campos agrupados: varios `{% for %}` sobre subconjuntos del form dentro de bloques con
   `h2 text-heading font-bold` + `border-t border-light pt-4`.
 - Grilla de dos columnas: envolver los `{% include %}` de campo en

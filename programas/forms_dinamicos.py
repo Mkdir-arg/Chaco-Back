@@ -304,6 +304,13 @@ class FilasRepetiblesMixin:
     dict que dibuja el template, como ``_preparar_campo``.
     """
 
+    #: La fecha con la que se evalúan las condiciones. ``None`` es hoy.
+    hoy = None
+
+    def _se_edita(self, item):
+        """Si el ítem se ofrece para cargar. ``RespuestasCasoForm`` deja afuera a algunos."""
+        return True
+
     def _iniciar_loops(self):
         self._celdas = []  # [(clave_loop, _fila, item, nombre)]
         self._ids_por_loop = {}
@@ -341,14 +348,15 @@ class FilasRepetiblesMixin:
     def _preparar_loop(self, grupo, guardadas):
         """El dict que dibuja ``components/_filas_repetibles.html`` para un loop."""
         clave = grupo["clave"]
+        items = [item for item in grupo.get("items") or [] if self._se_edita(item)]
         por_id = {str(fila.get("_fila")): fila for fila in filas_de(guardadas)}
         ids = self._ids_de_filas(clave, guardadas)
         self._ids_por_loop[clave] = ids
-        campos = [item for item in grupo.get("items") or [] if item.get("tipo_item") == "campo"]
+        campos = [item for item in items if item.get("tipo_item") == "campo"]
 
         def celdas_de(fila, prototipo=False):
             salida = []
-            for item in grupo.get("items") or []:
+            for item in items:
                 if item.get("tipo_item") != "campo":
                     salida.append({"tipo": "texto", "clave": item["clave"], "texto": item.get("texto", "")})
                     continue
@@ -377,7 +385,7 @@ class FilasRepetiblesMixin:
             "filas": filas,
             "prototipo": celdas_de(MARCA_FILA_NUEVA, prototipo=True),
             "campos": campos,
-            "en_tabla": entra_en_tabla(grupo.get("items") or []),
+            "en_tabla": entra_en_tabla(items),
         }
 
     def _filas_de(self, cleaned, serializar, guardadas=None):
@@ -404,7 +412,7 @@ class FilasRepetiblesMixin:
         descartan; con ``exigir_obligatorios``, una visible obligatoria y vacía es error."""
         visibles = {
             (celda.grupo["clave"], celda.fila, celda.campo["clave"])
-            for celda in celdas(self.foto, efectivas)
+            for celda in celdas(self.foto, efectivas, self.hoy)
             if celda.visible
         }
         # Una fila sin ninguna respuesta se descarta al guardar: tampoco se le exige nada.
@@ -438,7 +446,7 @@ class FilasRepetiblesMixin:
         """``[(clave, item, archivo, _fila)]`` de los ARCHIVO visibles de los loops con archivo nuevo."""
         visibles = {
             (celda.grupo["clave"], celda.fila, celda.campo["clave"])
-            for celda in celdas(self.foto, efectivas)
+            for celda in celdas(self.foto, efectivas, self.hoy)
             if celda.visible
         }
         subidos = []
@@ -484,6 +492,8 @@ class RespuestasDisenoForm(FilasRepetiblesMixin, forms.Form):
                 continue
             filas = []
             for item in grupo.get("items") or []:
+                if not self._se_edita(item):
+                    continue
                 if item.get("tipo_item") != "campo":
                     filas.append({"tipo": "texto", "clave": item["clave"], "texto": item.get("texto", "")})
                     continue
@@ -502,10 +512,13 @@ class RespuestasDisenoForm(FilasRepetiblesMixin, forms.Form):
         self._campos.append((clave, item))
         return self._campo_de_celda(item, clave, self.guardadas.get(clave), False, en_loop=False)
 
+    def _field_de(self, item, nombre, guardada):
+        return _field_para_campo(item)
+
     def _campo_de_celda(self, item, nombre, guardada, prototipo, en_loop=True):
         """El field de ``item`` con el nombre ``nombre`` (la clave, o la celda de un loop)."""
         clave = nombre
-        field = _field_para_campo(item)
+        field = self._field_de(item, nombre, guardada)
         obligatorio = bool(item.get("obligatorio"))
         es_archivo = es_adjunto(item)
         field.required = False  # lo exige «Enviar a validación», con las condiciones aplicadas
@@ -594,7 +607,7 @@ class RespuestasDisenoForm(FilasRepetiblesMixin, forms.Form):
 
     def clean(self):
         cleaned = super().clean()
-        _visibles, ocultos, efectivas = aplicar(self.foto, self._respuestas_de(cleaned))
+        _visibles, ocultos, efectivas = aplicar(self.foto, self._respuestas_de(cleaned), self.hoy)
         self._ocultos = ocultos
         self._efectivas = efectivas
         for clave, _item in self._campos:
@@ -616,7 +629,7 @@ class RespuestasDisenoForm(FilasRepetiblesMixin, forms.Form):
         for clave_loop in self._ids_por_loop:
             # De un loop visible se guardan sus filas efectivas: sin lo oculto en cada fila.
             if clave_loop in salida:
-                salida[clave_loop] = self._sin_filas_vacias(_efectivas(self.foto, respuestas, clave_loop))
+                salida[clave_loop] = self._sin_filas_vacias(_efectivas(self.foto, respuestas, clave_loop, self.hoy))
         return salida
 
     def respuestas_sin_archivos(self):
@@ -668,9 +681,9 @@ class RespuestasDisenoForm(FilasRepetiblesMixin, forms.Form):
         return dict(self.errors)
 
 
-def _efectivas(foto, respuestas, clave_loop):
+def _efectivas(foto, respuestas, clave_loop, hoy=None):
     """Las filas efectivas de un loop según el motor (sin lo oculto en cada fila)."""
-    _, _, efectivas = aplicar(foto, respuestas)
+    _, _, efectivas = aplicar(foto, respuestas, hoy)
     return efectivas.get(clave_loop, [])
 
 
