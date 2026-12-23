@@ -40,7 +40,7 @@ class RespuestasCasoForm(RespuestasDisenoForm):
         self.catalogos = catalogos
         self.hoy = fecha_de_referencia(caso)
         self._conservar = {}
-        self._reenvio = {}  # {nombre: lo que manda, si no lo tocan, el control de una respuesta que no muestra igual}
+        self._reenvio = {}  # {nombre: lo que manda, si no lo tocan, un control que no devuelve igual la respuesta}
         self._provincias = {}  # {nombre de la localidad: (nombre de su provincia, la guardada)}
         self._loops_fijos = set()
         guardadas = caso.respuestas or {}
@@ -79,6 +79,8 @@ class RespuestasCasoForm(RespuestasDisenoForm):
         return super()._preparar_loop(grupo, guardadas)
 
     def _ids_de_filas(self, clave_loop, guardadas):
+        if not self.is_bound and not filas_de(guardadas):
+            return []  # sin la fila en blanco del alta: contaría como una respuesta en las condiciones
         nombre = f"{clave_loop}__filas"
         if self.is_bound and nombre not in self.data:
             # Un grupo a la vista siempre manda sus filas, aunque sean ninguna: este estaba escondido.
@@ -97,12 +99,15 @@ class RespuestasCasoForm(RespuestasDisenoForm):
             widget = forms.Textarea(attrs={"class": INPUT_CLASS, "rows": 3}) if varias_lineas else field.widget
             field = forms.CharField(label=field.label, max_length=max(500, len(str(guardada))), widget=widget)
         self._conservar[nombre] = guardada
-        reenvio = guardada if isinstance(guardada, list) else [str(guardada)]
+        multiple = isinstance(field, forms.MultipleChoiceField)
+        reenvio = [str(valor) for valor in guardada] if multiple and isinstance(guardada, list) else [str(guardada)]
         if not self._se_puede_mostrar(field, nombre, guardada):
             valor = ", ".join(map(str, guardada)) if isinstance(guardada, list) else guardada
             field.help_text = f"Llegó «{valor}», que no es una respuesta válida. Queda así si no la corregís."
             reenvio = self._reenvio[nombre] = self._lo_que_muestra(field, reenvio)
-        if self.is_bound and nombre not in self.data and not isinstance(field, forms.MultipleChoiceField):
+        elif multiple:
+            self._reenvio[nombre] = reenvio  # vuelve en el orden de las opciones, que puede no ser el guardado
+        if self.is_bound and nombre not in self.data and not multiple:
             self.data.setlist(nombre, reenvio)  # estaba escondido: solo un selector múltiple puede no viajar vacío
         return field
 
@@ -110,7 +115,7 @@ class RespuestasCasoForm(RespuestasDisenoForm):
     def _lo_que_muestra(field, valores):
         """De una respuesta que no cierra, lo que el control igual muestra y vuelve a mandar."""
         if isinstance(field, forms.MultipleChoiceField):
-            return [str(valor) for valor in valores if field.valid_value(valor)]
+            return [valor for valor in valores if field.valid_value(valor)]
         if isinstance(field, forms.IntegerField) and _NUMERO_HTML.fullmatch(valores[0]):
             field.widget.attrs["step"] = "any"  # con el paso por defecto no deja corregir un decimal
             return valores
@@ -174,6 +179,8 @@ class RespuestasCasoForm(RespuestasDisenoForm):
         mostrado = cleaned | {n: self._conservar[n] for n in iguales - multiples if self._reenvio[n]}
         fijas = {clave: valor for clave, valor in self._fijas.items() if clave not in self._loops_fijos}
         escondidos = multiples - self._a_la_vista({**fijas, **super()._respuestas_de(mostrado)})
+        for nombre in escondidos:
+            self.data.setlist(nombre, self._reenvio[nombre])  # si el envío se rechaza, vuelve marcado
         cleaned |= {nombre: self._conservar[nombre] for nombre in iguales | escondidos}
         respuestas = {**self._fijas, **super()._respuestas_de(cleaned)}
         for clave in self._ids_por_loop:
