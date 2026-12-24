@@ -103,7 +103,7 @@ jobs:
   # RED-24: las tres condiciones de cierre que `CLAUDE.md` exige al tocar UI
   # (`compile_templates`, `design_audit`, `check_design_agent`) y la cuarta que exige al
   # terminar un requerimiento (`requerimientos.py --check`) corrían **solo** en la máquina
-  # de quien desarrolla, y las dos de diseño además como hook de Claude Code: un cambio
+  # de quien desarrolla, y las dos de diseño además como hook del editor: un cambio
   # hecho desde un IDE o desde la web de GitHub no pasaba por ninguna. `collectstatic`
   # nunca corrió en el CI, y es el que produce el 500 más caro del sistema.
   #

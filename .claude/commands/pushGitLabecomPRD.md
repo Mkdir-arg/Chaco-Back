@@ -1,6 +1,6 @@
 ---
 description: Espejar a `main` del GitLab de ECOM — DESPLIEGA PRODUCCIÓN automáticamente. Exige el SHA ya verificado en testing, el release-gate en verde y una segunda confirmación escrita.
-allowed-tools: Bash(git push:*), Bash(git ls-remote:*), Bash(git fetch:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git remote:*), Bash(git clone:*), Bash(git commit-tree:*), Bash(git write-tree:*), Bash(git show:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git rev-list:*), Bash(gh workflow run:*), Bash(gh run list:*), Bash(gh run view:*)
+allowed-tools: Bash(git push:*), Bash(git ls-remote:*), Bash(git fetch:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git remote:*), Bash(git clone:*), Bash(git commit-tree:*), Bash(git write-tree:*), Bash(git show:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git rev-list:*), Bash(gh workflow run:*), Bash(gh run list:*), Bash(gh run view:*), Bash(python scripts/espejo_ecom.py:*)
 ---
 
 Sos el operador de la **segunda mitad** del espejo a ECOM. **Pushear `main` es desplegar en
@@ -37,10 +37,12 @@ entonces, y lo que se lleva a producción es lo que se probó.
    Si la respuesta es «no lo miró nadie», el procedimiento termina acá.
 4. **Si el release trae migraciones:** decilo explícitamente, con cuáles, y recordá el
    runbook de rollback (Anexo D de `docs/internal/processes.md`) y el dump previo de ECOM.
-5. `git ls-remote ecom main` vs. el SHA: si `ecom/main` está divergida (pasó con un hotfix
-   aislado), se alinea con un commit de merge cuyo árbol es el nuestro
-   (`git commit-tree <tree> -p <ecom/main> -p <sha>`), **nunca forzando**. Receta completa
-   en `branching.md`.
+5. **Clon superficial de `ecom/main`** en `$tmpMain` (`git clone --depth=5 --branch main`). Si hay
+   commits de ellos con cambios que no tenemos, PARÁ. El release que está hoy en producción
+   sale del asunto de nuestra última copia («merge: alinear main con el release `<sha>`»). Si no
+   aparece, `git -C $tmpMain fetch --deepen=50` y repetí. La primera vez puede no existir: vale el
+   último commit de `ecom/main` que esté en nuestro `main` (`git merge-base --is-ancestor <commit>
+   origin/main`). Si tampoco hay, PARÁ.
 
 ## Confirmación (dos, no una)
 
@@ -49,7 +51,7 @@ Mostrá, en este orden:
 - **«Vas a desplegar PRODUCCIÓN.** El push a `ecom/main` dispara el build y ArgoCD lo
   despliega automáticamente en 5 a 7 minutos. No hay vuelta atrás sin un rollback manual.»
 - El SHA, el asunto del commit de release y los commits pendientes
-  (`git log --oneline <sha-remoto-main>..<sha>`).
+  (`git log --oneline <release-en-producción>..<sha>`).
 - El resultado de las cinco comprobaciones de arriba, una por una.
 - Si hay migraciones, cuáles y si alguna no se puede revertir.
 
@@ -58,8 +60,27 @@ Después pedí la **segunda confirmación**: el usuario tiene que escribir exact
 
 ## Push
 
-`git push ecom <sha>:refs/heads/main` (normalmente avance directo; si está divergida, el
-commit de alineación). Nunca `--force`.
+Siempre con un commit nuevo sobre la punta de `main`, para que el historial de GitHub no viaje
+(Cambio 677). Nunca `--force` ni `git push ecom <sha>:refs/heads/main`.
+
+```powershell
+$punta = git -C $tmpMain rev-parse HEAD
+$merge = python scripts/espejo_ecom.py commit --repo $tmpMain --fuente-repo . --fuente <sha> --padre $punta `
+  --mensaje "merge: alinear main con el release <sha>"
+if ($LASTEXITCODE -ne 0 -or "$merge" -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
+git -C $tmpMain rev-parse "${merge}^{tree}"        # igual al árbol probado en ecom/test
+```
+
+Solo si los dos árboles coinciden:
+
+```powershell
+if ("$merge" -match '^[0-9a-f]{40}$') { git -C $tmpMain push origin ${merge}:refs/heads/main } else { throw 'No hay commit para copiar: no se pushea' }
+```
+
+**No saques el push del `if`:** con `$merge` vacío, ese push borra la rama de producción.
+
+Antes de pushear, `git ls-remote ecom main` tiene que seguir en `$punta`. Con `FRENO` no se
+copia. Un release anterior al Cambio 677 frena siempre: hay que pasar por testing uno nuevo.
 
 Después:
 

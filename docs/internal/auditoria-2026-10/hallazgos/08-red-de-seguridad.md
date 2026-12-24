@@ -2523,7 +2523,7 @@ escribiendo `PRODUCCION`— y es lo que los dos comandos ejecutan.
 ### RED-24 · Sin gates de contratos del repo: `compile_templates`, `collectstatic`, `requerimientos --check`, `design_audit`
 **Severidad:** ALTA · **Estado:** CONFIRMADO con test (corridas de RS-R6 y VR2 sobre `ee0aafe`: `compile_templates` 0 errores sobre 198; `requerimientos.py --check` OK con 153 entradas; `design_audit` completo **44 errores y 28 warnings**) · **Origen:** RS-R6-09 (VR2: CONFIRMADO) · **Ola:** R · **Esfuerzo:** M (8 h)
 - **Qué es frágil:** las tres condiciones de cierre de `CLAUDE.md` corren solo en la máquina de quien desarrolla, y
-  `design_audit`/`check_design_agent` solo como hook de Claude Code: un cambio desde un IDE o desde la web de GitHub no pasa
+  `design_audit`/`check_design_agent` solo como hook del editor: un cambio desde un IDE o desde la web de GitHub no pasa
   por nada. `collectstatic` nunca corre en CI y produce el 500 más caro del sistema («Missing staticfiles manifest entry»).
 - **Qué cambio lo rompería sin que nadie se entere:** un `{% static 'custom/js/nuevo.js' %}` sin el archivo commiteado:
   `check`, `compile_templates` y la suite (con `ManifestStaticFilesStorage` apagado) pasan; en PRD, 500 en el primer render.
@@ -2923,7 +2923,7 @@ tamaño, historial de defectos y cobertura (RS-R6 §2, contrastado con las medic
 | Correr `migrate` desde un solo lugar | Dos pods migran a la vez y el esquema queda a medias | `RUN_MIGRATIONS=false` en web + Job único + `GET_LOCK` | Manifiesto + entrypoint | RED-19, OPS-07 |
 | Escribir la sección «Reversión» en `requerimientos.md` | Nadie sabe qué pasa al volver atrás | `requerimientos.py --check` la exige con migración | CI | RED-84 |
 | Correr `npm run build:tailwind` y commitear el CSS | Utilidades sin CSS en PRD (hoy 4) | Rebuild + `git diff --exit-code` en CI | CI | V5A-NEW-01 (ampliado) |
-| Correr `compile_templates`, `requerimientos --check` y `design_audit` | 44 errores de diseño acumulados; el hook solo mira lo tocado y solo en Claude Code | Job `Contratos del repo` con ratchet | CI | RED-24 |
+| Correr `compile_templates`, `requerimientos --check` y `design_audit` | 44 errores de diseño acumulados; el hook solo mira lo tocado y solo en el editor | Job `Contratos del repo` con ratchet | CI | RED-24 |
 | Que `collectstatic` funcione en la imagen | 500 «Missing staticfiles manifest entry» en PRD | `collectstatic` en `Contratos del repo` y en `release-gate` | CI | RED-24, RED-23 |
 | No usar `Trunc*`/`__date` sobre `DateTimeField` | Pantallas vacías o 500 solo en PRD | Test de SQL compilado + `--tag mysql` en MariaDB | Test + CI | RED-07, TST-01 |
 | Migrar a `char(36)` cada `UUIDField` y buscar con `q_uuid_en_texto` | «Data too long» y búsquedas vacías solo en MariaDB | Test que recorre todos los `UUIDField` contra la lista ampliada | Test | RED-09 |
@@ -2941,7 +2941,7 @@ tamaño, historial de defectos y cobertura (RS-R6 §2, contrastado con las medic
 | Versionar y vigilar los cron de icore | Una corrida colgada frena las siguientes sin aviso | `.cron` versionados con `flock`, `timeout`, fecha y logrotate | `docker/cron/` | G3-04, G3-05 |
 | Renombrar a mano las migraciones viejas de icore antes de redesplegar | CrashLoop con «Table already exists» | `verificar_esquema_migraciones` en el entrypoint | Entrypoint | OPS-01 |
 | Volver a tildar capacidades que el seed pisaba | Cada deploy revertía la configuración del cliente | Seeds respetuosos del ABM (hecho en #508) | Código + test | OPS-06 |
-| Que quien edita UI sea una sesión de Claude Code | Los controles de diseño no corren para otros editores | Los mismos scripts en CI (el hook queda como atajo) | CI | RED-24 |
+| Que quien edita UI sea una sesión del asistente | Los controles de diseño no corren para otros editores | Los mismos scripts en CI (el hook queda como atajo) | CI | RED-24 |
 | Resetear `Status=Backlog` después de crear un issue | Tareas sin casos de QA aparecen listas para tomar | Fuera de alcance técnico; automatizable con un workflow `issues: [opened]` | GitHub | — |
 
 ## (i) Prueba de mutación

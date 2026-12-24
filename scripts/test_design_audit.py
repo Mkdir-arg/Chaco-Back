@@ -368,7 +368,7 @@ class GoldensTests(unittest.TestCase):
         self.assertEqual(design_audit.goldens_mode(), 1)
 
     def test_sin_nucleo_en_el_checkout_manda_la_lista_del_script(self) -> None:
-        """El release excluye `.claude/`: ahí el gate se apoya en GOLDENS."""
+        """El release excluye el núcleo de diseño: ahí el gate se apoya en GOLDENS."""
         self._nucleo("x").unlink()
 
         self.assertIsNone(design_audit.goldens_declaradas())

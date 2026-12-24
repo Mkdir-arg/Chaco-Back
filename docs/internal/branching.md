@@ -78,18 +78,17 @@ Del otro lado **no** es un repo pasivo: tiene CI/CD propio.
 - **La rama `test` de ECOM no es nuestra.** Tiene commits propios de su
   automatización (autor `argocd`, `[ci skip]`), así que está divergida de nuestra
   `main`: un push normal se rechaza. **No se fuerza.** Se actualiza haciendo que
-  nuestro contenido *descienda* del suyo, con un commit de merge cuyo árbol es
-  idéntico al de `main`:
+  nuestro contenido *descienda* del suyo, con un commit nuevo sobre su punta cuyo
+  árbol es idéntico al de `main` y que no lleva nuestro historial (Cambio 677):
 
   ```powershell
   # Su commit no se puede traer con `git fetch ecom test`: el servidor corta con
   # HTTP 500. Se obtiene con un clon superficial y se opera ahí, sin ensuciar el
   # repo del proyecto.
   git clone --depth=1 --branch test <url-ecom> $tmp
-  git -C $tmp fetch <ruta-del-repo> main          # por filesystem, sin red
-  $tree  = git -C $tmp rev-parse FETCH_HEAD^{tree}
-  $merge = git -C $tmp commit-tree $tree -p FETCH_HEAD -p HEAD -m "merge: ..."
-  git -C $tmp push origin ${merge}:refs/heads/test
+  $punta = git -C $tmp rev-parse HEAD
+  $merge = python scripts/espejo_ecom.py commit --repo $tmp --fuente-repo . --fuente <sha> --padre $punta --mensaje "merge: ..."
+  if ($LASTEXITCODE -eq 0 -and "$merge" -match '^[0-9a-f]{40}$') { git -C $tmp push origin ${merge}:refs/heads/test } else { throw 'No hay commit para copiar: no se pushea' }
   ```
 
   Es un avance directo, así que entra sin `--force` y conserva su historial. La
@@ -102,7 +101,7 @@ Del otro lado **no** es un repo pasivo: tiene CI/CD propio.
   (`305f460`). Es una **excepción**, no el camino normal —la regla sigue siendo
   «`ecom/main` = release»—, y deja la misma contra que `test`: hasta el próximo
   espejo, `ecom/main` no es ancestro de nuestra `main`, así que ese espejo se hace
-  con el commit de alineación de arriba (con `-p <ecom/main>`), nunca forzando.
+  con el mismo commit de arriba, sobre la punta de `ecom/main`, nunca forzando.
   Receta del hotfix, sin tocar el checkout: índice temporal con `GIT_INDEX_FILE`,
   `git read-tree <ecom/main>`, `git update-index --cacheinfo 100644,<blob>,<ruta>`
   por archivo, `git write-tree`, `git commit-tree <tree> -p <ecom/main> -m …` y

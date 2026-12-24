@@ -640,7 +640,7 @@ def nombre_completo_en_plaza(apellido, nombre):
 # P2 (y P1) muestran la ocupación de cada institución como «ocupadas / operativas» con un
 # badge de color. El umbral y el tono se deciden **acá**, una sola vez, y no en cada
 # template: el mapeo de una cifra a un color es del dominio, no de la pantalla
-# (`.claude/design/componentes/tabla.md`). El vocabulario —normal, exigida, crítica— es el
+# (`design/componentes/tabla.md`). El vocabulario —normal, exigida, crítica— es el
 # del mockup, que nombra la situación y no el color.
 
 #: Desde este porcentaje de plazas operativas ocupadas la fila se lee como crítica.

@@ -170,8 +170,7 @@ class MotorDeclaradoTests(MotorRealMixin, TestCase):
         daría verde sin probar nada.
 
         Así que la matriz queda asimétrica a propósito, porque así son los dos
-        destinos: **MariaDB = ECOM**, sin tablas de zona horaria (`CLAUDE.md`
-        §Gotchas), y **MySQL = icore**, que corre la imagen oficial y sí las tiene.
+        destinos: **MariaDB = ECOM**, sin tablas de zona horaria, y **MySQL = icore**, que corre la imagen oficial y sí las tiene.
         Lo que no puede pasar es que MariaDB las tenga, y eso es lo que fija el test.
         """
         if not connection.mysql_is_mariadb:

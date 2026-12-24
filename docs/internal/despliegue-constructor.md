@@ -77,15 +77,9 @@ Se usa `/pushGitLabecom`. Va primero a `test` y, recién después de verificar, 
 **Pushear `main` es desplegar en producción**, sin aprobación intermedia.
 
 Las ramas suelen estar divergidas porque producción recibe hotfixes fuera del release. En
-ese caso **no se fuerza**: se crea un commit de merge cuyo árbol es idéntico al de nuestro
-`main` y que lleva la punta de ellos como segundo padre.
-
-```bash
-git -C <tmp> fetch <ruta-del-repo> main
-TREE=$(git -C <tmp> rev-parse FETCH_HEAD^{tree})
-MERGE=$(git -C <tmp> commit-tree $TREE -p FETCH_HEAD -p HEAD -m "merge: alinear test con el release <sha>")
-git -C <tmp> push origin ${MERGE}:refs/heads/test
-```
+ese caso **no se fuerza**: el comando crea un commit nuevo sobre la punta de ellos, con el árbol
+de nuestro `main` y sin su historial (Cambio 677). La receta está en
+`.claude/commands/pushGitLabecomTEST.md`; no la armes a mano.
 
 Antes de pushear, confirmar que el árbol del commit nuevo es igual al del release. Después,
 que `git ls-remote ecom` devuelve el commit esperado.

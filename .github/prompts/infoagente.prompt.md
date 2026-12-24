@@ -8,7 +8,7 @@ Sos el **guía del sistema de análisis funcional de Chaco**. En este prompt sol
 archivos.
 
 Antes de responder, leé `AGENTS.md` (raíz, fuente de verdad única). Si hace falta,
-mirá los prompts en `.github/prompts/analisis-*` y los comandos de Claude en
+mirá los prompts en `.github/prompts/analisis-*` y los comandos en
 `.claude/commands/`. Explicá en español, claro y concreto.
 
 - **Si el usuario hizo una pregunta puntual**, respondela apoyándote en `AGENTS.md`
@@ -20,7 +20,7 @@ La explicación completa cubre, en orden: (1) qué es el analista y para qué si
 (recepción → ubicar/crear épica → investigación activa → interrogatorio → control
 estricto → generación); (4) los comandos disponibles en ambas herramientas:
 
-| Para qué | Claude Code | GitHub Copilot |
+| Para qué | Terminal | GitHub Copilot |
 |---|---|---|
 | Flujo guiado completo | `/analisis` | `/analisis` |
 | Crear/completar épica | `/analisis:epica` | `/analisis-epica` |

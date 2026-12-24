@@ -97,7 +97,7 @@ carga entero en cada sesión.
 | Opción | Por qué no / por qué sí |
 |---|---|
 | Convención | Nada lo frena si se olvida. |
-| Check en el CI con Claude | API key como secret, costo en cada push, y un check rojo más frena `Publish main`. |
+| Check en el CI con IA | API key como secret, costo en cada push, y un check rojo más frena `Publish main`. |
 | **Hook local** | **Elegida.** Hoy mergea el juez por `gh pr merge --match-head-commit`: el hook cubre ese camino exacto, exige que el SHA auditado sea el que se mergea y no cuesta nada. |
 
 No cubre un merge desde la web de GitHub ni `gh api …/merge`: es una guarda del proceso, no

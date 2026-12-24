@@ -1954,7 +1954,7 @@ class HeroInicioTest(SimpleTestCase):
         usos = {}
         for ruta in sorted(RAIZ.glob("**/templates/**/*.html")):
             rel = ruta.relative_to(RAIZ)
-            if {"node_modules", "docs", ".claude", "worktrees"} & set(rel.parts) or ruta.name == "_hero_inicio.html":
+            if {"node_modules", "docs", "worktrees"} & set(rel.parts) or ruta.name == "_hero_inicio.html":
                 continue
             if _design_audit.HERO_RE.search(ruta.read_text(encoding="utf-8")):
                 usos[rel.as_posix()] = True
@@ -1963,7 +1963,7 @@ class HeroInicioTest(SimpleTestCase):
             set(usos) - PANTALLAS_CON_HERO,
             set(),
             "El hero es solo de la pantalla de inicio y de los tableros de programa "
-            "(.claude/design/componentes/hero_inicio.md). Otra pantalla usa {% page_header %}.",
+            "(design/componentes/hero_inicio.md). Otra pantalla usa {% page_header %}.",
         )
         self.assertEqual(PANTALLAS_CON_HERO - set(usos), set(), "pantalla autorizada que ya no usa el hero")
 

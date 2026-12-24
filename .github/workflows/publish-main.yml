@@ -166,6 +166,11 @@ jobs:
       - name: Sin datos personales en el release
         run: python3 scripts/check_datos_personales.py --arbol "$RUNNER_TEMP/release"
 
+      # Cambio 677: el release se copia a ECOM, donde no puede quedar ninguna mención a las
+      # herramientas internas. El mismo control es un test de la suite, así que se ve en el PR.
+      - name: Sin menciones a herramientas internas en el release
+        run: python3 scripts/espejo_ecom.py revisar --dir "$RUNNER_TEMP/release"
+
       # RED-21: lo prohibido ya no se escribe a mano. Había dos listas —esta y la de
       # `export-ignore` en `.gitattributes`— que decían casi lo mismo y nada las
       # sincronizaba: lo que no estaba en ninguna viajaba al release sin que nadie se

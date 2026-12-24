@@ -139,7 +139,7 @@ class UUIDExternosMySQLTests(TestCase):
         """La migración que nombra el ratchet existe y amplía esa columna a ``char(36)``.
 
         Sin esto el ratchet se satisface escribiendo cualquier número de migración: lo
-        que la convención de `CLAUDE.md` pide es la migración, no la línea en la lista.
+        que la convención del repo pide es la migración, no la línea en la lista.
         Se lee el archivo del disco y no ``MigrationLoader`` a propósito: con
         ``DJANGO_SYNCDB_PROJECT_APPS=True`` —que es como corre el CI— el loader ve las
         apps del proyecto sin migraciones (`MIGRATION_MODULES = {...: None}`).

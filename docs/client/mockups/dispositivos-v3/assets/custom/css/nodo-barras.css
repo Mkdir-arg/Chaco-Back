@@ -1,5 +1,5 @@
 /* NODO Design System — Gráfico de barras pareadas
-   Contrato: templates/components/_barras_pareadas.html (ficha .claude/design/componentes/barras_pareadas.md).
+   Contrato: templates/components/_barras_pareadas.html (ficha design/componentes/barras_pareadas.md).
    Dos barras por período, dibujadas por el servidor sin JS. La altura llega como custom property
    (`style="--alto:50%"`), la única forma de pasar un número del servidor sin `style=` con declaraciones.
    Colores de serie: marca y gris neutro (gray-500, contraste ≥ 3:1 sobre blanco), siempre por token. */

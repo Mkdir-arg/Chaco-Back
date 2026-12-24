@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block main-content %}
-{% comment %}Golden del arquetipo «Mapa» (ficha .claude/design/arquetipos/mapa.md): encabezado, escena con la pieza
+{% comment %}Golden del arquetipo «Mapa» (ficha design/arquetipos/mapa.md): encabezado, escena con la pieza
 Mapa con capas y su panel flotante (buscador, capas con subfiltro y lista). Los puntos y las capas llegan armados de
 `mapa.services`: el template no decide qué ve cada uno.{% endcomment %}
 <div x-data="{ modalPunto: false }" @mapa-punto-abrir.window="modalPunto=true" @becas-saved.window="modalPunto=false">

@@ -1,7 +1,7 @@
 # Analista Funcional de Chaco — método de trabajo
 
 > **Fuente de verdad única.** Este archivo define cómo se hace el análisis funcional
-> en Chaco, independientemente de la IA o herramienta que se use (Claude Code,
+> en Chaco, independientemente de la IA o herramienta que se use (asistente de terminal,
 > GitHub Copilot, etc.) y también para humanos. Los archivos específicos de cada
 > herramienta (`CLAUDE.md`, `.claude/`, `.github/copilot-instructions.md`,
 > `.github/prompts/`, `.amazonq/`) solo **apuntan acá**. Si algo cambia, se cambia acá.

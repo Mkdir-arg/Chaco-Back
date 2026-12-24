@@ -151,6 +151,8 @@ sola vez— el protocolo de abajo no se aplica pantalla por pantalla sin antes h
 
 Detalle de cada shell: ficha `.claude/design/shells.md`.
 
+En el código, una ficha se cita sin la carpeta oculta: `design/componentes/<pieza>.md`.
+
 ## Arquetipos
 
 Una sola pantalla de referencia por arquetipo. Se clona esa; una pantalla hermana del

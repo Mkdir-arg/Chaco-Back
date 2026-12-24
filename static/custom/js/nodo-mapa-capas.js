@@ -1,5 +1,5 @@
 /*
- * Mapa con capas (pieza: templates/components/_mapa_capas.html; ficha .claude/design/componentes/mapa_capas.md).
+ * Mapa con capas (pieza: templates/components/_mapa_capas.html; ficha design/componentes/mapa_capas.md).
  *
  * Dibuja los puntos que armó la vista como AdvancedMarkerElement en píldora, abre su detalle en un InfoWindow
  * y sincroniza el panel de la pantalla (capas, subfiltros, buscador, lista) por atributos `data-`. No decide

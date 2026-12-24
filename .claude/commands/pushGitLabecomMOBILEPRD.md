@@ -1,6 +1,6 @@
 ---
 description: Espejar la app móvil/PWA a la rama `main` del GitLab de ECOM (repo datanach-app) — PRODUCCIÓN. Exige que el árbol sea idéntico al ya probado en `ecom/test` y una segunda confirmación escrita.
-allowed-tools: Bash(git push:*), Bash(git ls-remote:*), Bash(git fetch:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git remote:*), Bash(git clone:*), Bash(git commit-tree:*), Bash(git show:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git rev-list:*), Bash(git cat-file:*)
+allowed-tools: Bash(git push:*), Bash(git ls-remote:*), Bash(git fetch:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git remote:*), Bash(git clone:*), Bash(git commit-tree:*), Bash(git show:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git rev-list:*), Bash(git cat-file:*), Bash(python scripts/espejo_ecom.py:*)
 ---
 
 Sos el operador de la **segunda mitad** del espejo de la **app móvil/PWA** a ECOM. La rama
@@ -39,7 +39,8 @@ Procedimiento general: `docs/internal/espejo-ecom.md`; ramas: `docs/internal/bra
    no se hace ningún `fetch` nuevo, así que lo verificado es lo que se pushea.
 2. **Que sea lo que se probó.** Árbol de `ecom/test` (con clon superficial si el objeto no
    está en el clon: `git clone --depth=5 --branch test <url-ecom> $tmp` y
-   `git -C $tmp rev-parse HEAD^{tree}`) contra `git -C ../Chaco-mobile rev-parse ${src}^{tree}`.
+   `git -C $tmp rev-parse HEAD^{tree}`) contra el árbol sin archivos internos (Cambio 677):
+   `python scripts/espejo_ecom.py arbol --repo ../Chaco-mobile --fuente $src`.
    **Tienen que ser idénticos.**
    - Si **no** lo son: **FRENÁ**. Explicá que primero hay que pasar `test` → `main` en
      GitHub (PR) y que testing tenga ese mismo árbol (`/pushGitLabecomMOBILETEST`, y que
@@ -47,15 +48,14 @@ Procedimiento general: `docs/internal/espejo-ecom.md`; ramas: `docs/internal/bra
 3. **Que alguien haya verificado la PWA de testing.** Preguntá **qué** se probó, **quién** y
    **cuándo**. Si la respuesta es «no lo miró nadie», el procedimiento termina acá.
 4. **Commits de ECOM en `ecom/main` que no tenemos** (ellos editan `.gitlab-ci.yml` y
-   `argocd` commitea ahí). Con `merge-base --is-ancestor <ecom/main> origin/main`:
-   - OK → avance directo.
-   - No → clon superficial de `main` en un directorio aparte (`$tmpMain`; `$tmp` es de `test`):
-     `git clone --depth=5 --branch main --quiet <url-ecom> $tmpMain`, `log` y `diff` de lo suyo.
-     Si hay cambios de ellos que no tenemos, **PARÁ** (traerlos primero a GitHub). Si
-     tocaron `.gitlab-ci.yml`, nuestra copia queda byte a byte igual.
-     Si solo diverge por código nuestro, commit de alineación (ver Push).
-5. **Estado de partida:** SHA de `origin/main`, SHA de `ecom/main`, y si son iguales
-   («al día», terminá sin pushear).
+   `argocd` commitea ahí). Clon superficial de `main` en un directorio aparte (`$tmpMain`;
+   `$tmp` es de `test`): `git clone --depth=5 --branch main --quiet <url-ecom> $tmpMain`, y `log` y
+   `diff` de lo posterior a nuestra última copia («merge: alinear main con origin/main `<sha>`»).
+   La primera vez puede no haberla: alcanza con que `$ecomMain` esté en el historial de
+   `origin/main`. Si hay cambios de ellos que no tenemos, **PARÁ** (traerlos primero a GitHub).
+   Si tocaron `.gitlab-ci.yml`, nuestra copia queda byte a byte igual.
+5. **Estado de partida:** SHA de `origin/main`, SHA de `ecom/main` y el release que nombra su
+   última copia.
 
 ## Confirmación (dos, no una)
 
@@ -65,7 +65,7 @@ Mostrá, en este orden:
   imagen de `main`, que se trata como producción. No hay vuelta atrás sin un rollback
   manual.»
 - El SHA de `origin/main`, su árbol, el árbol de `ecom/test` y su coincidencia, y los
-  commits pendientes (`git -C ../Chaco-mobile log --oneline <sha-ecom-main>..origin/main`).
+  commits pendientes (`git -C ../Chaco-mobile log --oneline <último copiado>..origin/main`).
 - El resultado de las cinco comprobaciones, una por una.
 - Si hay cambios de contrato con el back (tests de contrato de `programas/tests/`), decilo:
   la app y el back no se despliegan juntos.
@@ -79,33 +79,24 @@ Sin forzar, comando limpio:
 
 **Justo antes de pushear**, releé `git -C ../Chaco-mobile ls-remote ecom refs/heads/main`:
 si el SHA cambió respecto de `$ecomMain`, **FRENÁ** (alguien pusheó en el medio) y volvé a
-empezar desde las comprobaciones. Se pushea por SHA, nunca por ref:
+empezar desde las comprobaciones.
 
-- **Avance directo** (`$ecomMain` es ancestro de `$src`), desde el repo de la app:
-  `git -C ../Chaco-mobile push ecom ${src}:refs/heads/main`
-- **Alineación** (si `ecom/main` diverge por código nuestro). El commit se construye sobre
-  `$src`. Si `$ecomMain` está en el clon de la app, todo se hace ahí:
-  `$tree = git -C ../Chaco-mobile rev-parse ${src}^{tree}`,
-  `$merge = git -C ../Chaco-mobile commit-tree $tree -p $src -p $ecomMain -m "merge: alinear main con origin/main $src"`,
-  verificar que `${merge}^{tree}` sea igual a `$tree` **antes** de pushear y
-  `git -C ../Chaco-mobile push ecom ${merge}:refs/heads/main`.
-  Si `$ecomMain` **no** está en el clon, se hace en un clon superficial **de `main`** (`$tmpMain`;
-  el `$tmp` del paso 2 es de `test` y no contiene `$ecomMain`). Es el de la comprobación 4, o se
-  lo crea acá (`git clone --depth=5 --branch main --quiet <url-ecom> $tmpMain`). En `$tmpMain`
-  el remoto `origin` **es ECOM**. Antes de `commit-tree`, `git -C $tmpMain rev-parse HEAD` tiene
-  que ser igual a `$ecomMain`: si no coincide, **PARÁ**:
+```powershell
+$merge = python scripts/espejo_ecom.py commit --repo $tmpMain --fuente-repo ../Chaco-mobile --fuente $src `
+  --padre $ecomMain --mensaje "merge: alinear main con origin/main $src"
+if ($LASTEXITCODE -ne 0 -or "$merge" -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
+git -C $tmpMain rev-parse "${merge}^{tree}"   # igual al árbol de ecom/test
+```
 
-  ```powershell
-  git -C $tmpMain fetch <ruta absoluta de ../Chaco-mobile> $src   # local, sin red
-  $tree  = git -C $tmpMain rev-parse ${src}^{tree}
-  $merge = git -C $tmpMain commit-tree $tree -p $src -p $ecomMain -m "merge: alinear main con origin/main $src"
-  git -C $tmpMain rev-parse "${merge}^{tree}"   # igual a $tree ANTES de pushear
-  git -C $tmpMain push origin ${merge}:refs/heads/main   # en $tmpMain, `origin` ES ECOM
-  ```
+Solo si los dos árboles coinciden:
 
-  Ese `fetch` es por ruta absoluta del disco, no toca la red ni GitHub, así que no rompe la
-  regla del fetch único. Un solo `push` por corrida: el de `../Chaco-mobile` **o** el de
-  `$tmpMain`, según dónde esté `$ecomMain`.
+```powershell
+if ("$merge" -match '^[0-9a-f]{40}$') { git -C $tmpMain push origin ${merge}:refs/heads/main } else { throw 'No hay commit para copiar: no se pushea' }   # en $tmpMain, `origin` ES ECOM
+```
+
+**No saques el push del `if`:** con `$merge` vacío, ese push borra la rama de producción.
+
+Con `FRENO` no se copia. **Nunca** `push ecom ${src}:refs/heads/main`: llevaría el historial.
 
 Si el clasificador bloquea el push en Bash, por PowerShell o que lo corra el PM.
 

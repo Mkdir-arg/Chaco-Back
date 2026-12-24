@@ -5,7 +5,7 @@
 **Analista:** functional-analyst (sesión con el PM)
 **Sprint asociado:** Sin asignar
 **Módulo/App:** app nueva `notificaciones` (backoffice)
-**Mock-ups:** lienzo de Claude Design «Notificaciones · Campañas de email» (https://claude.ai/artifact/PXnf1gJJScWQvpww6ALWVz)
+**Mock-ups:** lienzo de diseño «Notificaciones · Campañas de email» (https://claude.ai/artifact/PXnf1gJJScWQvpww6ALWVz)
 
 ---
 

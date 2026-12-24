@@ -1,5 +1,5 @@
 /* NODO Design System — Ítem de lista de selección
-   Contrato: templates/components/_item_lista.html (ficha .claude/design/componentes/item_lista.md).
+   Contrato: templates/components/_item_lista.html (ficha design/componentes/item_lista.md).
    Botón de ancho completo con nombre, dato secundario y badge. El estado seleccionado lo dice
    `aria-pressed="true"`: lo que el consumidor alterna con JS es el atributo, y el resaltado lo sigue
    solo (el estado no vive en una clase aparte). Colores por token. */

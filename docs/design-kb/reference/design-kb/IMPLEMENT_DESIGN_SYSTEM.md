@@ -1,5 +1,5 @@
 # Prompt de Implementación — CHACO NODO Design System
-**Copiar y pegar completo en una nueva sesión de Claude**
+**Copiar y pegar completo en una sesión nueva del asistente**
 
 ---
 

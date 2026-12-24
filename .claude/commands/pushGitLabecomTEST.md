@@ -1,6 +1,6 @@
 ---
 description: Espejar el release al GitLab de ECOM, solo la rama `test` (despliega testing). Corre el release-gate antes y NO toca producción.
-allowed-tools: Bash(git push:*), Bash(git ls-remote:*), Bash(git fetch:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git remote:*), Bash(git clone:*), Bash(git commit-tree:*), Bash(git show:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git rev-list:*), Bash(gh workflow run:*), Bash(gh run list:*), Bash(gh run view:*), Bash(gh pr view:*), mcp__Tablero__tablero_listar
+allowed-tools: Bash(git push:*), Bash(git ls-remote:*), Bash(git fetch:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git remote:*), Bash(git clone:*), Bash(git commit-tree:*), Bash(git show:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git rev-list:*), Bash(gh workflow run:*), Bash(gh run list:*), Bash(gh run view:*), Bash(gh pr view:*), mcp__Tablero__tablero_listar, Bash(python scripts/espejo_ecom.py:*)
 ---
 
 Sos el operador de la **primera mitad** del espejo a ECOM: llevás el release a la rama
@@ -108,18 +108,20 @@ documentos se contradicen, mandan ellos.
      **frená hasta un «sí» explícito**. El **PARÁ** del paso 3 y un **Frena** del Paso 0
      no los reemplaza un «sí»: primero se resuelven.
 
-5. **Actualizá `test` sin forzar.** `test` suele estar divergida, así que se crea un commit
-   de merge cuyo árbol es idéntico al de `main` y que tiene su commit como segundo padre:
+5. **Actualizá `test` sin forzar.** Siempre con un commit nuevo sobre la punta de `test`,
+   aunque no esté divergida: así el historial de GitHub no viaja (Cambio 677).
 
    ```powershell
-   git -C $tmp fetch <ruta-del-repo> main            # por filesystem, sin red
-   $tree  = git -C $tmp rev-parse FETCH_HEAD^{tree}
-   $merge = git -C $tmp commit-tree $tree -p FETCH_HEAD -p HEAD -m "merge: alinear test con el release <sha>"
-   git -C $tmp push origin ${merge}:refs/heads/test
+   $punta = git -C $tmp rev-parse HEAD
+   $merge = python scripts/espejo_ecom.py commit --repo $tmp --fuente-repo . --fuente <sha> --padre $punta `
+     --mensaje "merge: alinear test con el release <sha>"
+   if ($LASTEXITCODE -eq 0 -and "$merge" -match '^[0-9a-f]{40}$') { git -C $tmp push origin ${merge}:refs/heads/test } else { throw 'No hay commit para copiar: no se pushea' }
    ```
 
-   Verificá que el árbol del commit nuevo sea igual al de `main` **antes** de pushear.
-   Si `test` no estuviera divergida, alcanza `git push ecom main:test`.
+   El script imprime el SHA del commit y no pushea. **No saques el push del `if`:** con `$merge` vacío, ese
+   push borra la rama de ECOM. Si sale con `FRENO`, no se copia: se saca
+   la mención en `development` y se publica otro release. Si dice «al día», no hay nada que
+   pushear. **Nunca** `git push ecom main:test`: llevaría el historial.
 
 6. **Cerrá informando:**
    - `git ls-remote ecom test` con el SHA que quedó.

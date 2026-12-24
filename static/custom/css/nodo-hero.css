@@ -1,6 +1,6 @@
 /* NODO Design System — Hero de inicio de programa
    Contrato: `{% hero_inicio %}` de core/templatetags/nodo_ui.py sobre
-   templates/components/_hero_inicio.html. Ficha: .claude/design/componentes/hero_inicio.md.
+   templates/components/_hero_inicio.html. Ficha: design/componentes/hero_inicio.md.
 
    ALCANCE (taxativo): solo la pantalla de inicio y los tableros de programa. Es el único
    lugar del contenido del backoffice donde se permite el gradiente de marca; en el resto

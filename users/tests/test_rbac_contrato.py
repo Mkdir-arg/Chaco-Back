@@ -130,7 +130,7 @@ CAPACIDADES_SOLO_COLECTIVAS = {
 # del catálogo—, en una comprensión que el extractor no puede ver como llamada.
 # Son usos reales; hay que nombrarlos acá. El test de abajo verifica que la lista
 # siga siendo exactamente `CAPS_ADMIN_PROGRAMA`, que es una de las cuatro cosas
-# que se mueven juntas (CLAUDE.md, «alcance de admin de programa»).
+# que se mueven juntas (reglas del repo, «alcance de admin de programa»).
 USOS_EN_BLOQUE = {
     "programa.usuario.administrar": "core/rbac.py::usuarios_que_administran_programa, vía CAPS_ADMIN_PROGRAMA",
     "programa.rol.administrar": "ídem `programa.usuario.administrar`",
