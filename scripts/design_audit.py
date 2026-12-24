@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Auditoría mecánica del sistema de diseño Chaco/NODO.
 
-Solo stdlib: el hook de Claude Code y el CI lo corren sin venv.
+Solo stdlib: el hook del editor y el CI lo corren sin venv.
 
 Chequeos mecánicos compartidos para cambios de UI. El inventario y las decisiones
 operativas viven en `.claude/agents/chaco-design-system.md`, que se contrasta con
@@ -13,7 +13,7 @@ Uso:
     python scripts/design_audit.py --ratchet [--base REF]   # 0 hallazgos NUEVOS respecto de REF
     python scripts/design_audit.py --arquetipo listado ARCHIVO   # marcadores de un arquetipo
     python scripts/design_audit.py --goldens       # las goldens del agente, en 0
-    python scripts/design_audit.py --hook          # modo hook de Claude Code (JSON por stdin)
+    python scripts/design_audit.py --hook          # modo hook del editor (JSON por stdin)
 
 Sin argumentos audita las superficies de UI del repo (templates/ + static/custom/css
 + templates de apps). Exit code 1 si hay violaciones ERROR; las WARN no cortan.
@@ -1739,7 +1739,7 @@ def goldens_mode() -> int:
 
 
 def hook_mode() -> int:
-    """PostToolUse hook de Claude Code: lee el JSON del evento por stdin.
+    """PostToolUse hook del editor: lee el JSON del evento por stdin.
 
     Usa el ratchet contra `HEAD`, así que reporta **solo lo que agregó la
     edición**: la deuda previa del archivo no bloquea y no se menciona.

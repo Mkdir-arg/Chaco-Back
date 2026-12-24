@@ -342,6 +342,13 @@ tiene que actualizar su fila en `.claude/agents/chaco-design-system.md` o su fic
 `.claude/design/`, o `check_design_agent.py` falla (hook y CI). La historia de los
 cambios va al registro de requerimientos (`docs/internal/requerimientos/`), nunca al agente.
 
+## Sin menciones a las herramientas internas
+
+Ningún PR nombra al asistente de IA: ni el título, ni la descripción, ni los commits (sin
+coautoría ni links de sesión), ni la rama. Tampoco los comentarios del código: una ficha se cita
+como `design/componentes/<pieza>.md`, sin la carpeta. Lo que llega a ECOM lo controla
+`scripts/espejo_ecom.py`, en la suite, en `Publish main` y en cada copia (Cambio 677).
+
 ## Gates de CI
 
 Los PRs van contra `development`. El repo **no tiene protección de rama**: no mergear en

@@ -150,7 +150,7 @@ The app's original sidebar SVGs (`legajos`, `inicio`, `tableros`, `administracio
 **Root**
 - `styles.css` — global entry point (consumers link this one file). `@import`s only.
 - `readme.md` — this guide.
-- `SKILL.md` — Agent-Skills-compatible front-matter so the system can be used in Claude Code.
+- `SKILL.md` — Agent-Skills-compatible front-matter so the system can be used by coding assistants.
 
 **`tokens/`** — CSS custom properties + fonts (all reached from `styles.css`)
 - `colors.css` · `typography.css` · `spacing.css` (radius/shadow/motion/layout) · `fonts.css` · `base.css`

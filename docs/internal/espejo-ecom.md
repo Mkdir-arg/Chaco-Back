@@ -147,6 +147,18 @@ kubectl exec -it deploy/<web> -- python manage.py shell -c \
 | `backend = …locmem.LocMemCache` | **Verde falso.** `ENVIRONMENT` no está declarada (o vale algo que no es `qa`/`prd`): el caché es local al proceso y esto no probó nada sobre Redis. Es la pregunta H-09; `manage.py check --deploy` lo marca con `core.W002` |
 | Una excepción de conexión | El pod **no** llega a Redis. No se espeja |
 
+## Qué viaja y qué no (Cambio 677)
+
+En los repositorios de ECOM no puede quedar ninguna mención a las herramientas internas: ni en
+archivos, ni en mensajes o autores de commits, ni en nombres de rama. Vale para el back y la app.
+
+- Cada copia es **un solo commit** sobre la punta de la rama de ECOM, armado con
+  `scripts/espejo_ecom.py commit`. El historial de GitHub no viaja y no hace falta forzar.
+- El script saca los archivos internos y **frena** si otro archivo, el mensaje o el autor los nombra.
+- En el back, `Publish main` hace el mismo control antes de publicar, y un test lo adelanta al PR.
+- Nunca se pushea a ECOM un SHA de GitHub (`git push ecom main:test`): llevaría todo el historial.
+- Lo que ya estaba en ECOM antes de este cambio queda como está.
+
 ## Paso 1 — `/pushGitLabecomTEST`
 
 Espeja el release a `ecom/test`, que despliega `https://datanach.ecomdev.ar/` (testing).
@@ -250,10 +262,10 @@ PWA y el flujo es PR → rama `test` de GitHub → `ecom/test` (testing,
 sesiones:
 
 - **`/pushGitLabecomMOBILETEST`:** `origin/test` → `ecom/test`. Mira antes si ECOM puso
-  commits propios (`.gitlab-ci.yml`, `argocd`), avanza directo o con commit de alineación,
-  nunca fuerza, e informa el SHA y el árbol espejados.
+  commits propios (`.gitlab-ci.yml`, `argocd`), copia con un commit nuevo, nunca fuerza, e
+  informa el SHA y el árbol espejados.
 - **`/pushGitLabecomMOBILEPRD`:** `origin/main` → `ecom/main`, que se trata como
-  **producción**. Frena si el árbol de `origin/main` no es idéntico al de `ecom/test`
+  **producción**. Frena si el árbol de `origin/main`, sin los archivos internos, no es idéntico al de `ecom/test`
   (primero hay que pasar `test` → `main` en GitHub y probarlo), y pide `PRODUCCION`.
 - `/pushGitLabecomMOBILE` quedó como puntero y no pushea nada.
 

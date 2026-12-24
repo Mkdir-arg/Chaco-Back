@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verifica el contrato operativo del agente canónico de diseño.
 
-Solo stdlib: el hook de Claude Code y el CI lo corren sin venv.
+Solo stdlib: el hook del editor y el CI lo corren sin venv.
 
 No define reglas de UI: valida que el inventario que vive en
 ``.claude/agents/chaco-design-system.md`` sea estructuralmente usable, que sus
@@ -376,7 +376,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--changed", action="store_true", help="validate the current working-tree diff")
     parser.add_argument("--base", help="compare HEAD against this base ref")
     parser.add_argument("--changed-file", action="append", default=[], help="explicit changed file; useful for tests")
-    parser.add_argument("--hook", action="store_true", help="validate contract files after a Claude edit")
+    parser.add_argument("--hook", action="store_true", help="validate contract files after an editor change")
     parser.add_argument(
         "--limites",
         action="store_true",

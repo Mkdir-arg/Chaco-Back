@@ -77,11 +77,11 @@ class ShellLegacyRetiradoTests(SimpleTestCase):
 
     def test_ningun_template_del_repo_lo_extiende(self):
         # El filtro va sobre la ruta RELATIVA al repo, no sobre `p.parts`. Con `p.parts` se
-        # mira la ruta absoluta, y como los worktrees de trabajo viven en `.claude/worktrees/`,
-        # ahi dentro `".claude" not in p.parts` descartaba los 286 templates: el test pasaba
+        # mira la ruta absoluta, y como los worktrees de trabajo viven en una carpeta oculta,
+        # ahi dentro excluir esa carpeta con `p.parts` descartaba los 286 templates: el test pasaba
         # con cero candidatos, o sea sin verificar nada, justo donde se desarrolla.
         candidatos = [
-            p for p in REPO.rglob("*.html") if not {".claude", "node_modules"} & set(p.relative_to(REPO).parts)
+            p for p in REPO.rglob("*.html") if not {"worktrees", "node_modules"} & set(p.relative_to(REPO).parts)
         ]
         self.assertGreater(len(candidatos), 100, "el filtro se comio los templates: no se esta verificando nada")
         culpables = [

@@ -139,7 +139,7 @@ class JobDeRoundtripTests(SimpleTestCase):
         self.assertEqual(motores, {"mariadb:10.11", "mysql:8.0"})
 
     def test_mariadb_corre_sin_tablas_de_zona_horaria(self):
-        """La imagen oficial las carga y la base de ECOM no las tiene (`CLAUDE.md`).
+        """La imagen oficial las carga y la base de ECOM no las tiene.
 
         Con las tablas puestas, `CONVERT_TZ` anda y los bugs que este job busca no se
         manifiestan: sería un verde vacío.

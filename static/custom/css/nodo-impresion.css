@@ -1,5 +1,5 @@
 /* NODO Design System — Hoja de impresión de un tablero de programa
-   Ficha: .claude/design/componentes/impresion.md. La carga la pantalla que se imprime, en su bloque
+   Ficha: design/componentes/impresion.md. La carga la pantalla que se imprime, en su bloque
    `page_css`; el shell no la carga. Solo clases gancho `nodo-*` y la estructura del shell del
    backoffice (sidebar `aside`, barra superior `.sticky`, columna con `lg:pl-*`): ningún color.
 

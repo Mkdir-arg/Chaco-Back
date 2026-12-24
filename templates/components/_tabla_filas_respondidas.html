@@ -1,5 +1,5 @@
 {% comment %}
-Lectura de un grupo repetible (loop) ya respondido: una fila por fila y una columna por pregunta (issue 1497). Recibe `repetible` (`{etiqueta, columnas, filas}` armado por el servicio: `respuestas.respuestas_legibles` o `respuestas_dispositivo._secciones`) y `valor_template`, el parcial con que la pantalla dibuja el valor de un campo suelto (lo recibe como `item` y como `campo`). Una celda que no se pedía en esa fila sale con «—», igual que una vacía. Ficha: .claude/design/componentes/filas_repetibles.md
+Lectura de un grupo repetible (loop) ya respondido: una fila por fila y una columna por pregunta (issue 1497). Recibe `repetible` (`{etiqueta, columnas, filas}` armado por el servicio: `respuestas.respuestas_legibles` o `respuestas_dispositivo._secciones`) y `valor_template`, el parcial con que la pantalla dibuja el valor de un campo suelto (lo recibe como `item` y como `campo`). Una celda que no se pedía en esa fila sale con «—», igual que una vacía. Ficha: design/componentes/filas_repetibles.md
 {% endcomment %}
 {% if repetible.filas %}
 <div class="overflow-x-auto">

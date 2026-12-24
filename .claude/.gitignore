@@ -1,0 +1,3 @@
+worktrees/
+# Permisos y config por maquina; cada quien tiene los suyos
+settings.local.json

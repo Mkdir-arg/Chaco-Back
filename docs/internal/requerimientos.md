@@ -3680,7 +3680,7 @@ territoriales desde la app.»
 En la sesión del 20/08/2026 el PM entregó las credenciales del SMTP institucional
 (`smtp.chaco.gob.ar:587`, STARTTLS, casilla `datanach@chaco.gob.ar`) y definió que
 **el mismo servicio se usa en QA y en producción**. Las plantillas de los dos
-correos llegaron diseñadas desde un proyecto de Claude Design (`Emails Chaco`).
+correos llegaron diseñadas desde un proyecto de diseño (`Emails Chaco`).
 
 ## Alcance acordado
 
@@ -8489,7 +8489,7 @@ y se amplió a **dieciocho pantallas**:
   avance y el equipo que la completa; la compuerta de aviso antes de leer; y la tabla de auditoría de
   quién leyó qué.
 
-**El mockup se sirve desde el propio sitio público, no desde un artefacto.** Un artefacto de Claude
+**El mockup se sirve desde el propio sitio público, no desde un artefacto.** Un artefacto
 es privado y exige cuenta, así que no sirve para mandarle un link al Ministerio. El canvas es un HTML
 autocontenido —su única dependencia externa es la tipografía Manrope de Google Fonts—, así que se lo
 envolvió en un documento HTML completo y se lo dejó en `docs/client/mockups/dispositivos-v2.html`.
@@ -17529,7 +17529,7 @@ ECOM y que el juez copie los dos comandos del espejo a `.claude/`)
 
 El punto de partida medido: las condiciones de cierre de `CLAUDE.md` —sintaxis de los templates,
 `requerimientos.py --check`, adherencia al sistema de diseño— corrían **solo en la máquina de quien
-desarrolla**, y las dos de diseño además como hook de Claude Code: un cambio hecho desde un IDE o
+desarrolla**, y las dos de diseño además como hook del editor: un cambio hecho desde un IDE o
 desde la web de GitHub no pasaba por ninguna. `collectstatic` no corrió nunca en el CI, y es el que
 produce el 500 más caro del sistema. `publish-main.yml` publicaba el release sin mirar si el commit
 venía de un PR ni si ese PR estaba verde. Y `/pushGitLabecom` empujaba `test` y `main` en la misma
@@ -46996,7 +46996,7 @@ check en el CI; cubrir el merge desde la web de GitHub o por `gh api`.
    herramienta puede detectarlo, la regla es un control (chequeo de `design_audit`, regla de ruff,
    test, presupuesto de consultas), no un párrafo. La prosa va a la skill o al agente del tema, y a
    `CLAUDE.md` solo si aplica a toda sesión.
-6. **La obligatoriedad es un hook local, no un check del CI.** Un check con Claude necesita una API
+6. **La obligatoriedad es un hook local, no un check del CI.** Un check con IA necesita una API
    key como secret, cuesta en cada push y un rojo más frena `Publish main`. Hoy mergea el juez con
    `gh pr merge --match-head-commit`: el hook cubre ese camino exacto y exige que el SHA auditado sea
    el que se mergea. Es una guarda del proceso, no de seguridad: no mira quién escribió el

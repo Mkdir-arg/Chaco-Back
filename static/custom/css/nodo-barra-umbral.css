@@ -1,5 +1,5 @@
 /* NODO Design System — Barra con marcas de umbral
-   Contrato: templates/components/_barra_umbral.html (ficha .claude/design/componentes/barra_umbral.md).
+   Contrato: templates/components/_barra_umbral.html (ficha design/componentes/barra_umbral.md).
    Pista y relleno van en utilidades + `.nodo-ficha-medidor` (nodo-ficha.css), como
    _contador_avance.html. Acá solo lo que no existe: las marcas posicionadas por `--umbral`
    (custom property, la única forma de pasar un número del servidor sin `style=` con

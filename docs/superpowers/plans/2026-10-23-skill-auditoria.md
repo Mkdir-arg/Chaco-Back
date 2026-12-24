@@ -9,7 +9,7 @@
 piezas de Chaco). El modo B lanza dos `chaco-auditor` en paralelo y publica un comentario con un marcador;
 `.claude/hooks/guardia_merge.py` (stdlib) lee ese marcador vía `gh pr view` antes de dejar pasar el merge.
 
-**Tech Stack:** Markdown de skills/agentes de Claude Code · Python stdlib (hook) · Django `SimpleTestCase` (test
+**Tech Stack:** Markdown de skills/agentes del asistente · Python stdlib (hook) · Django `SimpleTestCase` (test
 del hook) · `gh` CLI.
 
 **Spec:** `docs/superpowers/specs/2026-10-23-skill-auditoria-design.md`

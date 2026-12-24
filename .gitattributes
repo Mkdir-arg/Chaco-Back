@@ -25,6 +25,8 @@ docs/internal/auditoria-2026-11-perf/**/*.md text eol=lf
 docs/internal/requerimientos/*.md text eol=lf
 
 # Exclusiones del snapshot de release para main.
+# Este archivo tampoco viaja: enumera las rutas internas que el release no lleva (Cambio 677).
+/.gitattributes export-ignore
 /.claude export-ignore
 /.amazonq export-ignore
 /.github export-ignore
@@ -46,6 +48,17 @@ docs/internal/requerimientos/*.md text eol=lf
 /scripts/perf_mysql export-ignore
 /scripts/check_datos_personales.py export-ignore
 /scripts/mockups_dispositivos_v3 export-ignore
+# Cambio 677: verificadores de las reglas y fichas internas. La suite del release-gate corre
+# sobre `development`, así que el release no pierde ningún control.
+/scripts/espejo_ecom.py export-ignore
+/scripts/check_design_agent.py export-ignore
+/scripts/test_check_design_agent.py export-ignore
+/core/tests/test_design_audit_estructura.py export-ignore
+/core/tests/test_espejo_ecom.py export-ignore
+/core/tests/test_guardia_merge.py export-ignore
+/core/tests/test_publish_guard.py export-ignore
+/core/tests/test_un_solo_migrador.py export-ignore
+/portal/tests/test_portal_apagado.py export-ignore
 # Cambio 196: ninguno es de runtime. La imagen instala **solo** `requirements.txt` (lo
 # fija `core/tests/test_dependencias.py`), `requirements-dev.txt` son las tres
 # herramientas de trabajo local y `requirements-ci.txt` las del CI, que vive en

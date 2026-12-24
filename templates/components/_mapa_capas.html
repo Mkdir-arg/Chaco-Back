@@ -31,7 +31,7 @@ Eventos en el contenedor: nodo-mapa-capas:listo, :seleccion {id|null}, :accion {
 quitar, modoClic.
 La pantalla carga en `customJS`, una vez y en este orden, `components/_google_maps.html` y
 `static/custom/js/nodo-mapa-capas.js`, y en `page_css` `static/custom/css/nodo-mapa-capas.css`.
-Ficha: .claude/design/componentes/mapa_capas.md
+Ficha: design/componentes/mapa_capas.md
 {% endcomment %}{% load nodo_ui %}{% google_maps_config as config_mapa %}
 {% with id_puntos="mapa-capas-"|add:nombre|add:"-puntos" %}
 <div class="nodo-mapa-capas{% if alto == 'pagina' %} nodo-mapa-capas--pagina{% endif %}" data-mapa-capas="{{ nombre }}" data-puntos="{{ id_puntos }}"{% if a_pedido %} data-a-pedido{% endif %}{% if detalle is False %} data-sin-detalle{% endif %}>

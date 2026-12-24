@@ -2,7 +2,7 @@
 
 `Chaco` es un monorepo Django. El trabajo funcional, de QA y de gestión sigue
 **métodos canónicos en la raíz del repo**, compartidos por todas las
-herramientas (Claude Code, Copilot, Amazon Q):
+herramientas (Copilot, Amazon Q y otras):
 
 | Rol | Fuente de verdad | Qué hace |
 |-----|------------------|----------|

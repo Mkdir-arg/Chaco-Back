@@ -1,6 +1,6 @@
 """Los gates del CI son obligatorios de verdad (RED-20, RED-63, RED-85, RED-24, RED-23, RED-22).
 
-El 04/10/2026 `CLAUDE.md` §«Gates de CI» describía una política que no existía:
+El 04/10/2026 la sección «Gates de CI» de las reglas del repo describía una política que no existía:
 `gh api repos/Mkdir-arg/Chaco-Back/rulesets` devolvía `[]` y
 `branches/development/protection` devolvía 404, así que un PR en rojo se mergeaba
 con el botón normal y 23 commits de código entraron en 90 días sin pasar por
@@ -20,7 +20,7 @@ Este módulo es el «test permanente» (RED-34) de las tres fichas del PR R-03:
 
 El PR R-14 (Cambio 128) suma las tres fichas de los gates del release:
 
-- **RED-24** — las condiciones de cierre de `CLAUDE.md` (`compile_templates`,
+- **RED-24** — las condiciones de cierre del repo (`compile_templates`,
   `requerimientos --check`, `collectstatic`, `design_audit`) corrían solo en la máquina de
   quien desarrolla; ahora son el job obligatorio `Contratos del repo`.
 - **RED-23** — `release-gate.yml` verifica el release **antes** del espejo, y el
@@ -656,10 +656,10 @@ class ContratosDeApiTests(SimpleTestCase):
 
 
 class ContratosDelRepoTests(SimpleTestCase):
-    """RED-24: las condiciones de cierre de `CLAUDE.md` dejan de correr solo en una máquina.
+    """RED-24: las condiciones de cierre del repo dejan de correr solo en una máquina.
 
     `compile_templates`, `requerimientos.py --check` y `design_audit` vivían en el hook de
-    Claude Code y en la cabeza de quien desarrolla: un cambio hecho desde un IDE o desde la
+    el editor y en la cabeza de quien desarrolla: un cambio hecho desde un IDE o desde la
     web de GitHub no pasaba por ninguno. `collectstatic` no corría nunca en el CI, y es el
     que produce el 500 más caro del sistema («Missing staticfiles manifest entry»).
     """

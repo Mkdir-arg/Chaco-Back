@@ -1,6 +1,6 @@
 """Consultas de lectura de `programas`, sin lógica de negocio.
 
-El corte de capas del repo (ver `CLAUDE.md`) es
+El corte de capas del repo (modelos, selectores, servicios y vistas) es
 `models → selectors → services → views`: acá vive lo que **arma el contexto de
 una pantalla** leyendo la base, y en `services/` lo que decide y escribe.
 `programas` era la única app de dominio sin este paquete; lo abre RED-54 (Ola 7),
