@@ -424,7 +424,7 @@
 
         <!-- «Volver» del encabezado: regresa a la pantalla que el usuario tenía antes; sin recorrido queda el
              destino del servidor. `request.user` y no `user`, que una vista de detalle puede pisar. -->
-        <script src="{% static 'custom/js/nodo-volver.js' %}" data-usuario="{{ request.user.pk|default:'' }}"{% block volver_registro %}{% endblock %}></script>
+        <script src="{% static 'custom/js/nodo-volver.js' %}" data-usuario="{{ request.user.pk|default:'' }}"{% if request.method == "POST" %} data-respuesta-post{% endif %}{% block volver_registro %}{% endblock %}></script>
 
         <!-- Menú de fila (components/_menu_fila.html): teclado, foco atrapado, Escape y posición del menú.
              Delegado sobre [data-menu-fila]; sin este script el menú queda cerrado. -->

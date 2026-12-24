@@ -728,14 +728,14 @@ class KitsDelDispositivoView(RecepcionKitsMixin, View):
             }
             for entrega in pagina
         ]
-        url_origen, nombre_origen = pantalla_de_origen(request.user, self.dispositivo, request.GET.get("edificio", ""))
+        origen = pantalla_de_origen(request.user, self.dispositivo, request.GET.get("edificio", ""))
         contexto = {
             "dispositivo": self.dispositivo,
             "filas": filas,
             "pagina": pagina,
             # Un enlace que va a rebotar no se ofrece: el detalle pide `dispositivo.ver`.
-            "url_dispositivo": url_origen if puede_ver else "",
-            "nombre_origen": nombre_origen,
+            "url_dispositivo": origen.url if puede_ver else "",
+            "nombre_origen": origen.nombre,
         }
         return render(request, TEMPLATE_PENDIENTES, contexto)
 

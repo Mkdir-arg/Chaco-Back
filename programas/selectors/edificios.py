@@ -43,6 +43,7 @@ from programas.services.dispositivos import (
     puede_configurar_dispositivos,
     q_edificios_en_alcance,
 )
+from programas.services.edificio_operativo import normalizar_solapa
 from programas.services.edificios import TEXTO_ACTIVAR, TEXTO_INACTIVAR, admite_editar_edificio
 from programas.services.inspecciones import (
     edificios_en_alcance,
@@ -329,9 +330,8 @@ SOLAPAS_DE_LA_FICHA = ("sectores", "instituciones", "relevamientos", "formulario
 def _solapa_de_la_ficha(pedida, con_formularios):
     """La solapa que abre ``?tab=``; una desconocida, o que este usuario no tiene, cae en la primera."""
 
-    if pedida in SOLAPAS_DE_LA_FICHA and (pedida != "formularios" or con_formularios):
-        return pedida
-    return SOLAPAS_DE_LA_FICHA[0]
+    disponibles = tuple(s for s in SOLAPAS_DE_LA_FICHA if s != "formularios" or con_formularios)
+    return normalizar_solapa(pedida, disponibles)
 
 
 def ficha_de_edificio(user, edificio, pagina=1, solapa=""):

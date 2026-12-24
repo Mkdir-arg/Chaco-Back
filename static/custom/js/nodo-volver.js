@@ -15,7 +15,10 @@
  *     «Volver» no reabre el formulario. Excepción: si el servidor vuelve justo a esa pantalla (el
  *     paso anterior de un asistente), se conserva. Los modales (`role="dialog"`) no cuentan.
  *   - Con `?next=` en la URL el origen ya lo resolvió la vista, y manda.
- *   - Las pantallas de error no se registran (`data-sin-registro`).
+ *   - Retroceder dentro de un asistente (`data-paso-anterior`: «Anterior» y los pasos hechos) tampoco
+ *     suma un paso: la pantalla que se deja sale, y «Cancelar» no lleva hacia adelante.
+ *   - Las pantallas de error no se registran (`data-sin-registro`), ni la respuesta de un POST cuya
+ *     ruta no se había visitado (`data-respuesta-post`): puede no aceptar GET.
  *
  * Se aplica al volver del encabezado (`data-volver`) y a los «Cancelar» de los formularios que
  * llevan al mismo destino que él. En `sessionStorage` van solo rutas de este sitio, con el id del
@@ -27,10 +30,10 @@
     var MAXIMO = 30;
     var guion = document.currentScript;
     var usuario = (guion && guion.getAttribute('data-usuario')) || '';
-    var registra = !(guion && guion.hasAttribute('data-sin-registro'));
     var CLAVE = 'nodo-volver:' + usuario;
     var CLAVE_ENVIO = CLAVE + ':envio';
     var CLAVE_REGRESO = CLAVE + ':regreso';
+    var registra = seRegistra();
 
     // Sin almacenamiento (modo privado estricto) todo queda en el destino del servidor.
     function leer(clave) {
@@ -57,6 +60,14 @@
         if (!Array.isArray(guardado)) return [];
         return guardado.filter(function (paso) {
             return paso && typeof paso.url === 'string' && /^\/(?![\/\\])/.test(paso.url);
+        });
+    }
+
+    function seRegistra() {
+        if (!guion) return true;
+        if (guion.hasAttribute('data-sin-registro')) return false;
+        return !guion.hasAttribute('data-respuesta-post') || recorrido().some(function (paso) {
+            return ruta(paso.url) === window.location.pathname;
         });
     }
 
@@ -149,7 +160,8 @@
         var enlace = event.target instanceof Element ? event.target.closest('a[href]') : null;
         if (!enlace) return;
         // Un envío que no cambió de pantalla (errores por AJAX, una descarga) deja de contar.
-        guardar(CLAVE_ENVIO, null);
+        var retrocede = registra && enlace.hasAttribute('data-paso-anterior');
+        guardar(CLAVE_ENVIO, retrocede ? window.location.pathname : null);
         guardar(CLAVE_REGRESO, enlace.hasAttribute('data-volver') ? ruta(local(enlace.getAttribute('href'))) : null);
     }, true);
 

@@ -63,7 +63,9 @@ enlace a la anterior. Ninguna pantalla escribe el suyo ni usa `history.back()`.
   solapa abierta.
 - Un formulario enviado que llevó a otra pantalla sale del recorrido (después de guardar no se vuelve al formulario). Si el servidor
   vuelve justo a él —el paso anterior de un asistente— se conserva. Los modales no cuentan.
-- «Cancelar» (`<a>` dentro del `<form>`) acompaña al botón cuando los dos apuntaban al mismo `volver_url`.
+- «Cancelar» (`<a>` dentro del `<form>`) acompaña al botón cuando los dos apuntaban al mismo `volver_url`. Se lo reconoce por
+  el rótulo exacto: sin flecha ni otro texto.
+- En un asistente, los enlaces «Anterior» y los pasos hechos del stepper llevan `data-paso-anterior`: retroceder no suma un paso.
 - Con `?next=` en la URL manda la vista. Las pantallas de error llevan `{% block volver_registro %} data-sin-registro{% endblock %}`.
 - Una pantalla de la institución que se abre desde la página de un edificio recibe `?edificio=` y arma su respaldo con
   `pantalla_de_origen` (`programas/services/edificio_operativo.py`).

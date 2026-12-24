@@ -112,11 +112,7 @@ class IngresoBaseView(LoginRequiredMixin, View):
             messages.error(request, "Solo se puede alojar en un dispositivo activo.")
             return redirect("dispositivos:detalle", pk=self.dispositivo.pk)
         self.usa_plazas = maneja_plazas(self.dispositivo)
-        self.edificio_pedido = request.GET.get("edificio", "")
-        self.url_origen, self.nombre_origen = pantalla_de_origen(request.user, self.dispositivo, self.edificio_pedido)
-        # Un `?edificio=` que no vale no sigue viajando por el asistente.
-        if self.url_origen == reverse("dispositivos:detalle", args=[self.dispositivo.pk]):
-            self.edificio_pedido = ""
+        self.origen = pantalla_de_origen(request.user, self.dispositivo, request.GET.get("edificio", ""))
         return super().dispatch(request, *args, **kwargs)
 
     # ----- Sesión -----------------------------------------------------------------------
@@ -204,12 +200,13 @@ class IngresoBaseView(LoginRequiredMixin, View):
         al próximo ingreso que se abra desde la institución."""
 
         pk = self.dispositivo.pk
-        origen = f"?edificio={self.edificio_pedido}" if self.edificio_pedido else ""
+        # El id ya validado: un `?edificio=` que no vale no sigue viajando por el asistente.
+        origen = f"?edificio={self.origen.edificio_id}" if self.origen.edificio_id else ""
         return {
             "persona": reverse("dispositivos:ingreso_persona", args=[pk]) + origen,
             "plaza": reverse("dispositivos:ingreso_plaza", args=[pk]) + origen,
             "confirmar": reverse("dispositivos:ingreso_confirmar", args=[pk]) + origen,
-            "origen": self.url_origen,
+            "origen": self.origen.url,
         }
 
     def eyebrow(self):
@@ -234,7 +231,7 @@ class IngresoBaseView(LoginRequiredMixin, View):
         pasos.append({"etiqueta": "Confirmar", "url": urls["confirmar"]})
         return {
             "dispositivo": self.dispositivo,
-            "nombre_origen": self.nombre_origen,
+            "nombre_origen": self.origen.nombre,
             "eyebrow": self.eyebrow(),
             "urls": urls,
             "pasos": pasos,
@@ -838,7 +835,7 @@ class IngresoConfirmarView(IngresoBaseView):
 
         self.limpiar()
         messages.success(request, f"{estadia.ciudadano.nombre_completo} ingresó a {self.dispositivo.nombre}.")
-        return redirect(self.url_origen)
+        return redirect(self.origen.url)
 
     @archivos_atomicos
     def _confirmar(self, request, estado, form, formulario):

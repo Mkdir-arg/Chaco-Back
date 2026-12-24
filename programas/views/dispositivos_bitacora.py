@@ -151,9 +151,9 @@ class BitacoraTurnoView(DispositivoObjectPermissionMixin, DetailView):
         pedida = parametros.get("corregir", "")
         context["correccion_inicial"] = pedida if pedida in context.get("corregibles_datos", {}) else ""
         context["abrir_modal_corregir"] = bool(context["correccion_inicial"])
-        context["url_volver"], context["nombre_origen"] = pantalla_de_origen(
-            usuario, dispositivo, self.request.GET.get("edificio", "")
-        )
+        origen = pantalla_de_origen(usuario, dispositivo, self.request.GET.get("edificio", ""))
+        context["url_volver"] = origen.url
+        context["nombre_origen"] = origen.nombre
         context["migas"] = [
             {"label": "Instituciones", "url": reverse("dispositivos:lista")},
             {"label": dispositivo.nombre, "url": reverse("dispositivos:detalle", args=[dispositivo.pk])},

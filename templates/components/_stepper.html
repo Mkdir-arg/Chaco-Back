@@ -15,7 +15,7 @@ y el actual lleva aria-current="step" en el <li>. Es una lista ordenada dentro d
   <ol class="nodo-stepper">
     {% for paso in pasos %}
     <li class="nodo-step {% if forloop.counter < paso_actual %}nodo-step--hecho{% elif forloop.counter == paso_actual %}nodo-step--actual{% else %}nodo-step--pendiente{% endif %}"{% if forloop.counter == paso_actual %} aria-current="step"{% endif %}>
-      {% if forloop.counter < paso_actual and paso.url %}<a href="{{ paso.url }}" class="nodo-step__item">{% else %}<span class="nodo-step__item">{% endif %}
+      {% if forloop.counter < paso_actual and paso.url %}<a href="{{ paso.url }}" class="nodo-step__item" data-paso-anterior>{% else %}<span class="nodo-step__item">{% endif %}
         <span class="nodo-step__circle" aria-hidden="true">{% if forloop.counter < paso_actual %}<i class="fas fa-check" aria-hidden="true"></i>{% else %}{{ forloop.counter }}{% endif %}</span>
         <span class="nodo-step__label"><span class="sr-only">{% if forloop.counter < paso_actual %}Paso completado{% elif forloop.counter == paso_actual %}Paso actual{% else %}Paso pendiente{% endif %}: </span>{{ paso.etiqueta }}</span>
       {% if forloop.counter < paso_actual and paso.url %}</a>{% else %}</span>{% endif %}

@@ -193,11 +193,11 @@ class LlegadasView(GuardiaView):
         en_curso = Paginator(llegadas["en_curso"], LLEGADAS_POR_PAGINA).get_page(request.GET.get("en_curso_pag"))
         sin_derivacion = resultado is not None and resultado.resultado == servicio.BUSQUEDA_SIN_DERIVACION
         caso_abierto = resultado.caso_abierto if sin_derivacion else None
-        url_origen, nombre_origen = pantalla_de_origen(request.user, self.dispositivo, request.GET.get("edificio", ""))
+        origen = pantalla_de_origen(request.user, self.dispositivo, request.GET.get("edificio", ""))
         contexto = self.contexto(
             1,
-            url_dispositivo=url_origen,
-            nombre_origen=nombre_origen,
+            url_dispositivo=origen.url,
+            nombre_origen=origen.nombre,
             form=form,
             resultado=resultado,
             tarjeta=tarjeta,

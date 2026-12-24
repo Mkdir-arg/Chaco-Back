@@ -57,7 +57,8 @@ class VolverAlEdificioTests(BaseIngreso):
         for pedido in (str(ajeno.pk), "999999", "x", "²", "", "9" * 40):
             with self.subTest(pedido=pedido):
                 self.assertEqual(
-                    pantalla_de_origen(self.operador_cis, self.cis, pedido), (self.url_institucion, self.cis.nombre)
+                    pantalla_de_origen(self.operador_cis, self.cis, pedido),
+                    (self.url_institucion, self.cis.nombre, None),
                 )
         self.assertNotContains(self._volver(f"{self.url_persona}?edificio={ajeno.pk}"), "Ajeno")
 

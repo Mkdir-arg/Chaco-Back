@@ -26,7 +26,7 @@ function pestana(usuario = '7') {
   return {
     datos,
     // Abre una pantalla: `servidor` es el volver que mandó Django; `solapas`, los ids; `activa`, cuál.
-    abrir(url, { servidor = '/madre/', solapas = [], activa = null, error = false, cancelar = null, id = usuario } = {}) {
+    abrir(url, { servidor = '/madre/', solapas = [], activa = null, error = false, post = false, cancelar = null, id = usuario } = {}) {
       oyentes = {};
       const destino = new URL(url, ORIGEN);
       const boton = servidor === null ? null : new Elemento({ href: servidor, 'data-volver': '', 'aria-label': 'Volver a la madre' });
@@ -40,7 +40,7 @@ function pestana(usuario = '7') {
       };
       global.document = {
         readyState: 'complete',
-        currentScript: new Elemento({ 'data-usuario': id, ...(error ? { 'data-sin-registro': '' } : {}) }),
+        currentScript: new Elemento({ 'data-usuario': id, ...(error ? { 'data-sin-registro': '' } : {}), ...(post ? { 'data-respuesta-post': '' } : {}) }),
         addEventListener: (e, f) => { oyentes[e] = f; },
         querySelector: sel => (sel === 'a[data-volver]' ? boton : tabs.find(t => t.attrs['aria-selected'] === 'true') || null),
         querySelectorAll: () => (enlace ? [enlace] : []),
@@ -111,6 +111,39 @@ function pestana(usuario = '7') {
   p.abrir('/caso/1/ficha/');
   p.enviar();
   assert.equal(p.abrir('/caso/1/cama/', { servidor: '/caso/1/ficha/' }).volver, '/caso/1/ficha/');
+}
+
+// Retroceder en un asistente que sale al origen: «Volver» y «Cancelar» no llevan al paso siguiente.
+{
+  const p = pestana();
+  const paso = { servidor: '/edificio/', cancelar: '/edificio/' };
+  const anterior = href => new Elemento({ href, 'data-paso-anterior': '' });
+  p.abrir('/institucion/');
+  p.abrir('/edificio/');
+  p.abrir('/ing/persona/', paso);
+  p.enviar();
+  assert.equal(p.abrir('/ing/plaza/', paso).volver, '/edificio/');
+  p.enviar();
+  assert.equal(p.abrir('/ing/confirmar/', paso).volver, '/edificio/');
+  p.clic(anterior('/ing/plaza/'));
+  assert.equal(p.abrir('/ing/plaza/', paso).volver, '/edificio/');
+  p.clic(anterior('/ing/persona/'));
+  const persona = p.abrir('/ing/persona/', paso);
+  assert.equal(persona.volver, '/edificio/');
+  assert.equal(persona.enlace.attrs.href, '/edificio/');
+}
+
+// La respuesta de un POST a una ruta que solo acepta POST no queda en el recorrido; la de un formulario propio, sí.
+{
+  const p = pestana();
+  p.abrir('/caso/1/');
+  p.enviar({ enDialogo: true });
+  p.abrir('/caso/1/prioridad/', { post: true });
+  assert.equal(p.abrir('/plazos/').volver, '/caso/1/');
+  p.abrir('/alta/');
+  p.enviar();
+  p.abrir('/alta/', { post: true });
+  assert.equal(p.abrir('/ayuda/').volver, '/alta/');
 }
 
 // `?next=` ya lo resolvió la vista; una pantalla de error no se registra; otro usuario empieza de cero.

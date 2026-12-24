@@ -60,7 +60,7 @@
     </div>
     {% include "programas/dispositivos/legajo/_formulario_tipo.html" %}
     <div class="flex justify-between gap-3 mt-5">
-      <a href="{{ url_anterior }}" class="btn-nodo btn-tertiary btn-base"><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</a>
+      <a href="{{ url_anterior }}" class="btn-nodo btn-tertiary btn-base" data-paso-anterior><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</a>
       <button type="submit" class="btn-nodo btn-brand btn-base"><i class="fas fa-check" aria-hidden="true"></i> Confirmar ingreso</button>
     </div>
   </form>
@@ -74,7 +74,7 @@
       {% for field in form %}{% include "components/_field.html" %}{% endfor %}
     </div>
     <div class="flex justify-between gap-3 mt-6 pt-4 border-t border-light">
-      <a href="{{ url_anterior }}" class="btn-nodo btn-tertiary btn-base"><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</a>
+      <a href="{{ url_anterior }}" class="btn-nodo btn-tertiary btn-base" data-paso-anterior><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</a>
       <button type="submit" class="btn-nodo btn-brand btn-base"><i class="fas fa-check" aria-hidden="true"></i> Confirmar ingreso</button>
     </div>
   </form>
