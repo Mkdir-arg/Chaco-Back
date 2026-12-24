@@ -47,6 +47,8 @@
           form.appendChild(input);
         }
         document.body.appendChild(form);
+        // `form.submit()` no dispara el evento `submit`, que es el que mira nodo-volver.js.
+        if (window.NodoVolver) window.NodoVolver.marcarEnvio(form);
         form.submit();
       }
     };

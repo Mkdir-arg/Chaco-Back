@@ -557,7 +557,7 @@ class PantallasTests(BaseInactivar):
         solo_ver = self._con("Solo ver", "dispositivo.ver", "edificio.ver")
 
         respuesta = self._ficha(admin_ver)
-        self.assertContains(respuesta, 'badge badge-gray">Inactivo')
+        self.assertContains(respuesta, 'badge badge-dot badge-gray">Inactivo')
         self.assertContains(respuesta, "Activar edificio")
         self.assertNotContains(respuesta, "Editar edificio")
 

@@ -7,7 +7,7 @@
 
 {% block main-content %}
 <div class="space-y-5">
-  {% page_header titulo="Ingresar persona" eyebrow=eyebrow volver_url=urls.dispositivo volver_label=dispositivo.nombre %}
+  {% page_header titulo="Ingresar persona" eyebrow=eyebrow volver_url=urls.origen volver_label=nombre_origen %}
     {% bajada %}Paso {{ paso_actual }} de {{ total_pasos }} · {{ bajada }}{% endbajada %}
   {% endpage_header %}
 
@@ -24,7 +24,7 @@
       {% for field in form %}{% include "components/_field.html" %}{% endfor %}
     </div>
     <div class="flex justify-between gap-3 mt-6 pt-4 border-t border-light">
-      <a href="{{ urls.dispositivo }}" class="btn-nodo btn-tertiary btn-base">Cancelar</a>
+      <a href="{{ urls.origen }}" class="btn-nodo btn-tertiary btn-base">Cancelar</a>
       <button type="submit" class="btn-nodo {% if sexo_form %}btn-secondary{% else %}btn-brand{% endif %} btn-base">Continuar <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
     </div>
   </form>

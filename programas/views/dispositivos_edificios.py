@@ -106,7 +106,10 @@ class EdificioDetailView(DispositivoProgramaPermissionMixin, TemplateView):
         edificio = get_object_or_404(
             para_el_listado(edificios_visibles(user, situacion=SITUACION_TODOS)), pk=self.kwargs["pk"]
         )
-        context["ficha"] = ficha_de_edificio(user, edificio, pagina=self.request.GET.get("page") or 1)
+        params = self.request.GET
+        # `?page=` es la página del registro: sin `?tab=`, un enlace viejo abre la solapa que lo muestra.
+        solapa = params.get("tab") or ("relevamientos" if "page" in params else "")
+        context["ficha"] = ficha_de_edificio(user, edificio, pagina=params.get("page") or 1, solapa=solapa)
         return context
 
 

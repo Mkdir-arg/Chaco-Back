@@ -171,6 +171,45 @@ class AccionesTests(BaseFicha):
         self.assertContains(respuesta, _url(self.predio))
 
 
+class SolapasTests(BaseFicha):
+    """Cambio 678: la ficha se organiza en solapas y enlaza a la página del edificio dentro de cada institución."""
+
+    def _solapa(self, **params):
+        return self._cliente(self.admin).get(_url(self.predio), params).context["ficha"]["solapa"]
+
+    def test_la_url_elige_la_solapa_y_una_desconocida_cae_en_la_primera(self):
+        self.assertEqual(self._solapa(), "sectores")
+        self.assertEqual(self._solapa(tab="datos"), "datos")
+        self.assertEqual(self._solapa(tab="'><script>"), "sectores")
+        self.assertEqual(self._solapa(tab="formularios"), "sectores", "Sin respuestas al alcance no existe")
+        self.assertEqual(self._solapa(page="1"), "relevamientos", "Un enlace viejo del registro abre su solapa")
+
+    def test_enlaza_a_la_pagina_del_edificio_solo_donde_se_puede_abrir(self):
+        operativa = reverse("dispositivos:edificio_operativo", args=[self.parador.pk, self.predio.pk])
+        ajena = reverse("dispositivos:edificio_operativo", args=[self.geriatrico.pk, self.predio.pk])
+        lector = self._usuario("lector_operativo", ("edificio.ver", "dispositivo.ver"), [self.parador])
+        sin_ver = self._usuario("solo_edificio", ("edificio.ver",), [self.parador])
+
+        respuesta = self._get(lector, self.predio)
+        self.assertContains(respuesta, operativa)
+        self.assertNotContains(respuesta, ajena)
+        self.assertEqual(self._cliente(lector).get(operativa).status_code, 200)
+        self.assertNotContains(self._get(sin_ver, self.predio), operativa)
+
+    def test_con_alcance_edificios_sobre_otro_no_ofrece_un_enlace_que_da_404(self):
+        otro = Edificio.objects.create(codigo="ED-OTRO", nombre="Otro")
+        otro.dispositivos.add(self.parador)
+        usuario = self._usuario("ve_red", ("edificio.ver", "dispositivo.ver"), [self.parador, self.geriatrico])
+        fila = MiembroEquipoDispositivo.objects.get(usuario=usuario, dispositivo=self.parador)
+        fila.alcance = MiembroEquipoDispositivo.Alcance.EDIFICIOS
+        fila.save(update_fields=["alcance"])
+        fila.edificios.set([otro])
+        self.assertNotContains(
+            self._get(usuario, self.predio),
+            reverse("dispositivos:edificio_operativo", args=[self.parador.pk, self.predio.pk]),
+        )
+
+
 class EditarEdificioTests(BaseFicha):
     """«Editar edificio» (Cambio 555): lleva al modal de Infraestructura de una institución que el usuario edita."""
 

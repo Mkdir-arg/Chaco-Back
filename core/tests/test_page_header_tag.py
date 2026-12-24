@@ -43,7 +43,7 @@ class PageHeaderTagTests(SimpleTestCase):
         )
         self.assertInHTML('<p class="text-sm text-body-subtle mt-1">Segmento A</p>', html)
         self.assertInHTML(
-            '<a href="/volver/" class="btn-tertiary btn-back-circle" aria-label="Volver a convocatorias">'
+            '<a href="/volver/" data-volver class="btn-tertiary btn-back-circle" aria-label="Volver a convocatorias">'
             '<i class="fas fa-arrow-left" aria-hidden="true"></i></a>',
             html,
         )
@@ -226,7 +226,7 @@ class ConvocatoriaDetailHeaderTests(_BecasBase):
         )
         self.assertInHTML('<p class="text-sm text-body-subtle mt-1">Terciarios · Resistencia Norte</p>', html)
         self.assertInHTML(
-            f'<a href="{reverse("becas:convocatorias")}" class="btn-tertiary btn-back-circle"'
+            f'<a href="{reverse("becas:convocatorias")}" data-volver class="btn-tertiary btn-back-circle"'
             ' aria-label="Volver a convocatorias"><i class="fas fa-arrow-left" aria-hidden="true"></i></a>',
             html,
         )
