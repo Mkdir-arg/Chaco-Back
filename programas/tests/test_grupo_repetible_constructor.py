@@ -165,6 +165,11 @@ class CondicionesQueCruzanElLoopTests(_ConLoop):
             "formulario_item_editar", {"etiqueta": "Integrantes", "subtitulo": "", "canal": "ambos"}, loop.clave
         )
         self.assertEqual(resp.status_code, 400, "un loop que otra condición mira no se desmarca")
+        self.assertEqual(
+            resp.json()["message"],
+            "Apoyos: Regla 1: depende de cuántas filas tiene «Integrantes», que no es un grupo repetible. "
+            "Cambiá o quitá primero esa condición.",
+        )
         self.assertTrue(self._item(loop.clave).es_repetible)
 
     def test_sacar_del_loop_un_campo_que_se_mira_con_cuantificador(self):
@@ -174,6 +179,9 @@ class CondicionesQueCruzanElLoopTests(_ConLoop):
         self._condicion(apoyos.clave, fuente=edad.clave, op="lt", valor=18, filas="todas")
         resp = self._json("formulario_mover", {"clave": edad.clave, "padre": "g-segmento", "posicion": 0})
         self.assertEqual(resp.status_code, 400)
+        mensaje = resp.json()["message"]
+        self.assertIn("(en todas las filas), que no está en un grupo repetible. Cambiá o quitá primero", mensaje)
+        self.assertNotIn(edad.clave, mensaje)
         self.assertEqual(self._item(edad.clave).padre_id, loop.pk)
 
     def test_el_editor_recibe_los_cuantificadores(self):
