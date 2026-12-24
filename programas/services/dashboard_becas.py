@@ -441,6 +441,8 @@ def _pendientes(forms_por_conv, convocatorias):
 
 #: Clave de la barra «Recibido» del gráfico de estados: no es un estado guardado.
 ESTADO_RECIBIDO = "RECIBIDO"
+#: Cómo se nombra un ``ENVIADO`` de una convocatoria informativa.
+ETIQUETA_RECIBIDO = "Recibido"
 
 
 def _estados_del_grafico(por_estado, forms_por_conv, convocatorias):
@@ -460,7 +462,7 @@ def _estados_del_grafico(por_estado, forms_por_conv, convocatorias):
     for valor, etiqueta in Formulario.Estado.choices:
         choices.append((valor, etiqueta))
         if valor == Formulario.Estado.ENVIADO:
-            choices.append((ESTADO_RECIBIDO, "Recibido"))
+            choices.append((ESTADO_RECIBIDO, ETIQUETA_RECIBIDO))
     return _con_choices(conteo, choices)
 
 
@@ -1756,7 +1758,16 @@ def _claves_sin_columna(pks, campos_vigentes, planos, en_definicion):
     return extra
 
 
-def _filas_por_persona(pks, relevamientos, claves, campos_vigentes, planos, convocatoria_pk=None, de_loops=frozenset()):
+def _filas_por_persona(
+    pks,
+    relevamientos,
+    claves,
+    campos_vigentes,
+    planos,
+    convocatoria_pk=None,
+    de_loops=frozenset(),
+    informativa=False,
+):
     """Las filas del export, **de a lotes**: cada lote cuesta dos consultas acotadas —el
     caso con sus respuestas, y sus adjuntos— y ninguna mira más de ``LOTE_RESPUESTAS``
     casos.
@@ -1778,6 +1789,8 @@ def _filas_por_persona(pks, relevamientos, claves, campos_vigentes, planos, conv
     # al legajo o al apoderado, que ya viajan en las columnas fijas) no son una pérdida.
     sin_columna = set()
     etiquetas_estado = {valor: str(etiqueta) for valor, etiqueta in Formulario.Estado.choices}
+    if informativa:  # Igual que en la revisión y en el gráfico (#1513): solo cambia el rótulo.
+        etiquetas_estado[Formulario.Estado.ENVIADO] = ETIQUETA_RECIBIDO
     for lote in _lotes(pks):
         adjuntos = _adjuntos_de_los_casos(lote)
         casos = {
@@ -1981,7 +1994,14 @@ def respuestas_por_persona_en_lotes(convocatoria, *, incluir_publicos):
         f"todos los estados, sin filtro de período · generado el {timezone.localtime():%d/%m/%Y %H:%M}"
     )
     filas = _filas_por_persona(
-        pks, relevamientos, claves, campos_vigentes, planos_vigentes, convocatoria.pk, de_loops=de_loops
+        pks,
+        relevamientos,
+        claves,
+        campos_vigentes,
+        planos_vigentes,
+        convocatoria.pk,
+        de_loops=de_loops,
+        informativa=convocatoria.es_informativa,
     )
     return ReportePerezoso(encabezados, filas), alcance
 

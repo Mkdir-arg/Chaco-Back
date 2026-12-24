@@ -38,7 +38,7 @@ from programas.services.cupo import (
     motivo_bloqueo_aprobacion,
     promover_lista_espera,
 )
-from programas.services.dashboard_becas import _estados_del_grafico, _pendientes
+from programas.services.dashboard_becas import _estados_del_grafico, _pendientes, respuestas_por_persona
 from programas.services.validacion_siis import validar_formulario_en_siis
 from programas.tests.test_becas_revision import _BaseAprobacionTest
 from programas.tests.test_proceso_masivo import _BaseProcesoTest
@@ -151,6 +151,18 @@ class PantallasDeRevisionTests(_BaseInformativaTest):
         html = self.client.get(reverse("becas:convocatoria_detalle", args=[self.conv_a.pk])).content.decode()
         self.assertIn(">Enviado</span>", html)
         self.assertNotIn(">Recibido</span>", html)
+
+    def _estado_en_la_planilla(self):
+        reporte, _ = respuestas_por_persona(self.conv_a, incluir_publicos=True)
+        columna = reporte.encabezados.index("Estado del caso")
+        caso = reporte.encabezados.index("ID caso")
+        return {fila[caso]: fila[columna] for fila in reporte.filas}[self.form_a.pk]
+
+    def test_la_exportacion_por_persona_dice_lo_mismo_que_la_revision(self):
+        self.assertEqual(self._estado_en_la_planilla(), "Recibido")
+        Convocatoria.objects.filter(pk=self.conv_a.pk).update(ocupa_cupo=True)
+        self.conv_a.refresh_from_db()
+        self.assertEqual(self._estado_en_la_planilla(), "Enviado")
 
     def test_el_relevamiento_se_termina_con_casos_sin_revisar(self):
         Relevamiento.objects.filter(pk=self.rel_a.pk).update(estado=Relevamiento.Estado.EN_REVISION)
