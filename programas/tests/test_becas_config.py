@@ -499,14 +499,14 @@ class SubsegmentoFormRenderTests(_BaseConfigTest):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Nuevo subsegmento")
         url_origen = reverse("becas:segmento_detalle", args=[self.seg.pk])
-        self.assertContains(resp, f'href="{url_origen}" class="btn-nodo btn-secondary btn-base">Cancelar')
+        self.assertContains(resp, f'href="{url_origen}" class="btn-nodo btn-tertiary btn-base">Cancelar')
 
     def test_editar_cancelar_va_al_subsegmento(self):
         resp = self.client.get(reverse("becas:subsegmento_editar", args=[self.sub.pk]))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Editar subsegmento")
         url_origen = reverse("becas:subsegmento_detalle", args=[self.sub.pk])
-        self.assertContains(resp, f'href="{url_origen}" class="btn-nodo btn-secondary btn-base">Cancelar')
+        self.assertContains(resp, f'href="{url_origen}" class="btn-nodo btn-tertiary btn-base">Cancelar')
 
 
 class CoordinadorTests(_BaseConfigTest):

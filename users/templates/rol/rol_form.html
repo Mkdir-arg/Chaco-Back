@@ -1,79 +1,70 @@
 {% extends "includes/base.html" %}
-{% load static %}
+{% load static nodo_ui %}
 
 {% block title %}{% if es_edicion %}Editar{% else %}Nuevo{% endif %} rol{% endblock %}
 
+{% block page_css %}
+<link rel="stylesheet" href="{% static 'custom/css/nodo-roles.css' %}">
+{% endblock %}
+
 {% block main-content %}
-<div class="p-6">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-900">{% if es_edicion %}Editar rol{% else %}Nuevo rol{% endif %}</h1>
-        <p class="text-gray-600 mt-1">Definí el rol y tildá las capacidades que otorga.</p>
-    </div>
+<div class="space-y-5">
+    {% url 'users:roles' as url_volver %}
+    {% with titulo_pagina=es_edicion|yesno:"Editar rol,Nuevo rol" %}
+    {% page_header titulo=titulo_pagina volver_url=url_volver volver_label="Roles" %}
+        {% bajada %}Definí el rol y tildá las capacidades que otorga.{% endbajada %}
+    {% endpage_header %}
+    {% endwith %}
 
-    <form method="post">
+    <form method="post" class="space-y-5">
         {% csrf_token %}
-        {% if form.non_field_errors %}
-            <div class="bg-red-50 text-red-700 text-sm rounded-md p-3 mb-4">{{ form.non_field_errors }}</div>
-        {% endif %}
+        {% include "components/_form_errores.html" %}
 
-        <div class="bg-white rounded-lg shadow p-6 mb-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="md:col-span-2">
-                    <label for="{{ form.name.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">Nombre del rol</label>
-                    {{ form.name }}
-                    {% if form.name.errors %}<div class="text-red-600 text-sm mt-1">{{ form.name.errors }}</div>{% endif %}
-                </div>
-                <div>
-                    <label for="{{ form.categoria.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">Alcance</label>
-                    {{ form.categoria }}
-                    {% if form.categoria.errors %}<div class="text-red-600 text-sm mt-1">{{ form.categoria.errors }}</div>{% endif %}
-                </div>
+        <div class="bg-white rounded-xl border border-base shadow-sm p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+                {% include "components/_field.html" with field=form.name wrapper_class="md:col-span-2" %}
+                {% include "components/_field.html" with field=form.categoria wrapper_class="" %}
                 <div id="campo-programa"{% if form.categoria.value != 'Programa' %} class="hidden"{% endif %}>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Programa</label>
                     {% if form.programa_fijo %}
+                        <p class="block text-sm font-medium text-heading mb-1">Programa</p>
                         <input type="hidden" name="programa" value="{{ form.programa_fijo.pk }}">
-                        <div class="px-3 py-2 bg-tertiary rounded-md text-body"><i class="fas fa-folder mr-1"></i>{{ form.programa_fijo.nombre }}</div>
+                        <p class="px-3 py-2 bg-tertiary rounded-lg text-body"><i class="fas fa-folder mr-1" aria-hidden="true"></i>{{ form.programa_fijo.nombre }}</p>
+                        {% if form.programa.errors %}<p class="mt-1 text-xs text-fg-danger">{{ form.programa.errors|join:" " }}</p>{% endif %}
                     {% else %}
-                        {{ form.programa }}
+                        {% include "components/_field.html" with field=form.programa wrapper_class="" %}
                     {% endif %}
-                    {% if form.programa.errors %}<div class="text-red-600 text-sm mt-1">{{ form.programa.errors }}</div>{% endif %}
                 </div>
-
-                <div class="md:col-span-2">
-                    <label for="{{ form.descripcion.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">Descripción</label>
-                    {{ form.descripcion }}
-                    {% if form.descripcion.errors %}<div class="text-red-600 text-sm mt-1">{{ form.descripcion.errors }}</div>{% endif %}
-                </div>
+                {% include "components/_field.html" with field=form.descripcion wrapper_class="md:col-span-2" %}
             </div>
         </div>
 
         {# ---- Panel de capacidades con tabs ---- #}
-        <div class="bg-white rounded-lg shadow p-6">
-            <div class="flex items-center justify-between mb-4">
+        <div class="bg-white rounded-xl border border-base shadow-sm p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
-                    <h2 class="text-lg font-semibold text-gray-900">Permisos por categoría</h2>
-                    <p class="text-sm text-gray-500">Un rol puede tener permisos de múltiples categorías.</p>
+                    <h2 class="text-heading font-bold">Permisos por categoría</h2>
+                    <p class="text-sm text-body-subtle">Un rol puede tener permisos de múltiples categorías.</p>
                 </div>
-                <span class="text-sm text-gray-500"><span id="total-seleccionadas">0</span> seleccionada(s)</span>
+                <span class="text-sm text-body-subtle shrink-0"><span id="total-seleccionadas">0</span> seleccionada(s)</span>
             </div>
-            {% if form.capacidades.errors %}<div class="text-red-600 text-sm mb-3">{{ form.capacidades.errors }}</div>{% endif %}
+            {% if form.capacidades.errors %}<div class="text-fg-danger text-sm mb-3">{{ form.capacidades.errors|join:" " }}</div>{% endif %}
 
             {# Tab bar #}
-            <div class="border-b border-gray-200 mb-4">
+            <div class="border-b border-base mb-4">
                 <nav class="flex gap-1 overflow-x-auto" id="cap-tabs" role="tablist" aria-label="Categorías de capacidades">
                     <button type="button" data-tab="__buscar__"
                         role="tab" id="cap-tab-__buscar__" aria-controls="panel-__buscar__" aria-selected="false"
-                        class="cap-tab-btn flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-t-md border-b-2 border-transparent text-gray-500 hover:text-gray-700 whitespace-nowrap"
+                        class="cap-tab-btn shrink-0 flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-t-md border-b-2 border-transparent text-body-subtle hover:text-body whitespace-nowrap"
                         aria-label="Buscar en todas las categorías" title="Buscar en todas las categorías">
-                        <i class="fas fa-magnifying-glass text-xs"></i>
+                        <i class="fas fa-magnifying-glass text-xs" aria-hidden="true"></i>
                     </button>
                     {% for tab in form.arbol_por_tabs %}
                     <button type="button" data-tab="{{ tab.id }}"
                         role="tab" id="cap-tab-{{ tab.id }}" aria-controls="panel-{{ tab.id }}" aria-selected="false"
-                        class="cap-tab-btn flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-t-md border-b-2 border-transparent text-gray-500 hover:text-gray-700 whitespace-nowrap">
-                        <i class="fas {{ tab.icon }} text-xs"></i>
+                        class="cap-tab-btn shrink-0 flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-t-md border-b-2 border-transparent text-body-subtle hover:text-body whitespace-nowrap">
+                        <i class="fas {{ tab.icon }} text-xs" aria-hidden="true"></i>
                         {{ tab.label }}
-                        <span class="tab-badge hidden ml-1 bg-blue-100 text-blue-700 text-xs font-semibold px-1.5 py-0.5 rounded-full" data-tab-badge="{{ tab.id }}">0</span>
+                        <span class="tab-badge hidden badge badge-info" data-tab-badge="{{ tab.id }}">0</span>
                     </button>
                     {% endfor %}
                 </nav>
@@ -82,34 +73,34 @@
             {# Search panel #}
             <div id="panel-__buscar__" class="cap-tab-panel hidden" role="tabpanel" aria-labelledby="cap-tab-__buscar__">
                 <div class="mb-3">
-                    <div class="relative">
-                        <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                    <div class="roles-search">
+                        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
                         <input type="text" id="cap-search-input" placeholder="Buscar capacidad..."
-                            class="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            class="nodo-field" aria-label="Buscar capacidad">
                     </div>
                 </div>
                 <div id="cap-search-results" class="space-y-1 max-h-80 overflow-y-auto"></div>
-                <div id="cap-search-empty" class="hidden text-sm text-gray-400 py-4 text-center">Sin resultados.</div>
+                <div id="cap-search-empty" class="hidden text-sm text-body-subtle py-4 text-center">Sin resultados.</div>
             </div>
 
             {# Tab panels #}
             {% for tab in form.arbol_por_tabs %}
             <div id="panel-{{ tab.id }}" class="cap-tab-panel hidden" role="tabpanel" aria-labelledby="cap-tab-{{ tab.id }}">
                 <div class="flex justify-end mb-3">
-                    <button type="button" class="tab-select-all-btn text-sm font-medium text-blue-600 hover:text-blue-700" data-tab="{{ tab.id }}">Seleccionar todo</button>
+                    <button type="button" class="tab-select-all-btn text-sm font-medium text-fg-brand hover:underline" data-tab="{{ tab.id }}">Seleccionar todo</button>
                 </div>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
                     {% for modulo in tab.modulos %}
-                    <div class="border border-gray-200 rounded-lg" x-data="{ open: true }" data-modulo="{{ modulo.modulo }}">
+                    <div class="border border-base rounded-lg" x-data="{ open: true }" data-modulo="{{ modulo.modulo }}">
                         <div class="flex items-start justify-between gap-2 px-4 py-3 bg-secondary rounded-t-lg">
-                            <label class="flex items-start gap-2 text-sm font-medium text-gray-800 cursor-pointer min-w-0">
-                                <input type="checkbox" class="select-all rounded border-gray-300 shrink-0 mt-0.5" data-modulo="{{ modulo.modulo }}">
+                            <label class="flex items-start gap-2 text-sm font-medium text-heading cursor-pointer min-w-0">
+                                <input type="checkbox" class="select-all rounded border-base shrink-0 mt-0.5" data-modulo="{{ modulo.modulo }}">
                                 <span class="min-w-0">{{ modulo.label }}
-                                    <span class="text-xs font-normal text-gray-500">(<span class="contador-modulo" data-modulo="{{ modulo.modulo }}">0</span>/{{ modulo.capacidades|length }})</span>
+                                    <span class="text-xs font-normal text-body-subtle">(<span class="contador-modulo" data-modulo="{{ modulo.modulo }}">0</span>/{{ modulo.capacidades|length }})</span>
                                 </span>
                             </label>
-                            <button type="button" @click="open = !open" class="text-gray-400 hover:text-gray-600 shrink-0">
-                                <i class="fas fa-chevron-down text-xs transition-transform" :class="{ 'rotate-180': open }"></i>
+                            <button type="button" @click="open = !open" class="text-body-subtle hover:text-body shrink-0" aria-label="Mostrar u ocultar {{ modulo.label }}" :aria-expanded="open">
+                                <i class="fas fa-chevron-down text-xs transition-transform" :class="{ 'rotate-180': open }" aria-hidden="true"></i>
                             </button>
                         </div>
                         {% if modulo.modulo == "sistema" %}
@@ -123,12 +114,12 @@
                         {% endif %}
                         <div x-show="open" x-transition class="px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
                             {% for cap in modulo.capacidades %}
-                            <label class="flex items-start gap-2 text-sm text-gray-700 cursor-pointer cap-item" data-label="{{ cap.label|lower }} {{ cap.codigo|lower }}">
+                            <label class="flex items-start gap-2 text-sm text-body cursor-pointer cap-item" data-label="{{ cap.label|lower }} {{ cap.codigo|lower }}">
                                 <input type="checkbox" name="capacidades" value="{{ cap.codigo }}"
-                                       class="cap-check rounded border-gray-300 shrink-0 mt-0.5" data-modulo="{{ modulo.modulo }}"
+                                       class="cap-check rounded border-base shrink-0 mt-0.5" data-modulo="{{ modulo.modulo }}"
                                        data-tab="{{ tab.id }}"
                                        {% if cap.checked %}checked{% endif %}>
-                                <span class="min-w-0">{{ cap.label }}<span class="block text-xs text-gray-400 font-mono break-all">{{ cap.codigo }}</span></span>
+                                <span class="min-w-0">{{ cap.label }}<span class="block text-xs text-body-subtle font-mono break-all">{{ cap.codigo }}</span></span>
                             </label>
                             {% endfor %}
                         </div>
@@ -139,7 +130,7 @@
             {% endfor %}
         </div>
 
-        <div class="flex justify-end space-x-3 mt-6">
+        <div class="flex flex-wrap justify-end gap-3">
             <a href="{% url 'users:roles' %}" class="btn-nodo btn-tertiary btn-base">Cancelar</a>
             <button type="submit" class="btn-nodo btn-brand btn-base">Guardar</button>
         </div>
@@ -170,10 +161,10 @@ document.addEventListener('DOMContentLoaded', function () {
     function activarTab(id) {
         tabBtns.forEach(function (btn) {
             var activo = btn.getAttribute('data-tab') === id;
-            btn.classList.toggle('border-blue-600', activo);
-            btn.classList.toggle('text-blue-600', activo);
+            btn.classList.toggle('border-brand', activo);
+            btn.classList.toggle('text-fg-brand', activo);
             btn.classList.toggle('border-transparent', !activo);
-            btn.classList.toggle('text-gray-500', !activo);
+            btn.classList.toggle('text-body-subtle', !activo);
             // FE-24: el lector de pantalla y `nodo-tabs.js` (tabindex itinerante)
             // leen `aria-selected`, no las clases.
             btn.setAttribute('aria-selected', activo ? 'true' : 'false');

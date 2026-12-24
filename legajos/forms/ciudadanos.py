@@ -5,25 +5,8 @@ from core.dni import validar_dni_ingresado
 
 from ..models import Ciudadano
 
-_FLOWBITE_INPUT_CSS = (
-    "block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 "
-    "text-sm text-gray-900 shadow-sm transition-colors "
-    "focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-)
-_FLOWBITE_READONLY_CSS = (
-    "block w-full rounded-lg border border-gray-200 bg-gray-100 p-2.5 "
-    "text-sm text-gray-500 shadow-sm cursor-not-allowed"
-)
-_FLOWBITE_TEXTAREA_CSS = (
-    "block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 "
-    "text-sm text-gray-900 shadow-sm transition-colors "
-    "focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-)
-_FLOWBITE_FILE_CSS = (
-    "block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 "
-    "file:bg-blue-600 file:px-4 file:py-2.5 file:font-medium file:text-white "
-    "hover:file:bg-blue-700"
-)
+#: El control canónico del backoffice (`nodo-forms.css`); un campo `disabled` ya se ve bloqueado.
+INPUT_CLASS = "nodo-field"
 
 
 class ConsultaRenaperForm(forms.Form):
@@ -44,8 +27,8 @@ class ConsultaRenaperForm(forms.Form):
         label="DNI",
         widget=forms.TextInput(
             attrs={
-                "class": _FLOWBITE_INPUT_CSS,
-                "placeholder": "Ingrese el DNI (ej: 12345678)",
+                "class": INPUT_CLASS,
+                "placeholder": "Ingresá el DNI (ej: 12345678)",
             }
         ),
     )
@@ -55,7 +38,7 @@ class ConsultaRenaperForm(forms.Form):
         label="Sexo",
         widget=forms.Select(
             attrs={
-                "class": _FLOWBITE_INPUT_CSS,
+                "class": INPUT_CLASS,
             }
         ),
     )
@@ -71,7 +54,7 @@ class CiudadanoForm(forms.ModelForm):
 
     class Meta:
         model = Ciudadano
-        labels = {"domicilio": "Domicilio actual"}
+        labels = {"dni": "DNI", "genero": "Género", "telefono": "Teléfono", "domicilio": "Domicilio actual"}
         fields = [
             "dni",
             "nombre",
@@ -90,65 +73,65 @@ class CiudadanoForm(forms.ModelForm):
         widgets = {
             "dni": forms.TextInput(
                 attrs={
-                    "class": _FLOWBITE_READONLY_CSS,
+                    "class": INPUT_CLASS,
                     "readonly": True,
                 }
             ),
             "nombre": forms.TextInput(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
+                    "class": INPUT_CLASS,
                 }
             ),
             "apellido": forms.TextInput(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
+                    "class": INPUT_CLASS,
                 }
             ),
             "fecha_nacimiento": forms.DateInput(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
+                    "class": INPUT_CLASS,
                     "type": "date",
                 }
             ),
             "genero": forms.Select(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
+                    "class": INPUT_CLASS,
                 }
             ),
             "telefono": forms.TextInput(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
+                    "class": INPUT_CLASS,
                 }
             ),
             "email": forms.EmailInput(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
+                    "class": INPUT_CLASS,
                 }
             ),
             "domicilio": forms.TextInput(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
+                    "class": INPUT_CLASS,
                 }
             ),
             "provincia": forms.Select(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
+                    "class": INPUT_CLASS,
                 }
             ),
             "municipio": forms.Select(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
+                    "class": INPUT_CLASS,
                 }
             ),
             "localidad": forms.Select(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
+                    "class": INPUT_CLASS,
                 }
             ),
             # Cambio 493: los completa el mapa de `components/_ubicacion_domicilio.html`;
             # quedan a mano sin JS o sin Google Maps.
-            "latitud": forms.NumberInput(attrs={"class": _FLOWBITE_INPUT_CSS, "step": "0.000001"}),
-            "longitud": forms.NumberInput(attrs={"class": _FLOWBITE_INPUT_CSS, "step": "0.000001"}),
+            "latitud": forms.NumberInput(attrs={"class": INPUT_CLASS, "step": "0.000001"}),
+            "longitud": forms.NumberInput(attrs={"class": INPUT_CLASS, "step": "0.000001"}),
         }
 
     def clean_dni(self):
@@ -182,8 +165,8 @@ class CiudadanoManualForm(CiudadanoForm):
             **CiudadanoForm.Meta.widgets,
             "dni": forms.TextInput(
                 attrs={
-                    "class": _FLOWBITE_INPUT_CSS,
-                    "placeholder": "Ingrese el DNI",
+                    "class": INPUT_CLASS,
+                    "placeholder": "Ingresá el DNI",
                 }
             ),
         }
@@ -216,16 +199,10 @@ class CiudadanoConfirmarForm(CiudadanoForm):
             if self.get_initial_for_field(campo, nombre) in (None, ""):
                 continue
             campo.disabled = True
-            campo.widget.attrs["class"] = _FLOWBITE_READONLY_CSS
-
-
-_UPDATE_CSS = _FLOWBITE_INPUT_CSS
 
 
 class CiudadanoUpdateForm(CiudadanoForm):
     """Formulario de edición ampliado — incluye campos de perfil social."""
-
-    _FIELD_CSS = _UPDATE_CSS
 
     class Meta(CiudadanoForm.Meta):
         fields = CiudadanoForm.Meta.fields + [
@@ -245,20 +222,20 @@ class CiudadanoUpdateForm(CiudadanoForm):
             **CiudadanoForm.Meta.widgets,
             "foto": forms.ClearableFileInput(
                 attrs={
-                    "class": _FLOWBITE_FILE_CSS,
+                    "class": INPUT_CLASS,
                     "accept": "image/*",
                 }
             ),
-            "tipo_vivienda": forms.Select(attrs={"class": _UPDATE_CSS}),
-            "tenencia_vivienda": forms.Select(attrs={"class": _UPDATE_CSS}),
-            "condiciones_vivienda": forms.Textarea(attrs={"class": _FLOWBITE_TEXTAREA_CSS, "rows": 3}),
-            "situacion_laboral": forms.Select(attrs={"class": _UPDATE_CSS}),
-            "ingreso_estimado": forms.Select(attrs={"class": _UPDATE_CSS}),
-            "obra_social": forms.TextInput(attrs={"class": _UPDATE_CSS}),
-            "nivel_educativo": forms.Select(attrs={"class": _UPDATE_CSS}),
-            "dni_fisico": forms.Select(attrs={"class": _UPDATE_CSS}),
-            "estado_renaper": forms.Select(attrs={"class": _UPDATE_CSS}),
-            "observaciones": forms.Textarea(attrs={"class": _FLOWBITE_TEXTAREA_CSS, "rows": 4}),
+            "tipo_vivienda": forms.Select(attrs={"class": INPUT_CLASS}),
+            "tenencia_vivienda": forms.Select(attrs={"class": INPUT_CLASS}),
+            "condiciones_vivienda": forms.Textarea(attrs={"class": INPUT_CLASS, "rows": 3}),
+            "situacion_laboral": forms.Select(attrs={"class": INPUT_CLASS}),
+            "ingreso_estimado": forms.Select(attrs={"class": INPUT_CLASS}),
+            "obra_social": forms.TextInput(attrs={"class": INPUT_CLASS}),
+            "nivel_educativo": forms.Select(attrs={"class": INPUT_CLASS}),
+            "dni_fisico": forms.Select(attrs={"class": INPUT_CLASS}),
+            "estado_renaper": forms.Select(attrs={"class": INPUT_CLASS}),
+            "observaciones": forms.Textarea(attrs={"class": INPUT_CLASS, "rows": 4}),
         }
 
     def __init__(self, *args, puede_ver_sensible=False, puede_editar_dni=False, **kwargs):
@@ -276,11 +253,14 @@ class CiudadanoUpdateForm(CiudadanoForm):
         #
         # Van `disabled` y no fuera de `fields`: el template los renderiza por
         # nombre, y Django ignora lo que llegue en el POST para un campo disabled.
-        if not puede_editar_dni:
+        if puede_editar_dni:
+            # El widget base lo manda `readonly`: sin esto, el aviso «podés corregirlo acá» no se cumplía.
+            self.fields["dni"].widget.attrs.pop("readonly", None)
+        else:
             self.fields["dni"].disabled = True
-            self.fields["dni"].widget.attrs["class"] = _FLOWBITE_READONLY_CSS
+            self.fields["dni"].help_text = "Lo corrige quien administra la configuración."
         self.fields["estado_renaper"].disabled = True
-        self.fields["estado_renaper"].widget.attrs["class"] = _FLOWBITE_READONLY_CSS
+        self.fields["foto"].help_text = "JPG, PNG o GIF, de hasta 5 MB."
         if puede_ver_sensible:
             from ..models import Ciudadano as _C
 
@@ -288,18 +268,18 @@ class CiudadanoUpdateForm(CiudadanoForm):
                 max_length=200,
                 required=False,
                 label="Cobertura médica",
-                widget=forms.TextInput(attrs={"class": self._FIELD_CSS}),
+                widget=forms.TextInput(attrs={"class": INPUT_CLASS}),
             )
             self.fields["medicacion_habitual"] = forms.CharField(
                 required=False,
                 label="Medicación habitual",
-                widget=forms.Textarea(attrs={"class": _FLOWBITE_TEXTAREA_CSS, "rows": 3}),
+                widget=forms.Textarea(attrs={"class": INPUT_CLASS, "rows": 3}),
             )
             self.fields["estado_migratorio"] = forms.ChoiceField(
                 choices=[("", "---------")] + list(_C.EstadoMigratorio.choices),
                 required=False,
                 label="Estado migratorio",
-                widget=forms.Select(attrs={"class": self._FIELD_CSS}),
+                widget=forms.Select(attrs={"class": INPUT_CLASS}),
             )
             if self.instance and self.instance.pk:
                 self.fields["cobertura_medica"].initial = self.instance.cobertura_medica

@@ -1,116 +1,33 @@
 {% extends "includes/base.html" %}
-{% load static %}
+{% load nodo_ui %}
 
-{% block title %}Consultar RENAPER{% endblock %}
+{% block title %}Ciudadanos · Nuevo ciudadano{% endblock %}
 
 {% block main-content %}
-<div class="">
-    <!-- Header -->
-    <div class="bg-white rounded-2xl shadow-sm border p-8 mb-6" style="border-color: var(--border-base)">
-        <div class="flex items-center gap-4 mb-3">
-            <div class="flex items-center justify-center" >
+<div class="space-y-5">
+  {% url 'legajos:ciudadanos' as url_ciudadanos %}
+  {% page_header titulo="Nuevo ciudadano" bajada="Buscá a la persona en RENAPER por DNI y sexo. En el paso siguiente revisás los datos antes de crear la ficha." volver_url=url_ciudadanos volver_label="ciudadanos" %}
+  {% endpage_header %}
 
-                <i class="fas fa-user-plus text-transparent" style="font-size: 1.5rem; background-image: var(--gradient-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;"></i>
-
-            </div>
-            <div>
-                <h1 class="text-3xl font-bold" style="color: var(--text-heading)">Nuevo Ciudadano</h1>
-                <p class="text-sm" style="color: var(--text-body-subtle)">Consulta automática con RENAPER</p>
-            </div>
-        </div>
+  <form method="post" class="bg-white rounded-xl border border-base shadow-sm p-6">
+    {% csrf_token %}
+    {% if renaper_error %}
+    {% url 'legajos:ciudadano_manual' as url_manual %}
+    <div class="mb-4">
+      {% with url_carga=url_manual|add:"?dni="|add:dni_consultado|add:"&sexo="|add:sexo_consultado %}
+      {% include "components/_alerta.html" with tono="danger" icono="triangle-exclamation" titulo="No se pudo completar la consulta" texto=error_message accion_url=url_carga accion_texto="Cargar manualmente" %}
+      {% endwith %}
     </div>
-
-    <!-- Formulario -->
-    <div class="bg-white rounded-2xl shadow-sm border overflow-hidden" style="border-color: var(--border-base)">
-        <form method="post" class="p-8 space-y-6">
-            {% csrf_token %}
-
-            {% if renaper_error %}
-                <div class="rounded-lg p-4" style="background: var(--bg-danger-soft); border-left: 4px solid var(--border-danger)">
-                    <div class="flex items-start gap-3">
-                        <i class="fas fa-exclamation-circle text-lg mt-0.5" style="color: var(--text-fg-danger)"></i>
-                        <div class="flex-1">
-                            <p class="text-sm font-medium mb-3" style="color: var(--text-fg-danger)">{{ error_message }}</p>
-                            <div class="flex gap-3">
-                                <a href="{% url 'legajos:ciudadano_manual' %}?dni={{ dni_consultado }}&sexo={{ sexo_consultado }}"
-                                   class="text-sm font-medium underline" style="color: var(--text-fg-danger)">
-                                    Cargar manualmente
-                                </a>
-                                <button type="button" onclick="location.reload()"
-                                        class="text-sm font-medium" style="color: var(--text-body-subtle)">
-                                    Reintentar
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            {% endif %}
-
-            {% if form.errors %}
-                <div class="rounded-lg p-4" style="background: var(--bg-danger-soft); border-left: 4px solid var(--border-danger)">
-                    <div class="flex items-start gap-3">
-                        <i class="fas fa-exclamation-circle text-lg" style="color: var(--text-fg-danger)"></i>
-                        <div class="text-sm" style="color: var(--text-fg-danger)">
-                            {% for field, errors in form.errors.items %}
-                                {% for error in errors %}
-                                    <p>{{ error }}</p>
-                                {% endfor %}
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-            {% endif %}
-
-            <div class="grid grid-cols-2 gap-6">
-                <div>
-                    <label for="{{ form.dni.id_for_label }}" class="block text-sm font-semibold mb-2" style="color: var(--text-heading)">
-                        DNI <span style="color: var(--text-fg-danger)">*</span>
-                    </label>
-                    <input type="text" name="dni" id="{{ form.dni.id_for_label }}"
-                           class="nodo-field w-full"
-                           placeholder="12345678" value="{{ form.dni.value|default:'' }}" required>
-                </div>
-
-                <div>
-                    <label for="{{ form.sexo.id_for_label }}" class="block text-sm font-semibold mb-2" style="color: var(--text-heading)">
-                        Sexo <span style="color: var(--text-fg-danger)">*</span>
-                    </label>
-                    <select name="sexo" id="{{ form.sexo.id_for_label }}"
-                            class="nodo-field w-full" required>
-                        <option value="">Seleccionar...</option>
-                        <option value="M" {% if form.sexo.value == 'M' %}selected{% endif %}>Masculino</option>
-                        <option value="F" {% if form.sexo.value == 'F' %}selected{% endif %}>Femenino</option>
-                        <option value="X" {% if form.sexo.value == 'X' %}selected{% endif %}>No binario</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="flex items-center justify-between pt-6">
-                <a href="{% url 'legajos:ciudadanos' %}"
-                   class="btn-nodo btn-secondary btn-base">
-                    ← Volver
-                </a>
-
-                <button type="submit"
-                        class="btn-nodo btn-brand btn-base">
-                    Consultar RENAPER
-                </button>
-            </div>
-        </form>
+    {% endif %}
+    {% include "components/_form_errores.html" %}
+    <div class="grid sm:grid-cols-2 gap-x-4 gap-y-4">
+      {% include "components/_field.html" with field=form.dni wrapper_class="" %}
+      {% include "components/_field.html" with field=form.sexo wrapper_class="" %}
     </div>
+    <div class="flex flex-wrap justify-end gap-3 mt-6 pt-4 border-t border-light">
+      <a href="{{ url_ciudadanos }}" class="btn-nodo btn-tertiary btn-base">Cancelar</a>
+      <button type="submit" class="btn-nodo btn-brand btn-base"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> {% if renaper_error %}Reintentar la consulta{% else %}Consultar RENAPER{% endif %}</button>
+    </div>
+  </form>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const dniInput = document.getElementById('{{ form.dni.id_for_label }}');
-    if (dniInput) {
-        dniInput.addEventListener('input', function(e) {
-            e.target.value = e.target.value.replace(/\D/g, '');
-            if (e.target.value.length > 8) {
-                e.target.value = e.target.value.slice(0, 8);
-            }
-        });
-    }
-});
-</script>
 {% endblock %}

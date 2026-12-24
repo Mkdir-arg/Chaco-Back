@@ -1,12 +1,13 @@
 {% extends "includes/base.html" %}
-{% load rbac %}
+{% load rbac nodo_ui %}
 {% block title %}Becas · Nuevo relevamiento{% endblock %}
 
 {% block main-content %}
-<style>[x-cloak]{display:none!important}</style>
-<div x-data="{ tipoRel: '{{ form.tipo.value|default:"TERRITORIAL" }}' }">
-  <h1 class="text-3xl font-extrabold text-heading tracking-tight mb-1">Nuevo relevamiento</h1>
-  <p class="text-sm text-body-subtle mb-6">El nombre se genera automáticamente con su número y convocatoria.</p>
+<div class="space-y-5" x-data="{ tipoRel: '{{ form.tipo.value|default:"TERRITORIAL" }}' }">
+  {% url 'becas:relevamientos' as url_volver %}
+  {% page_header titulo="Nuevo relevamiento" volver_url=url_volver volver_label="Relevamientos" %}
+    {% bajada %}El nombre se genera automáticamente con su número y convocatoria.{% endbajada %}
+  {% endpage_header %}
   <form method="post" enctype="multipart/form-data" class="bg-white rounded-xl border border-base shadow-sm p-6">
     {% csrf_token %}
     {% if advertencia_solapamiento %}
@@ -23,16 +24,14 @@
       {% include "components/_alerta.html" with tono="danger" titulo="No hay convocatorias abiertas" texto="No hay convocatorias abiertas para crear relevamientos: revisá si están pausadas o vencidas." %}
       {% endif %}
     {% endif %}
-    {% if form.non_field_errors %}
-      <div class="mb-4 rounded-lg bg-danger-soft border border-danger-subtle p-4 text-sm text-fg-danger" role="alert">{{ form.non_field_errors }}</div>
-    {% endif %}
+    {% include "components/_form_errores.html" %}
     {% if form.tipo %}
       {% with field=form.tipo %}{% include "components/_field.html" %}{% endwith %}
     {% endif %}
     {% with field=form.convocatoria %}{% include "components/_field.html" %}{% endwith %}
     <fieldset x-show="tipoRel==='TERRITORIAL'" :disabled="tipoRel!=='TERRITORIAL'" class="border-0 p-0 m-0">
       {% with field=form.territorial %}{% include "components/_field.html" %}{% endwith %}
-      {% if request.user|puede:"becas.usuario.territorial" %}<button type="button" data-quick-user="territorial" data-user-select="#{{ form.territorial.id_for_label }}" class="btn-nodo btn-tertiary btn-sm mb-3"><i class="fas fa-user-plus"></i> Crear territorial</button>{% endif %}
+      {% if request.user|puede:"becas.usuario.territorial" %}<button type="button" data-quick-user="territorial" data-user-select="#{{ form.territorial.id_for_label }}" class="btn-nodo btn-tertiary btn-sm mb-3"><i class="fas fa-user-plus" aria-hidden="true"></i> Crear territorial</button>{% endif %}
       {% with field=form.municipio %}{% include "components/_field.html" %}{% endwith %}
       {% with field=form.zona %}{% include "components/_field.html" %}{% endwith %}
     </fieldset>
@@ -45,7 +44,7 @@
       link y a la app). Sin padrón el link acepta a cualquiera (RN-P14): el aviso
       hace explícita la consecuencia en el momento de decidir.{% endcomment %}
       <div class="rounded-lg bg-warning-soft border border-warning-subtle p-4 text-sm mb-3" role="alert">
-        <i class="fas fa-triangle-exclamation text-fg-warning mr-1"></i>
+        <i class="fas fa-triangle-exclamation text-fg-warning mr-1" aria-hidden="true"></i>
         <strong>El padrón de habilitados se carga en la convocatoria.</strong> Si la convocatoria no tiene padrón,
         el link queda abierto: cualquier persona que lo reciba puede inscribirse y ocupar cupo.
       </div>
@@ -63,7 +62,7 @@
     </div>
     {% with field=form.observaciones %}{% include "components/_field.html" %}{% endwith %}
     <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-light">
-      <a href="{% url 'becas:relevamientos' %}" class="btn-nodo btn-tertiary btn-base">← Cancelar</a>
+      <a href="{% url 'becas:relevamientos' %}" class="btn-nodo btn-tertiary btn-base">Cancelar</a>
       <button type="submit" class="btn-nodo btn-brand btn-base">
         {% if advertencia_solapamiento %}Confirmar asignación{% else %}Crear relevamiento{% endif %}
       </button>
