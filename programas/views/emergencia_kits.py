@@ -57,6 +57,7 @@ from programas.services.dispositivos import (
     dispositivos_en_alcance,
     puede_operar_dispositivo,
 )
+from programas.services.edificio_operativo import pantalla_de_origen
 from programas.services.emergencia import EstadoCambio
 from programas.services.emergencia_programa import CAP_RECIBIR_KIT, puede_supervisar_la_mesa, recibe_kits
 from programas.urls_seguras import destino_seguro
@@ -727,12 +728,14 @@ class KitsDelDispositivoView(RecepcionKitsMixin, View):
             }
             for entrega in pagina
         ]
+        origen = pantalla_de_origen(request.user, self.dispositivo, request.GET.get("edificio", ""))
         contexto = {
             "dispositivo": self.dispositivo,
             "filas": filas,
             "pagina": pagina,
             # Un enlace que va a rebotar no se ofrece: el detalle pide `dispositivo.ver`.
-            "url_dispositivo": reverse("dispositivos:detalle", args=[self.dispositivo.pk]) if puede_ver else "",
+            "url_dispositivo": origen.url if puede_ver else "",
+            "nombre_origen": origen.nombre,
         }
         return render(request, TEMPLATE_PENDIENTES, contexto)
 

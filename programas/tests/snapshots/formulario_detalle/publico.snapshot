@@ -158,8 +158,8 @@
     }
 
 </style>
-<div class="sticky top-N z-N flex h-N min-w-N shrink-N items-center gap-x-N border-b px-N shadow-sm sm:gap-x-N sm:px-N lg:pr-N transition-all duration-N"
-     :class="sidebarCollapsed ? 'lg:pl-N' : 'lg:pl-N'"
+<div class="sticky top-N z-N flex h-N min-w-N shrink-N items-center gap-x-N border-b px-N shadow-sm sm:gap-x-N sm:px-N lg:pl-N lg:pr-N transition-all duration-N"
+     :class="{ 'lg:pl-N': sidebarCollapsed, 'lg:pl-N': !sidebarCollapsed }"
      style="background: var(--bg-primary); border-color: var(--border-base);">
     <!-- Mobile menu button -->
     <button type="button" class="-m-N.N p-N.N lg:hidden" style="color: var(--text-body);" @click="sidebarOpen = true">
@@ -323,8 +323,8 @@
      @click="sidebarOpen = false"></div>
 
 <!-- ── Sidebar única: overlay móvil + fixed colapsable en escritorio ── -->
-<aside class="fixed inset-y-N left-N z-N flex w-full max-w-xs flex-col transform transition-transform duration-N sm:max-w-sm lg:max-w-none lg:transition-[width]"
-       :class="[sidebarOpen ? 'translate-x-N' : '-translate-x-full lg:translate-x-N', sidebarCollapsed ? 'lg:w-N' : 'lg:w-N']"
+<aside class="fixed inset-y-N left-N z-N flex w-full max-w-xs flex-col transform -translate-x-full lg:translate-x-N lg:w-N transition-transform duration-N sm:max-w-sm lg:max-w-none lg:transition-[width]"
+       :class="{ 'translate-x-N': sidebarOpen, '-translate-x-full lg:translate-x-N': !sidebarOpen, 'lg:w-N': sidebarCollapsed, 'lg:w-N': !sidebarCollapsed }"
        @keydown.escape.window="sidebarOpen = false"
        style="background: var(--bg-white); border-right: Npx solid var(--border-base);">
 
@@ -808,7 +808,7 @@
 </aside>
 
             
-            <div class="min-w-N transition-all duration-N" :class="sidebarCollapsed ? 'lg:pl-N' : 'lg:pl-N'">
+            <div class="min-w-N lg:pl-N transition-all duration-N" :class="{ 'lg:pl-N': sidebarCollapsed, 'lg:pl-N': !sidebarCollapsed }">
                 <main class="min-w-N py-N sm:py-N lg:py-N">
                     <div class="min-w-N px-N sm:px-N lg:px-N">
                         
@@ -892,7 +892,7 @@
   <div class="flex items-start justify-between gap-N flex-wrap">
     <div class="flex items-start gap-N min-w-N">
       
-      <a href="/becas/revision/relevamiento/N/"
+      <a href="/becas/revision/relevamiento/N/" data-volver
          class="btn-tertiary btn-back-circle"
          aria-label="Volver a los casos del relevamiento">
         <i class="fas fa-arrow-left" aria-hidden="true"></i>
@@ -2057,6 +2057,10 @@ document.addEventListener('DOMContentLoaded', function () {
              sobre toda [role="tablist"]. Mejora progresiva: no cambia nada visual ni
              el estado de Alpine; activa la solapa disparando su propio click. -->
         <script src="/static/custom/js/nodo-tabs.js"></script>
+
+        <!-- «Volver» del encabezado: regresa a la pantalla que el usuario tenía antes; sin recorrido queda el
+             destino del servidor. `request.user` y no `user`, que una vista de detalle puede pisar. -->
+        <script src="/static/custom/js/nodo-volver.js" data-usuario="N"></script>
 
         <!-- Menú de fila (components/_menu_fila.html): teclado, foco atrapado, Escape y posición del menú.
              Delegado sobre [data-menu-fila]; sin este script el menú queda cerrado. -->

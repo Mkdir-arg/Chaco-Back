@@ -35,8 +35,7 @@
   <div class="space-y-5">
 
     {# ===== PageHeader ===== #}
-    {% url 'dispositivos:detalle' dispositivo.pk as url_volver %}
-    {% page_header titulo="Bitácora" eyebrow=dispositivo.nombre bajada="Un registro por turno: las novedades se agregan y corregir crea una versión nueva, sin borrar la anterior." volver_url=url_volver volver_label=dispositivo.nombre migas=migas %}
+    {% page_header titulo="Bitácora" eyebrow=dispositivo.nombre bajada="Un registro por turno: las novedades se agregan y corregir crea una versión nueva, sin borrar la anterior." volver_url=url_volver volver_label=nombre_origen migas=migas %}
       <nav class="flex items-center gap-2" aria-label="Día de la bitácora">
         {% if dia_anterior %}
         <a href="{{ dia_anterior.url }}" class="btn-nodo btn-secondary btn-sm btn-fit" aria-label="Día anterior: {{ dia_anterior.texto }}">

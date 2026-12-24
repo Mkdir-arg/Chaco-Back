@@ -123,3 +123,11 @@ class AltaClaveConCorreoTests(TestCase):
 
         self.assertEqual(respuesta.status_code, 200)
         self.assertNotContains(respuesta, 'id="clave-alta"')
+
+    def test_la_barra_nombra_al_que_esta_logueado_y_no_al_editado(self):
+        otro = User.objects.create_user("editado", first_name="Persona", last_name="Editada", password="x")
+
+        respuesta = self.client.get(reverse("users:usuario_editar", args=[otro.pk]))
+
+        self.assertEqual(respuesta.context["user"], respuesta.wsgi_request.user)
+        self.assertEqual(respuesta.context["object"], otro)
