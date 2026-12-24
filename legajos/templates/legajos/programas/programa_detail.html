@@ -1,300 +1,100 @@
 {% extends "includes/base.html" %}
-{% load static %}
+{% load static nodo_ui %}
 
-{% block title %}{{ programa.nombre }}{% endblock %}
+{% block title %}Programas · {{ programa.nombre }}{% endblock %}
 
 {% block main-content %}
-<div class="mx-4 lg:mx-8">
+<div class="space-y-5" x-data="{ tab: new URLSearchParams(window.location.search).get('tab') || 'derivaciones' }">
+  {% url 'legajos:programas' as url_volver %}
+  {% page_header titulo=programa.nombre eyebrow="Programa" volver_url=url_volver volver_label="Programas" %}
+    {% bajada %}{{ programa.descripcion|default:"Gestión operativa del programa" }}{% endbajada %}
+  {% endpage_header %}
 
-    <!-- Header del Programa -->
-    <div class="mb-8">
-        <div class="bg-white rounded-2xl shadow-sm border border-[var(--border-base)] overflow-hidden">
-            <div class="relative p-8" style="background: linear-gradient(135deg, {{ programa.color|default:'var(--bg-brand)' }}15 0%, {{ programa.color|default:'var(--bg-brand)' }}05 100%);">
-                <div class="flex items-center justify-between mb-6">
-                    <div class="flex items-center space-x-6">
-                        <a href="{% url 'legajos:programas' %}"
-                           class="btn-tertiary btn-back-circle"
-                           aria-label="Volver a programas">
-                            <i class="fas fa-arrow-left" aria-hidden="true"></i>
-                        </a>
-                        <div class="w-20 h-20 rounded-full flex items-center justify-center" style="background-color: {{ programa.color|default:'var(--bg-brand)' }};">
-                            <i class="fas fa-{{ programa.icono }} text-3xl text-white"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-3xl font-bold text-[var(--text-heading)] mb-1">{{ programa.nombre }}</h2>
-                            <p class="text-[var(--text-body-subtle)] text-lg">{{ programa.descripcion|default:"Gestión Operativa del Programa" }}</p>
-                        </div>
-                    </div>
-                </div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    {% include "components/_stat_card.html" with etiqueta="Instituciones" valor=total_instituciones icono="fa-building" tono="brand" variante="tablero" only %}
+    {% include "components/_stat_card.html" with etiqueta="Derivaciones pendientes" valor=total_derivaciones_pendientes icono="fa-inbox" tono="warning" variante="tablero" only %}
+    {% include "components/_stat_card.html" with etiqueta="Acompañamientos activos" valor=total_acompanamientos_activos icono="fa-hand-holding-heart" tono="success" variante="tablero" only %}
+    {% include "components/_stat_card.html" with etiqueta="Inscripciones históricas" valor=total_acompanamientos_totales icono="fa-users" tono="brand" variante="tablero" only %}
+  </div>
 
-                <!-- Métricas Rápidas -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-                    <div class="bg-white rounded-xl p-4 border border-[var(--border-base)]">
-                        <div class="flex items-center space-x-2 mb-2">
-                            <i class="fas fa-building" style="color: var(--text-fg-info)"></i>
-                            <span class="text-[var(--text-body-subtle)] text-sm font-medium">Instituciones</span>
-                        </div>
-                        <p class="text-[var(--text-heading)] font-semibold text-2xl">{{ total_instituciones }}</p>
-                    </div>
-
-                    <div class="bg-white rounded-xl p-4 border border-[var(--border-base)]">
-                        <div class="flex items-center space-x-2 mb-2">
-                            <i class="fas fa-inbox" style="color: var(--text-fg-warning)"></i>
-                            <span class="text-[var(--text-body-subtle)] text-sm font-medium">Derivaciones Pendientes</span>
-                        </div>
-                        <p class="text-[var(--text-heading)] font-semibold text-2xl">{{ total_derivaciones_pendientes }}</p>
-                    </div>
-
-                    <div class="bg-white rounded-xl p-4 border border-[var(--border-base)]">
-                        <div class="flex items-center space-x-2 mb-2">
-                            <i class="fas fa-users" style="color: var(--text-fg-success)"></i>
-                            <span class="text-[var(--text-body-subtle)] text-sm font-medium">Casos Activos</span>
-                        </div>
-                        <p class="text-[var(--text-heading)] font-semibold text-2xl">{{ total_casos_activos }}</p>
-                    </div>
-
-                    <div class="bg-white rounded-xl p-4 border border-[var(--border-base)]">
-                        <div class="flex items-center space-x-2 mb-2">
-                            <i class="fas fa-chart-line" style="color: var(--text-fg-brand)"></i>
-                            <span class="text-[var(--text-body-subtle)] text-sm font-medium">Total Casos</span>
-                        </div>
-                        <p class="text-[var(--text-heading)] font-semibold text-2xl">{{ total_casos_totales }}</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+  <div class="bg-white rounded-xl border border-base shadow-sm overflow-hidden">
+    <div class="border-b border-base">
+    <div class="flex gap-1 px-2 overflow-x-auto -mb-px" role="tablist" aria-label="Secciones del programa">
+        <button @click="tab='derivaciones'" type="button" role="tab" id="tab-derivaciones" aria-controls="panel-derivaciones"
+                :aria-selected="tab==='derivaciones'"
+                class="px-4 py-3 text-sm border-b-2 transition flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                :class="tab==='derivaciones' ? 'text-fg-brand border-brand font-bold' : 'text-body-subtle border-transparent hover:text-body font-medium'">
+          <i class="fas fa-inbox" aria-hidden="true"></i> Derivaciones
+          <span class="badge" :class="tab==='derivaciones' ? 'badge-info' : 'badge-gray'">{{ total_derivaciones_pendientes }}</span>
+        </button>
+        <button @click="tab='acompanamientos'" type="button" role="tab" id="tab-acompanamientos" aria-controls="panel-acompanamientos"
+                :aria-selected="tab==='acompanamientos'"
+                class="px-4 py-3 text-sm border-b-2 transition flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                :class="tab==='acompanamientos' ? 'text-fg-brand border-brand font-bold' : 'text-body-subtle border-transparent hover:text-body font-medium'">
+          <i class="fas fa-hand-holding-heart" aria-hidden="true"></i> Acompañamientos
+          <span class="badge" :class="tab==='acompanamientos' ? 'badge-info' : 'badge-gray'">{{ total_acompanamientos_activos }}</span>
+        </button>
+        <button @click="tab='instituciones'" type="button" role="tab" id="tab-instituciones" aria-controls="panel-instituciones"
+                :aria-selected="tab==='instituciones'"
+                class="px-4 py-3 text-sm border-b-2 transition flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                :class="tab==='instituciones' ? 'text-fg-brand border-brand font-bold' : 'text-body-subtle border-transparent hover:text-body font-medium'">
+          <i class="fas fa-building" aria-hidden="true"></i> Instituciones
+          <span class="badge" :class="tab==='instituciones' ? 'badge-info' : 'badge-gray'">{{ total_instituciones }}</span>
+        </button>
+    </div>
     </div>
 
-    <!-- Tabs de Navegación -->
-    <div class="bg-white rounded-xl shadow-lg mb-8">
-        <div class="border-b border-[var(--border-base)]">
-            <nav class="flex -mb-px overflow-x-auto">
-                <button onclick="cambiarTab('dashboard')" data-tab="dashboard" class="tab-button border-b-2 py-4 px-6 font-medium whitespace-nowrap flex items-center" style="border-color: var(--bg-brand); color: var(--text-fg-brand)">
-                    <i class="fas fa-chart-bar mr-2"></i>Dashboard
-                </button>
-                <button onclick="cambiarTab('derivaciones')" data-tab="derivaciones" class="tab-button border-b-2 border-transparent py-4 px-6 font-medium whitespace-nowrap flex items-center" style="color: var(--text-body-subtle)">
-                    <i class="fas fa-inbox mr-2"></i>Derivaciones
-                    {% if total_derivaciones_pendientes > 0 %}
-                    <span class="ml-2 badge badge-sm badge-warning">{{ total_derivaciones_pendientes }}</span>
-                    {% endif %}
-                </button>
-                <button onclick="cambiarTab('acompanamientos')" data-tab="acompanamientos" class="tab-button border-b-2 border-transparent py-4 px-6 font-medium whitespace-nowrap flex items-center" style="color: var(--text-body-subtle)">
-                    <i class="fas fa-hands-helping mr-2"></i>Acompañamientos
-                    <span class="ml-2 badge badge-sm badge-success">{{ total_acompanamientos_activos }}</span>
-                </button>
-                <button onclick="cambiarTab('instituciones')" data-tab="instituciones" class="tab-button border-b-2 border-transparent py-4 px-6 font-medium whitespace-nowrap flex items-center" style="color: var(--text-body-subtle)">
-                    <i class="fas fa-building mr-2"></i>Instituciones
-                </button>
-                <button onclick="cambiarTab('indicadores')" data-tab="indicadores" class="tab-button border-b-2 border-transparent py-4 px-6 font-medium whitespace-nowrap flex items-center" style="color: var(--text-body-subtle)">
-                    <i class="fas fa-chart-pie mr-2"></i>Indicadores
-                </button>
-            </nav>
-        </div>
-    </div>
-
-    <!-- Tab: Dashboard -->
-    <div id="tab-dashboard" class="tab-content">
-        <div class="space-y-6">
-            
-            <!-- Métricas Principales -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div class="bg-white rounded-xl p-6 border border-[var(--border-base)] shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
-                            <i class="fas fa-users text-blue-600 text-xl"></i>
-                        </div>
-                        <span class="text-xs text-[var(--text-body-subtle)] font-medium">Total</span>
-                    </div>
-                    <h3 class="text-3xl font-bold text-[var(--text-heading)] mb-1">{{ total_acompanamientos_activos }}</h3>
-                    <p class="text-sm text-[var(--text-body-subtle)]">Acompañamientos Activos</p>
-                </div>
-                
-                <div class="bg-white rounded-xl p-6 border border-[var(--border-base)] shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <div class="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center">
-                            <i class="fas fa-inbox text-yellow-600 text-xl"></i>
-                        </div>
-                        <span class="text-xs text-[var(--text-body-subtle)] font-medium">Pendientes</span>
-                    </div>
-                    <h3 class="text-3xl font-bold text-[var(--text-heading)] mb-1">{{ total_derivaciones_pendientes }}</h3>
-                    <p class="text-sm text-[var(--text-body-subtle)]">Derivaciones por Procesar</p>
-                </div>
-                
-                <div class="bg-white rounded-xl p-6 border border-[var(--border-base)] shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
-                            <i class="fas fa-building text-green-600 text-xl"></i>
-                        </div>
-                        <span class="text-xs text-[var(--text-body-subtle)] font-medium">Activas</span>
-                    </div>
-                    <h3 class="text-3xl font-bold text-[var(--text-heading)] mb-1">{{ total_instituciones }}</h3>
-                    <p class="text-sm text-[var(--text-body-subtle)]">Instituciones Operando</p>
-                </div>
-                
-                <div class="bg-white rounded-xl p-6 border border-[var(--border-base)] shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <div class="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center">
-                            <i class="fas fa-chart-line text-purple-600 text-xl"></i>
-                        </div>
-                        <span class="text-xs text-[var(--text-body-subtle)] font-medium">Casos</span>
-                    </div>
-                    <h3 class="text-3xl font-bold text-[var(--text-heading)] mb-1">{{ total_casos_activos }}</h3>
-                    <p class="text-sm text-[var(--text-body-subtle)]">Casos Institucionales</p>
-                </div>
-            </div>
-            
-            <!-- Gráficos y Estadísticas -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                
-                <!-- Estado de Derivaciones -->
-                <div class="bg-white rounded-xl p-6 border border-[var(--border-base)] shadow-sm">
-                    <h3 class="text-lg font-bold text-[var(--text-heading)] mb-4">Estado de Derivaciones</h3>
-                    <div class="space-y-3">
-                        <div>
-                            <div class="flex justify-between mb-1">
-                                <span class="text-sm text-[var(--text-body-subtle)]">Pendientes</span>
-                                <span class="text-sm font-semibold text-[var(--text-heading)]">{{ stats_ciudadanos.pendientes }}</span>
-                            </div>
-                            <div class="w-full bg-tertiary rounded-full h-2">
-                                <div class="bg-yellow-500 h-2 rounded-full" style="width: {% widthratio stats_ciudadanos.pendientes total_derivaciones 100 %}%"></div>
-                            </div>
-                        </div>
-                        <div>
-                            <div class="flex justify-between mb-1">
-                                <span class="text-sm text-[var(--text-body-subtle)]">Aceptadas</span>
-                                <span class="text-sm font-semibold text-[var(--text-heading)]">{{ stats_ciudadanos.aceptadas }}</span>
-                            </div>
-                            <div class="w-full bg-tertiary rounded-full h-2">
-                                <div class="bg-green-500 h-2 rounded-full" style="width: {% widthratio stats_ciudadanos.aceptadas total_derivaciones 100 %}%"></div>
-                            </div>
-                        </div>
-                        <div>
-                            <div class="flex justify-between mb-1">
-                                <span class="text-sm text-[var(--text-body-subtle)]">Rechazadas</span>
-                                <span class="text-sm font-semibold text-[var(--text-heading)]">{{ stats_ciudadanos.rechazadas }}</span>
-                            </div>
-                            <div class="w-full bg-tertiary rounded-full h-2">
-                                <div class="bg-red-500 h-2 rounded-full" style="width: {% widthratio stats_ciudadanos.rechazadas total_derivaciones 100 %}%"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="mt-4 pt-4 border-t border-[var(--border-base)]">
-                        <div class="flex justify-between">
-                            <span class="text-sm font-medium text-[var(--text-body-subtle)]">Tasa de Aceptación</span>
-                            <span class="text-sm font-bold text-green-600">{{ tasa_aceptacion }}%</span>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Top Instituciones -->
-                <div class="bg-white rounded-xl p-6 border border-[var(--border-base)] shadow-sm">
-                    <h3 class="text-lg font-bold text-[var(--text-heading)] mb-4">Instituciones con Más Casos</h3>
-                    <div class="space-y-3">
-                        {% for ip in top_instituciones %}
-                        <div class="flex items-center justify-between">
-                            <div class="flex-1">
-                                <p class="text-sm font-medium text-[var(--text-heading)]">{{ ip.institucion.nombre|truncatewords:4 }}</p>
-                                <div class="w-full bg-tertiary rounded-full h-2 mt-1">
-                                    <div class="bg-blue-500 h-2 rounded-full" style="width: {% widthratio ip.casos_activos max_casos_institucion 100 %}%"></div>
-                                </div>
-                            </div>
-                            <span class="ml-4 text-lg font-bold text-[var(--text-heading)]">{{ ip.casos_activos }}</span>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Actividad Reciente -->
-            <div class="bg-white rounded-xl p-6 border border-[var(--border-base)] shadow-sm">
-                <h3 class="text-lg font-bold text-[var(--text-heading)] mb-4">Actividad Reciente</h3>
-                <div class="space-y-3">
-                    {% for deriv in ultimas_derivaciones %}
-                    <div class="flex items-center justify-between py-3 border-b border-[var(--border-base)] last:border-0">
-                        <div class="flex items-center space-x-3">
-                            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-                                <i class="fas fa-user text-blue-600"></i>
-                            </div>
-                            <div>
-                                <p class="text-sm font-medium text-[var(--text-heading)]">{{ deriv.ciudadano.nombre_completo }}</p>
-                                <p class="text-xs text-[var(--text-body-subtle)]">{{ deriv.creado|timesince }} - {{ deriv.get_estado_display }}</p>
-                            </div>
-                        </div>
-                        <span class="badge badge-sm {% if deriv.estado == 'PENDIENTE' %}badge-warning{% elif deriv.estado == 'ACEPTADA' %}badge-success{% else %}badge-danger{% endif %}">
-                            {{ deriv.get_estado_display }}
-                        </span>
-                    </div>
-                    {% empty %}
-                    <p class="text-center text-[var(--text-body-subtle)] py-4">No hay actividad reciente</p>
-                    {% endfor %}
-                </div>
-            </div>
-            
-        </div>
-    </div>
-
-    <!-- Tab: Derivaciones -->
-    <div id="tab-derivaciones" class="tab-content hidden">
-        <div class="space-y-6">
-            
-            <!-- Derivaciones de Ciudadanos -->
-            <div class="bg-white rounded-xl shadow-sm border border-[var(--border-base)] p-8">
-                <div class="flex justify-between items-center mb-6">
-                    <h3 class="text-2xl font-bold text-[var(--text-heading)]">Derivaciones de Ciudadanos</h3>
-                    <div class="flex gap-2">
-                        <span class="badge badge-sm badge-warning">{{ stats_ciudadanos.pendientes }} Pendientes</span>
-                        <span class="badge badge-sm badge-success">{{ stats_ciudadanos.aceptadas }} Aceptadas</span>
-                        <span class="badge badge-sm badge-danger">{{ stats_ciudadanos.rechazadas }} Rechazadas</span>
-                    </div>
-                </div>
-                
-                {% if derivaciones_ciudadanos %}
-                <div class="overflow-x-auto">
-                    <table class="w-full">
-                        <thead class="bg-[var(--bg-secondary)] border-b border-[var(--border-base)]">
-                            <tr>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Ciudadano</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Origen</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Estado</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Urgencia</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Fecha</th>
-                                <th class="nodo-col-acciones px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Acciones</th>
+      <div x-show="tab==='derivaciones'" x-cloak role="tabpanel" id="panel-derivaciones" aria-labelledby="tab-derivaciones">
+        <section aria-labelledby="derivaciones-ciudadanos-titulo">
+          <div class="px-5 py-4 border-b border-light flex flex-wrap items-center justify-between gap-2">
+            <h2 id="derivaciones-ciudadanos-titulo" class="text-heading font-bold">Derivaciones de ciudadanos</h2>
+          </div>
+          {% if derivaciones_ciudadanos %}
+          <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead><tr class="nodo-thead-row">
+                                <th class="nodo-th">Ciudadano</th>
+                                <th class="nodo-th">Origen</th>
+                                <th class="nodo-th">Estado</th>
+                                <th class="nodo-th">Urgencia</th>
+                                <th class="nodo-th">Fecha</th>
+                                <th class="nodo-th nodo-col-acciones text-right">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[var(--border-base)]">
+                        <tbody>
                             {% for derivacion in derivaciones_ciudadanos %}
-                            <tr class="hover:bg-[var(--bg-secondary)]">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-heading)]">
-                                    <a href="{% url 'legajos:ciudadano_detalle' derivacion.ciudadano.pk %}" class="text-blue-600 hover:underline">
+                            <tr class="hover:bg-secondary transition">
+                                <td class="nodo-td whitespace-nowrap">
+                                    <a href="{% url 'legajos:ciudadano_detalle' derivacion.ciudadano.pk %}" class="font-semibold text-fg-brand hover:underline">
                                         {{ derivacion.ciudadano.nombre_completo }}
                                     </a>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-heading)]">{{ derivacion.programa_origen.nombre|default:"Espontáneo" }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <td class="nodo-td whitespace-nowrap">{{ derivacion.programa_origen.nombre|default:"Espontáneo" }}</td>
+                                <td class="nodo-td whitespace-nowrap">
                                     <span class="badge badge-sm {% if derivacion.estado == 'PENDIENTE' %}badge-warning{% elif derivacion.estado == 'ACEPTADA' %}badge-success{% else %}badge-danger{% endif %}">
                                         {{ derivacion.get_estado_display }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <td class="nodo-td whitespace-nowrap">
                                     <span class="badge badge-sm {% if derivacion.urgencia == 'ALTA' %}badge-danger{% elif derivacion.urgencia == 'MEDIA' %}badge-warning{% else %}badge-gray{% endif %}">
                                         {{ derivacion.get_urgencia_display }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-body-subtle)]">{{ derivacion.creado|date:"d/m/Y H:i" }}</td>
-                                <td class="nodo-col-acciones px-6 py-4 whitespace-nowrap text-sm">
+                                <td class="nodo-td whitespace-nowrap">{{ derivacion.creado|date:"d/m/Y H:i" }}</td>
+                                <td class="nodo-td nodo-col-acciones text-right whitespace-nowrap">
                                     {% if derivacion.estado == 'PENDIENTE' %}
                                     {# SEC-12: las dos acciones van por POST con CSRF. «Rechazar» era un <a> —un GET— y bastaba con que alguien abriera el link para cerrar la derivación. #}
                                     <form method="post" action="{% url 'legajos:derivacion_ciudadano_aceptar' derivacion.pk %}" class="inline">
                                         {% csrf_token %}
-                                        <button type="submit" class="text-green-600 hover:underline mr-2">Aceptar</button>
+                                        <button type="submit" class="btn-nodo btn-brand btn-sm">Aceptar</button>
                                     </form>
                                     <form method="post" action="{% url 'legajos:derivacion_ciudadano_rechazar' derivacion.pk %}" class="inline js-rechazar-derivacion" data-ciudadano="{{ derivacion.ciudadano.nombre_completo }}">
                                         {% csrf_token %}
-                                        <button type="submit" class="text-red-600 hover:underline">Rechazar</button>
+                                        <button type="submit" class="btn-nodo btn-danger btn-sm">Rechazar</button>
                                     </form>
                                     {% elif derivacion.inscripcion_creada and derivacion.inscripcion_creada.legajo_id %}
-                                    <a href="{% url 'legajos:ciudadano_detalle' derivacion.ciudadano.id %}" class="text-blue-600 hover:underline">
-                                        <i class="fas fa-user mr-1"></i>Ver Ciudadano
+                                    <a href="{% url 'legajos:ciudadano_detalle' derivacion.ciudadano.id %}" class="font-semibold text-fg-brand hover:underline">
+                                        <i class="fas fa-user mr-1" aria-hidden="true"></i>Ver Ciudadano
                                     </a>
                                     {% else %}
                                     -
@@ -305,104 +105,90 @@
                         </tbody>
                     </table>
                 </div>
-                {% else %}
-                <p class="text-gray-500 text-center py-8">No hay derivaciones de ciudadanos</p>
-                {% endif %}
-            </div>
-            
-            <!-- Derivaciones Institucionales -->
-            <div class="bg-white rounded-xl shadow-sm border border-[var(--border-base)] p-8">
-                <h3 class="text-2xl font-bold text-[var(--text-heading)] mb-6">Derivaciones a Instituciones</h3>
-                
-                {% if derivaciones_institucionales %}
-                <div class="overflow-x-auto">
-                    <table class="w-full">
-                        <thead class="bg-[var(--bg-secondary)] border-b border-[var(--border-base)]">
-                            <tr>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Ciudadano</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Institución</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Estado</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Urgencia</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Fecha</th>
+          {% else %}
+          {% include "components/_estado_vacio.html" with icono="fa-inbox" titulo="Sin derivaciones de ciudadanos" texto="Las derivaciones que reciba el programa van a aparecer acá." only %}
+          {% endif %}
+        </section>
+        <section aria-labelledby="derivaciones-instituciones-titulo">
+          <div class="px-5 py-4 border-b border-light flex flex-wrap items-center justify-between gap-2">
+            <h2 id="derivaciones-instituciones-titulo" class="text-heading font-bold">Derivaciones a instituciones</h2>
+          </div>
+          {% if derivaciones_institucionales %}
+          <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead><tr class="nodo-thead-row">
+                                <th class="nodo-th">Ciudadano</th>
+                                <th class="nodo-th">Institución</th>
+                                <th class="nodo-th">Estado</th>
+                                <th class="nodo-th">Urgencia</th>
+                                <th class="nodo-th">Fecha</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[var(--border-base)]">
+                        <tbody>
                             {% for derivacion in derivaciones_institucionales %}
-                            <tr class="hover:bg-[var(--bg-secondary)]">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-heading)]">{{ derivacion.ciudadano.nombre_completo }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-heading)]">{{ derivacion.institucion.nombre }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                            <tr class="hover:bg-secondary transition">
+                                <td class="nodo-td whitespace-nowrap">{{ derivacion.ciudadano.nombre_completo }}</td>
+                                <td class="nodo-td whitespace-nowrap">{{ derivacion.institucion.nombre }}</td>
+                                <td class="nodo-td whitespace-nowrap">
                                     <span class="badge badge-sm {% if derivacion.estado == 'PENDIENTE' %}badge-warning{% elif derivacion.estado == 'ACEPTADA' %}badge-success{% else %}badge-danger{% endif %}">
                                         {{ derivacion.get_estado_display }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <td class="nodo-td whitespace-nowrap">
                                     <span class="badge badge-sm {% if derivacion.urgencia == 'ALTA' %}badge-danger{% elif derivacion.urgencia == 'MEDIA' %}badge-warning{% else %}badge-gray{% endif %}">
                                         {{ derivacion.get_urgencia_display }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-body-subtle)]">{{ derivacion.creado|date:"d/m/Y H:i" }}</td>
+                                <td class="nodo-td whitespace-nowrap">{{ derivacion.creado|date:"d/m/Y H:i" }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
-                {% else %}
-                <p class="text-gray-500 text-center py-8">No hay derivaciones institucionales</p>
-                {% endif %}
-            </div>
-            
-        </div>
-    </div>
-
-    <!-- Tab: Acompañamientos -->
-    <div id="tab-acompanamientos" class="tab-content hidden">
-        <div class="bg-white rounded-xl shadow-sm border border-[var(--border-base)] p-8">
-            <div class="flex justify-between items-center mb-6">
-                <h3 class="text-2xl font-bold text-[var(--text-heading)]">Acompañamientos Activos</h3>
-                <div class="flex gap-2">
-                    <span class="badge badge-sm badge-success">{{ stats_acompanamientos.activos }} Activos</span>
-                    <span class="badge badge-sm badge-warning">{{ stats_acompanamientos.seguimiento }} En Seguimiento</span>
-                    <span class="badge badge-sm badge-gray">{{ stats_acompanamientos.cerrados }} Cerrados</span>
-                    {% if stats_acompanamientos.bajas %}<span class="badge badge-sm badge-danger">{{ stats_acompanamientos.bajas }} Bajas</span>{% endif %}
-                </div>
-            </div>
-            
-            {% if acompanamientos %}
-            <div class="overflow-x-auto">
-                <table class="w-full">
-                    <thead class="bg-[var(--bg-secondary)] border-b border-[var(--border-base)]">
-                        <tr>
-                            <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Código</th>
-                            <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Ciudadano</th>
-                            <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Institución</th>
-                            <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Estado</th>
-                            <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Responsable</th>
-                            <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Inscripción</th>
-                            <th class="nodo-col-acciones px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Acciones</th>
+          {% else %}
+          {% include "components/_estado_vacio.html" with icono="fa-building" titulo="Sin derivaciones a instituciones" texto="Las derivaciones a una institución van a aparecer acá." only %}
+          {% endif %}
+        </section>
+      </div>
+      <div x-show="tab==='acompanamientos'" x-cloak role="tabpanel" id="panel-acompanamientos" aria-labelledby="tab-acompanamientos">
+        <section aria-labelledby="acompanamientos-titulo">
+          <div class="px-5 py-4 border-b border-light flex flex-wrap items-center justify-between gap-2">
+            <h2 id="acompanamientos-titulo" class="text-heading font-bold">Acompañamientos activos</h2>
+          </div>
+          {% if acompanamientos %}
+          <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead><tr class="nodo-thead-row">
+                            <th class="nodo-th">Código</th>
+                            <th class="nodo-th">Ciudadano</th>
+                            <th class="nodo-th">Institución</th>
+                            <th class="nodo-th">Estado</th>
+                            <th class="nodo-th">Responsable</th>
+                            <th class="nodo-th">Inscripción</th>
+                            <th class="nodo-th nodo-col-acciones text-right">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[var(--border-base)]">
+                    <tbody>
                         {% for acomp in acompanamientos %}
-                        <tr class="hover:bg-[var(--bg-secondary)]">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-[var(--text-heading)]">{{ acomp.codigo }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-heading)]">
-                                <a href="{% url 'legajos:ciudadano_detalle' acomp.ciudadano.pk %}" class="text-blue-600 hover:underline">
+                        <tr class="hover:bg-secondary transition">
+                            <td class="nodo-td whitespace-nowrap">{{ acomp.codigo }}</td>
+                            <td class="nodo-td whitespace-nowrap">
+                                <a href="{% url 'legajos:ciudadano_detalle' acomp.ciudadano.pk %}" class="font-semibold text-fg-brand hover:underline">
                                     {{ acomp.ciudadano.nombre_completo }}
                                 </a>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-body-subtle)]">{{ acomp.institucion_nombre|default:"-" }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap">
+                            <td class="nodo-td whitespace-nowrap">{{ acomp.institucion_nombre|default:"-" }}</td>
+                            <td class="nodo-td whitespace-nowrap">
                                 <span class="badge badge-sm {% if acomp.estado == 'ACTIVO' %}badge-success{% elif acomp.estado == 'EN_SEGUIMIENTO' %}badge-warning{% elif acomp.estado == 'DADO_DE_BAJA' %}badge-danger{% else %}badge-gray{% endif %}">
                                     {{ acomp.get_estado_display }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-body-subtle)]">{{ acomp.responsable.get_full_name|default:"-" }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-body-subtle)]">{{ acomp.fecha_inscripcion|date:"d/m/Y" }}</td>
-                            <td class="nodo-col-acciones px-6 py-4 whitespace-nowrap text-sm">
+                            <td class="nodo-td whitespace-nowrap">{{ acomp.responsable.get_full_name|default:"-" }}</td>
+                            <td class="nodo-td whitespace-nowrap">{{ acomp.fecha_inscripcion|date:"d/m/Y" }}</td>
+                            <td class="nodo-td nodo-col-acciones text-right whitespace-nowrap">
                                 <div class="flex items-center gap-3">
-                                    <a href="{% url 'legajos:ciudadano_detalle' acomp.ciudadano.id %}" class="text-blue-600 hover:underline">
-                                        <i class="fas fa-user mr-1"></i>Ver Ciudadano
+                                    <a href="{% url 'legajos:ciudadano_detalle' acomp.ciudadano.id %}" class="font-semibold text-fg-brand hover:underline">
+                                        <i class="fas fa-user mr-1" aria-hidden="true"></i>Ver Ciudadano
                                     </a>
                                 </div>
                             </td>
@@ -411,213 +197,41 @@
                     </tbody>
                 </table>
             </div>
-            {% else %}
-            <p class="text-gray-500 text-center py-8">No hay acompañamientos registrados</p>
-            {% endif %}
-        </div>
-    </div>
-
-    <!-- Tab: Instituciones -->
-    <div id="tab-instituciones" class="tab-content hidden">
-        <div class="bg-white rounded-xl shadow-sm border border-[var(--border-base)] p-8">
-            <h3 class="text-2xl font-bold text-[var(--text-heading)] mb-6">Instituciones Participantes</h3>
-            
-            {% if instituciones %}
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {% else %}
+          {% include "components/_estado_vacio.html" with icono="fa-hand-holding-heart" titulo="Sin acompañamientos" texto="Los acompañamientos del programa van a aparecer acá." only %}
+          {% endif %}
+        </section>
+      </div>
+      <div x-show="tab==='instituciones'" x-cloak role="tabpanel" id="panel-instituciones" aria-labelledby="tab-instituciones">
+        <section aria-labelledby="instituciones-titulo">
+          <div class="px-5 py-4 border-b border-light"><h2 id="instituciones-titulo" class="text-heading font-bold">Instituciones participantes</h2></div>
+          {% if instituciones %}
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse">
+              <thead><tr class="nodo-thead-row"><th class="nodo-th">Institución</th><th class="nodo-th">Tipo</th><th class="nodo-th">Casos activos</th><th class="nodo-th">Derivaciones pendientes</th><th class="nodo-th">Cupo</th></tr></thead>
+              <tbody>
                 {% for ip in instituciones %}
-                <div class="bg-white border border-[var(--border-base)] rounded-xl p-6 hover:shadow-lg transition-all">
-                    <h4 class="text-lg font-semibold text-[var(--text-heading)] mb-2">{{ ip.institucion.nombre }}</h4>
-                    <p class="text-sm text-[var(--text-body-subtle)] mb-4">{{ ip.institucion.get_tipo_display }}</p>
-                    
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <p class="text-xs text-[var(--text-body-subtle)]">Casos Activos</p>
-                            <p class="text-xl font-bold" style="color: var(--text-fg-success)">{{ ip.casos_activos }}</p>
-                        </div>
-                        <div>
-                            <p class="text-xs text-[var(--text-body-subtle)]">Pendientes</p>
-                            <p class="text-xl font-bold" style="color: var(--text-fg-warning)">{{ ip.derivaciones_pendientes }}</p>
-                        </div>
-                    </div>
-                    
-                    {% if ip.cupo_maximo %}
-                    <div class="mt-4 pt-4 border-t border-[var(--border-base)]">
-                        <p class="text-xs text-[var(--text-body-subtle)] mb-1">Cupo</p>
-                        <div class="flex items-center space-x-2">
-                            <div class="flex-1 bg-tertiary rounded-full h-2">
-                                <div class="bg-blue-500 h-2 rounded-full" style="width: {{ ip.casos_activos|floatformat:0 }}%"></div>
-                            </div>
-                            <span class="text-xs font-medium">{{ ip.casos_activos }}/{{ ip.cupo_maximo }}</span>
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
+                <tr class="hover:bg-secondary transition">
+                  <td class="nodo-td font-medium text-heading">{{ ip.institucion.nombre }}</td>
+                  <td class="nodo-td">{{ ip.institucion.get_tipo_display }}</td>
+                  <td class="nodo-td">{{ ip.casos_activos }}</td>
+                  <td class="nodo-td">{{ ip.derivaciones_pendientes }}</td>
+                  <td class="nodo-td">{% if ip.cupo_maximo %}{{ ip.casos_activos }}/{{ ip.cupo_maximo }}{% else %}Sin límite{% endif %}</td>
+                </tr>
                 {% endfor %}
-            </div>
-            {% else %}
-            <p class="text-gray-500 text-center py-8">No hay instituciones habilitadas</p>
-            {% endif %}
-        </div>
-    </div>
-
-    <!-- Tab: Indicadores -->
-    <div id="tab-indicadores" class="tab-content hidden">
-        <div class="space-y-6">
-            
-            <!-- Filtros y Exportación -->
-            <div class="bg-white rounded-xl shadow-sm border border-[var(--border-base)] p-6">
-                <div class="flex justify-between items-center">
-                    <h3 class="text-2xl font-bold text-[var(--text-heading)]">Indicadores Programáticos</h3>
-                    <div class="flex gap-2">
-                        <button onclick="exportarIndicadores('excel')" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all flex items-center space-x-2">
-                            <i class="fas fa-file-excel"></i>
-                            <span>Exportar Excel</span>
-                        </button>
-                        <button onclick="exportarIndicadores('pdf')" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all flex items-center space-x-2">
-                            <i class="fas fa-file-pdf"></i>
-                            <span>Exportar PDF</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Indicadores de Rendimiento -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="bg-white rounded-xl p-6 border border-[var(--border-base)] shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <h4 class="text-sm font-medium text-[var(--text-body-subtle)]">Tasa de Aceptación</h4>
-                        <i class="fas fa-check-circle text-green-500"></i>
-                    </div>
-                    <p class="text-3xl font-bold text-[var(--text-heading)] mb-2">{{ tasa_aceptacion }}%</p>
-                    <p class="text-xs text-[var(--text-body-subtle)]">{{ stats_ciudadanos.aceptadas }} de {{ total_derivaciones }} derivaciones</p>
-                </div>
-                
-                <div class="bg-white rounded-xl p-6 border border-[var(--border-base)] shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <h4 class="text-sm font-medium text-[var(--text-body-subtle)]">Cobertura Institucional</h4>
-                        <i class="fas fa-building text-blue-500"></i>
-                    </div>
-                    <p class="text-3xl font-bold text-[var(--text-heading)] mb-2">{{ total_instituciones }}</p>
-                    <p class="text-xs text-[var(--text-body-subtle)]">Instituciones activas</p>
-                </div>
-                
-                <div class="bg-white rounded-xl p-6 border border-[var(--border-base)] shadow-sm">
-                    <div class="flex items-center justify-between mb-4">
-                        <h4 class="text-sm font-medium text-[var(--text-body-subtle)]">Promedio Casos/Institución</h4>
-                        <i class="fas fa-chart-bar text-purple-500"></i>
-                    </div>
-                    <p class="text-3xl font-bold text-[var(--text-heading)] mb-2">{{ promedio_casos_institucion }}</p>
-                    <p class="text-xs text-[var(--text-body-subtle)]">Casos activos por institución</p>
-                </div>
-            </div>
-            
-            <!-- Comparativa por Institución -->
-            <div class="bg-white rounded-xl shadow-sm border border-[var(--border-base)] p-6">
-                <h3 class="text-lg font-bold text-[var(--text-heading)] mb-6">Comparativa por Institución</h3>
-                <div class="overflow-x-auto">
-                    <table class="w-full">
-                        <thead class="bg-[var(--bg-secondary)] border-b border-[var(--border-base)]">
-                            <tr>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Institución</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Casos Activos</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Derivaciones Pendientes</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Cupo</th>
-                                <th class="px-6 py-4 text-left text-xs font-bold text-[var(--text-body-subtle)] uppercase">Ocupación</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-[var(--border-base)]">
-                            {% for ip in instituciones %}
-                            <tr class="hover:bg-[var(--bg-secondary)]">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-[var(--text-heading)]">{{ ip.institucion.nombre }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-heading)]">
-                                    <span class="badge badge-sm badge-success">{{ ip.casos_activos }}</span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-heading)]">
-                                    <span class="badge badge-sm badge-warning">{{ ip.derivaciones_pendientes }}</span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-[var(--text-body-subtle)]">
-                                    {% if ip.cupo_maximo %}
-                                        {{ ip.casos_activos }}/{{ ip.cupo_maximo }}
-                                    {% else %}
-                                        Sin límite
-                                    {% endif %}
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    {% if ip.cupo_maximo %}
-                                    <div class="flex items-center space-x-2">
-                                        <div class="flex-1 bg-tertiary rounded-full h-2">
-                                            {% widthratio ip.casos_activos ip.cupo_maximo 100 as ocupacion %}
-                                            <div class="h-2 rounded-full {% if ocupacion >= 90 %}bg-red-500{% elif ocupacion >= 70 %}bg-yellow-500{% else %}bg-green-500{% endif %}" style="width: {{ ocupacion }}%"></div>
-                                        </div>
-                                        <span class="text-xs font-medium text-[var(--text-body-subtle)]">{{ ocupacion }}%</span>
-                                    </div>
-                                    {% else %}
-                                    <span class="text-xs text-[var(--text-body-subtle)]">-</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            
-            <!-- Evolución Temporal -->
-            <div class="bg-white rounded-xl shadow-sm border border-[var(--border-base)] p-6">
-                <h3 class="text-lg font-bold text-[var(--text-heading)] mb-6">Evolución de Acompañamientos</h3>
-                <div class="space-y-4">
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div class="text-center">
-                            <p class="text-2xl font-bold text-green-600">{{ stats_acompanamientos.activos }}</p>
-                            <p class="text-xs text-[var(--text-body-subtle)]">Activos</p>
-                        </div>
-                        <div class="text-center">
-                            <p class="text-2xl font-bold text-blue-600">{{ stats_acompanamientos.seguimiento }}</p>
-                            <p class="text-xs text-[var(--text-body-subtle)]">En Seguimiento</p>
-                        </div>
-                        <div class="text-center">
-                            <p class="text-2xl font-bold text-gray-600">{{ stats_acompanamientos.cerrados }}</p>
-                            <p class="text-xs text-[var(--text-body-subtle)]">Cerrados</p>
-                        </div>
-                        <div class="text-center">
-                            <p class="text-2xl font-bold text-purple-600">{{ total_acompanamientos_totales }}</p>
-                            <p class="text-xs text-[var(--text-body-subtle)]">Total Histórico</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-        </div>
-    </div>
-
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          {% include "components/_estado_vacio.html" with icono="fa-building" titulo="Sin instituciones" texto="Este programa no tiene instituciones habilitadas." only %}
+          {% endif %}
+        </section>
+      </div>
+  </div>
 </div>
 
 <script src="{% static 'vendor/sweetalert2/sweetalert2.all.min.js' %}"></script>
-<style>.swal2-actions { gap: 12px; }</style>
 <script>
-function cambiarTab(tabName) {
-    document.querySelectorAll('.tab-content').forEach(content => {
-        content.classList.add('hidden');
-    });
-    
-    document.querySelectorAll('.tab-button').forEach(button => {
-        button.classList.add('border-transparent');
-        button.style.borderColor = '';
-        button.style.color = 'var(--text-body-subtle)';
-    });
-
-    document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-
-    const activeButton = document.querySelector(`[data-tab="${tabName}"]`);
-    activeButton.classList.remove('border-transparent');
-    activeButton.style.borderColor = 'var(--bg-brand)';
-    activeButton.style.color = 'var(--text-fg-brand)';
-}
-
-function exportarIndicadores(formato) {
-    window.toast('info', `Exportar indicadores en formato ${formato.toUpperCase()}: funcionalidad próxima.`);
-}
-
 // LEG-06 (Ola 7): acá vivían la confirmación de baja de acompañamiento y su form
 // oculto. Posteaban a una ruta que **nunca** estuvo en el URLconf, así que el botón
 // daba 404 desde siempre (RED-42 lo midió y lo dejó anotado en su allowlist). Además
@@ -655,5 +269,4 @@ document.querySelectorAll('.js-rechazar-derivacion').forEach((formulario) => {
     });
 });
 </script>
-
 {% endblock %}

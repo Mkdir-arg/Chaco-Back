@@ -253,8 +253,8 @@ class SolapasService:
             "url": reverse("legajos:dispositivos_ciudadano", args=[ciudadano.pk]),
             "orden": 100 + programa.orden,
             "estatica": False,
-            # El título es lo que dice el bloque «Programas activos» del legajo: sin él quedaba
-            # vacío y, con solo estadías cerradas, parecía que el programa seguía activo.
+            # El título se lee al lado del número: sin él, con solo estadías cerradas, parecía
+            # que la persona seguía alojada.
             "badge": {
                 "tipo": "numero",
                 "valor": total,

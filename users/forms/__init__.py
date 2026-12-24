@@ -67,24 +67,24 @@ def _agregar_campos_perfil_usuario(form):
     form.fields["dni"] = forms.CharField(
         required=False,
         label="DNI",
-        widget=forms.TextInput(attrs={"class": _INPUT_ABM, "placeholder": "Ingrese el DNI", "inputmode": "numeric"}),
+        widget=forms.TextInput(attrs={"class": _INPUT_ABM, "placeholder": "Ingresá el DNI", "inputmode": "numeric"}),
     )
     form.fields["telefono"] = forms.CharField(
         required=False,
         max_length=30,
         label="Teléfono",
-        widget=forms.TextInput(attrs={"class": _INPUT_ABM, "placeholder": "Ingrese el teléfono", "type": "tel"}),
+        widget=forms.TextInput(attrs={"class": _INPUT_ABM, "placeholder": "Ingresá el teléfono", "type": "tel"}),
     )
     form.fields["institucion"] = forms.CharField(
         required=False,
         max_length=255,
         label="Institución",
-        widget=forms.TextInput(attrs={"class": _INPUT_ABM, "placeholder": "Ingrese la institución"}),
+        widget=forms.TextInput(attrs={"class": _INPUT_ABM, "placeholder": "Ingresá la institución"}),
     )
     form.fields["observacion"] = forms.CharField(
         required=False,
         label="Observación",
-        widget=forms.Textarea(attrs={"class": _INPUT_ABM, "placeholder": "Ingrese una observación", "rows": 3}),
+        widget=forms.Textarea(attrs={"class": _INPUT_ABM, "placeholder": "Ingresá una observación", "rows": 3}),
     )
 
     if form.instance and form.instance.pk:
@@ -686,25 +686,25 @@ class UserCreationForm(RolesPorAmbitoMixin, forms.ModelForm):
             "username": forms.TextInput(
                 attrs={
                     "class": "nodo-field",
-                    "placeholder": "Ingrese el nombre de usuario",
+                    "placeholder": "Ingresá el nombre de usuario",
                 }
             ),
             "email": forms.EmailInput(
                 attrs={
                     "class": "nodo-field",
-                    "placeholder": "Ingrese el email",
+                    "placeholder": "Ingresá el email",
                 }
             ),
             "first_name": forms.TextInput(
                 attrs={
                     "class": "nodo-field",
-                    "placeholder": "Ingrese el nombre",
+                    "placeholder": "Ingresá el nombre",
                 }
             ),
             "last_name": forms.TextInput(
                 attrs={
                     "class": "nodo-field",
-                    "placeholder": "Ingrese el apellido",
+                    "placeholder": "Ingresá el apellido",
                 }
             ),
         }
@@ -778,25 +778,25 @@ class CustomUserChangeForm(RolesPorAmbitoMixin, forms.ModelForm):
             "username": forms.TextInput(
                 attrs={
                     "class": "nodo-field",
-                    "placeholder": "Ingrese el nombre de usuario",
+                    "placeholder": "Ingresá el nombre de usuario",
                 }
             ),
             "email": forms.EmailInput(
                 attrs={
                     "class": "nodo-field",
-                    "placeholder": "Ingrese el email",
+                    "placeholder": "Ingresá el email",
                 }
             ),
             "first_name": forms.TextInput(
                 attrs={
                     "class": "nodo-field",
-                    "placeholder": "Ingrese el nombre",
+                    "placeholder": "Ingresá el nombre",
                 }
             ),
             "last_name": forms.TextInput(
                 attrs={
                     "class": "nodo-field",
-                    "placeholder": "Ingrese el apellido",
+                    "placeholder": "Ingresá el apellido",
                 }
             ),
         }

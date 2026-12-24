@@ -1,0 +1,128 @@
+/* Selector de roles por ámbito (users/user_form.html) y buscador de capacidades (rol/rol_form.html).
+   Lo cargan solo esas dos pantallas, en `page_css`. */
+.roles-picker [hidden] { display: none !important; }
+
+.roles-search { position: relative; max-width: 380px; flex: 1 1 240px; }
+
+.roles-search > i {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-body-subtle);
+    pointer-events: none;
+}
+
+.roles-search input.nodo-field { padding-left: 38px; }
+
+.roles-tab {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-body-subtle);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 8px 8px 0 0;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 150ms, border-color 150ms;
+}
+
+.roles-tab:hover { color: var(--text-heading); }
+
+.roles-tab[aria-selected="true"] {
+    color: var(--text-fg-brand);
+    border-bottom-color: var(--border-brand);
+}
+
+.roles-tab:focus-visible { box-shadow: var(--ring-brand); }
+
+.roles-tab-badge {
+    padding: 1px 6px;
+    border-radius: var(--rounded-full);
+    background: var(--bg-brand-soft);
+    color: var(--text-fg-brand-strong);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+/* Cada rol es una ficha: aguanta igual de bien 3 roles que 28, en una o dos columnas. */
+.roles-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    align-items: start;
+}
+
+@media (min-width: 1024px) {
+    .roles-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.roles-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-base);
+    border-radius: var(--rounded-lg);
+    background: var(--bg-white);
+    cursor: pointer;
+    transition: background 150ms, border-color 150ms;
+}
+
+.roles-item:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--border-base-strong);
+}
+
+.roles-item:has(input:checked) {
+    background: var(--bg-brand-softer);
+    border-color: var(--border-brand-subtle);
+}
+
+.roles-check {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    flex: 0 0 auto;
+    accent-color: var(--bg-brand);
+    cursor: pointer;
+}
+
+.roles-check:focus-visible {
+    outline: 2px solid transparent;
+    border-radius: var(--rounded);
+    box-shadow: var(--ring-brand);
+}
+
+.roles-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px 4px 10px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-fg-brand-strong);
+    background: var(--bg-brand-soft);
+    border: 1px solid var(--border-brand-subtle);
+    border-radius: var(--rounded-full);
+    cursor: pointer;
+}
+
+.roles-chip:hover { background: var(--bg-brand-medium); }
+
+.roles-chip:focus-visible { box-shadow: var(--ring-brand); }
+
+/* En modo tabs la categoría la comunica la solapa activa; en búsqueda se listan todas. */
+.roles-picker[data-mode="tabs"] .roles-cat-label { display: none; }
+
+/* `.badge` declara su propio `display` y le gana a `hidden`: el contador en cero no se muestra. */
+.cap-tab-btn .tab-badge.hidden { display: none; }

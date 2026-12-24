@@ -1,0 +1,16 @@
+{# Fila de una alerta activa. Contexto: `alerta` y `tono` (variante del badge). Los botones usan `alertasDashboard()`. #}
+<li class="px-5 py-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between" data-alerta-id="{{ alerta.id }}">
+  <div class="min-w-0">
+    <p class="font-semibold text-heading">{{ alerta.ciudadano.nombre_completo }} <span class="badge badge-{{ tono }}">{{ alerta.get_tipo_display }}</span></p>
+    <p class="text-sm text-body mt-1">{{ alerta.mensaje }}</p>
+    <p class="text-xs text-body-subtle mt-1">{{ alerta.creado|date:"d/m/Y H:i" }}{% if alerta.legajo %} · Legajo #{{ alerta.legajo.codigo }}{% endif %}</p>
+  </div>
+  <div class="flex items-center gap-2 flex-shrink-0">
+    {% comment %}
+    FE-09: `/legajos/<uuid>/` no resuelve —no hay vista de detalle de
+    LegajoAtencion—; el destino útil es el ciudadano de la alerta.
+    {% endcomment %}
+    <a href="{% url 'legajos:ciudadano_detalle' alerta.ciudadano_id %}" class="btn-nodo btn-tertiary btn-sm">Ver ciudadano</a>
+    <button type="button" @click="cerrarAlerta({{ alerta.id }})" class="btn-nodo btn-secondary btn-sm" aria-label="Cerrar la alerta de {{ alerta.ciudadano.nombre_completo }}">Cerrar</button>
+  </div>
+</li>

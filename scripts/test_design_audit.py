@@ -59,17 +59,18 @@ class DecodificadorTests(unittest.TestCase):
         self.assertIn("xl:top-6", design_audit.clases_css(r".xl\:top-6{top:1.5rem}"))
         self.assertIn("w-1/2", design_audit.clases_css(r".w-1\/2{width:50%}"))
 
-    def test_el_falso_positivo_historico_ya_no_aparece(self) -> None:
-        """La clase real del repo que TWBUILD reportaba mal y sigue en el build (Cambio 95).
+    def test_un_valor_arbitrario_del_build_real_se_lee_entero(self) -> None:
+        """Contra el CSS committeado, con corchetes y paréntesis escapados.
 
-        La otra, `h-[clamp(12rem,calc(100dvh-31rem),28rem)]`, se fue del build con las
-        pantallas de Merenderos (Cambio 452); su forma la cubre
+        Las dos clases con coma que TWBUILD reportaba mal (Cambio 95) ya no están en el build: se fueron
+        con Merenderos (Cambio 452) y con la ficha anterior del ciudadano (Cambio 679). Sus formas las
+        cubren `test_twbuild_reconoce_valores_arbitrarios_con_coma` y
         `test_dos_comas_escapadas_con_calc_anidado`.
         """
         declaradas = design_audit._clases_del_build()
         if declaradas is None:  # sin build committeado no hay nada que verificar
             self.skipTest("falta static/custom/css/tailwind.css")
-        self.assertIn("xl:grid-cols-[minmax(0,1fr)_auto]", declaradas)
+        self.assertIn("w-[calc(100vw-2rem)]", declaradas)
 
 
 class RatchetTests(unittest.TestCase):

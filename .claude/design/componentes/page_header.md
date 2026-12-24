@@ -68,7 +68,8 @@ enlace a la anterior. Ninguna pantalla escribe el suyo ni usa `history.back()`.
 - En un asistente, los enlaces «Anterior» y los pasos hechos del stepper llevan `data-paso-anterior`: retroceder no suma un paso.
 - Con `?next=` en la URL manda la vista. Las pantallas de error llevan `{% block volver_registro %} data-sin-registro{% endblock %}`.
 - Una pantalla de la institución que se abre desde la página de un edificio recibe `?edificio=` y arma su respaldo con
-  `pantalla_de_origen` (`programas/services/edificio_operativo.py`).
+  `pantalla_de_origen` (`programas/services/edificio_operativo.py`). En la Bitácora ese parámetro es también el filtro: sin recorrido, filtrar por un
+  edificio lleva el respaldo a su página.
 
 Contrato: `programas/tests/test_volver_al_origen.py` (recorridos en `programas/tests/js/nodo_volver.cjs`).
 

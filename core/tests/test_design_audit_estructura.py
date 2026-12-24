@@ -668,13 +668,10 @@ class CssCompiladoAlDiaTests(SimpleTestCase):
         #   hover:bg-gray-50         JS de Conversaciones: FE-14
         #                            (`alertas_conversaciones_simple.js`). FE-25 ya la sacó de
         #                            `alertas_websocket.js`.
-        #   bg-gray-100              `legajos/forms/ciudadanos.py` y `legajos/models/base.py`.
-        #                            **No** se tocaron en FE-06 a propósito: el primero es el
-        #                            bloque `_FLOWBITE_*_CSS` entero del formulario del
-        #                            ciudadano (su reemplazo es `nodo-field`, FE-11/FE-12) y el
-        #                            segundo es un mapa estado→clase dentro del modelo, que por
-        #                            el inventario va en el parcial de badges del módulo (FE-12).
-        #                            Cambiarles la clase sola los deja igual de fuera de canon.
+        #   bg-gray-100              `legajos/models/base.py`: es un mapa estado→clase dentro
+        #                            del modelo, que por el inventario va en el parcial de
+        #                            badges del módulo (FE-12). El bloque de clases propias del
+        #                            formulario del ciudadano pasó a `nodo-field` (Cambio 679).
         "bg-gray-50",
         "bg-gray-100",
         "bg-gray-200",
@@ -760,10 +757,11 @@ class CssCompiladoAlDiaTests(SimpleTestCase):
     def test_las_clases_que_vienen_de_un_widget_estan_en_el_build(self):
         """Regresión del blocker: `content` no escaneaba Python y el build las borraba.
 
-        `cursor-not-allowed` lo usa el campo deshabilitado del legajo y
-        `file:bg-blue-600` su input de archivo (`legajos/forms/ciudadanos.py`): si el
-        `content` deja de escanear Python, el build las borra y el control queda sin
-        estado visible.
+        `border-orange-200` y `border-yellow-200` solo las nombra el mapa estado→clase de
+        `legajos/models/base.py`: si el `content` deja de escanear Python, el build las
+        borra y la marca queda sin borde. Hasta el Cambio 679 las anclas eran
+        `cursor-not-allowed` y `file:bg-blue-600`, del formulario del ciudadano, que pasó
+        a `nodo-field`.
 
         Las dos anclas originales —`focus:ring-1` y `focus:ring-indigo-500`, de los cinco
         campos del wizard de programas— **ya no existen**: FE-20 (Cambio 167) pasó esos
@@ -771,7 +769,7 @@ class CssCompiladoAlDiaTests(SimpleTestCase):
         fallar el test por una clase que nadie usa, no por el `content`.
         """
         build = design_audit._clases_del_build()
-        esperadas = ("cursor-not-allowed", "file:bg-blue-600")
+        esperadas = ("border-orange-200", "border-yellow-200")
 
         # `assertTrue` y no `assertIn`: el set del build tiene ~1.400 clases y
         # unittest lo volcaría entero en el mensaje de error.

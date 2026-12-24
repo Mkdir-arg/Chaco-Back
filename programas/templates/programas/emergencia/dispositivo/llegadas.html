@@ -27,6 +27,7 @@ Avisar a la mesa) o «alojada». Nunca se nombra otro dispositivo: lo decide el 
       </div>
       {# GET: solo busca (no muta, sin csrf) #}
       <form method="get" action="{{ url_llegadas }}" class="p-5">
+        {% if edificio_origen %}<input type="hidden" name="edificio" value="{{ edificio_origen }}">{% endif %}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {% with field=form.dni %}{% include "components/_field.html" with wrapper_class="" %}{% endwith %}
         </div>
