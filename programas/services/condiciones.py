@@ -114,6 +114,9 @@ ETIQUETAS_CUANTIFICADOR = {
 # Los operadores que valen con el loop como fuente: comparan la cantidad de filas.
 OPERADORES_CANTIDAD_FILAS = {"eq", "ne", "lt", "gt", "le", "ge"}
 
+#: Cómo se sale de un rechazo: el motivo aparece también al tocar el grupo, no solo al editar la condición.
+CAMBIAR_CONDICION = "Cambiá o quitá primero esa condición."
+
 
 class Loops:
     """Dónde están los loops de un diseño: qué grupos son repetibles y de qué loop es
@@ -395,6 +398,11 @@ def validar_condicion(condicion: Mapping[str, Any] | None, item: Item, anteriore
             continue
         if _es_loop(origen):
             continue  # cantidad de filas: ya validada por `_problema_de_loop`
+        if origen.get("tipo") == "grupo":
+            errores.append(
+                f"Regla {numero}: depende de cuántas filas tiene «{fuente}», que no es un grupo repetible. {CAMBIAR_CONDICION}"
+            )
+            continue
         if origen.get("tipo") != "campo":
             errores.append(f"Regla {numero}: la fuente «{fuente}» no es un campo.")
             continue
@@ -463,14 +471,20 @@ def _problema_de_loop(
         return None
     if loop_de_la_fuente is None:
         if cuantificador is not None:
-            return f"«{fuente}» no está en un grupo repetible: la regla no lleva «alguna / ninguna / todas»."
+            return (
+                f"mira las filas de «{fuente}» ({ETIQUETAS_CUANTIFICADOR[cuantificador]}), "
+                f"que no está en un grupo repetible. {CAMBIAR_CONDICION}"
+            )
         return None
     if loop_de_la_fuente == loop_del_item:
         if cuantificador is not None:
-            return "adentro de la fila se mira el valor de esa fila: la regla no lleva «alguna / ninguna / todas»."
+            return f"adentro de la fila se mira el valor de «{fuente}» en esa misma fila, no en varias. {CAMBIAR_CONDICION}"
         return None
     if cuantificador is None:
-        return f"«{fuente}» está en un grupo repetible: elegí si se cumple en alguna, en ninguna o en todas las filas."
+        return (
+            f"depende de «{fuente}», que está en un grupo repetible: "
+            "elegí si se cumple en alguna, en ninguna o en todas las filas."
+        )
     return None
 
 
