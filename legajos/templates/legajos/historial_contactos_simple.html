@@ -1,103 +1,17 @@
-{% extends 'includes/base.html' %}
-{% load static %}
+{% extends "includes/base.html" %}
+{% load nodo_ui %}
 
-{% block title %}Historial de Contactos - {{ ciudadano.nombre_completo }}{% endblock %}
+{% block title %}Historial de Contactos · {{ ciudadano.nombre_completo }}{% endblock %}
 
 {% block main-content %}
-<div class="container mx-auto px-4 py-6">
-    <!-- Header -->
-    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-900">Historial de Contactos</h1>
-                <p class="text-gray-600">{{ ciudadano.nombre_completo }} - Legajo #{{ legajo.numero_legajo }}</p>
-            </div>
-            <div class="flex space-x-3">
-                <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
-                    + Nuevo Contacto
-                </button>
-                <a href="javascript:history.back()" class="btn-nodo btn-secondary btn-sm">
-                    <i class="fas fa-arrow-left" aria-hidden="true"></i> Volver
-                </a>
-            </div>
-        </div>
-    </div>
+<div class="space-y-5">
+  {% url 'legajos:ciudadano_detalle' ciudadano.pk as url_volver %}
+  {% page_header titulo="Historial de Contactos" volver_url=url_volver volver_label="el legajo" %}
+    {% bajada %}{{ ciudadano.nombre_completo }} · DNI {{ ciudadano.dni }}{% endbajada %}
+  {% endpage_header %}
 
-    <!-- Filtros -->
-    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Buscar</label>
-                <input type="text" placeholder="Buscar en contactos..." 
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Tipo</label>
-                <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    <option value="">Todos los tipos</option>
-                    <option value="LLAMADA">📞 Llamada</option>
-                    <option value="EMAIL">📧 Email</option>
-                    <option value="REUNION">👥 Reunión</option>
-                    <option value="VISITA">🏠 Visita</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Estado</label>
-                <select class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    <option value="">Todos los estados</option>
-                    <option value="EXITOSO">✅ Exitoso</option>
-                    <option value="FALLIDO">❌ Fallido</option>
-                    <option value="PENDIENTE">⏳ Pendiente</option>
-                </select>
-            </div>
-            <div class="flex items-end">
-                <button class="btn-nodo btn-tertiary btn-base w-full">
-                    🔍 Filtrar
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Timeline -->
-    <div class="bg-white rounded-lg shadow-sm p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-6">Timeline de Contactos</h3>
-        
-        <!-- Empty State -->
-        <div class="text-center py-12">
-            <div class="text-6xl mb-4">📞</div>
-            <h3 class="text-lg font-medium text-gray-900 mb-2">No hay contactos registrados</h3>
-            <p class="text-gray-500 mb-6">Comienza registrando el primer contacto con este ciudadano</p>
-            <button class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg">
-                + Registrar Primer Contacto
-            </button>
-        </div>
-
-        <!-- Timeline Items (ejemplo) -->
-        <div class="hidden">
-            <div class="relative">
-                <!-- Timeline line -->
-                <div class="absolute left-4 top-0 bottom-0 w-0.5 bg-tertiary"></div>
-                
-                <!-- Timeline item -->
-                <div class="relative flex items-start space-x-4 pb-8">
-                    <div class="flex-shrink-0 w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                        <span class="text-white text-sm">📞</span>
-                    </div>
-                    <div class="flex-1 bg-secondary rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <h4 class="font-medium text-gray-900">Llamada Telefónica</h4>
-                            <span class="text-sm text-gray-500">Hace 2 horas</span>
-                        </div>
-                        <p class="text-gray-600 text-sm mb-2">Contacto para seguimiento del tratamiento</p>
-                        <div class="flex items-center space-x-4 text-xs text-gray-500">
-                            <span>✅ Exitoso</span>
-                            <span>⏱️ 15 min</span>
-                            <span>👤 Dr. García</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+  <div class="bg-white rounded-xl border border-base shadow-sm">
+    {% include "components/_estado_vacio.html" with icono="fa-phone" titulo="No hay contactos registrados" texto="La carga de contactos todavía no está habilitada en esta pantalla." only %}
+  </div>
 </div>
 {% endblock %}

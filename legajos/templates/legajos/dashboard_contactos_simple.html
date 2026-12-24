@@ -1,134 +1,34 @@
-{% extends 'includes/base.html' %}
-{% load static %}
+{% extends "includes/base.html" %}
+{% load nodo_ui %}
 
 {% block title %}Dashboard de Contactos{% endblock %}
 
 {% block main-content %}
-<div class="container mx-auto px-4 py-6">
-    <!-- Header -->
-    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-900">Dashboard de Contactos</h1>
-                <p class="text-gray-600">Sistema de gestión de contactos y red de apoyo</p>
-            </div>
-            <a href="/" class="btn-nodo btn-secondary btn-sm">
-                <i class="fas fa-arrow-left" aria-hidden="true"></i> Volver al Dashboard
-            </a>
-        </div>
+<div class="space-y-5">
+  {% url 'core:inicio' as url_volver %}
+  {% page_header titulo="Dashboard de Contactos" volver_url=url_volver volver_label="Inicio" %}
+    {% bajada %}Accesos para trabajar con los contactos de cada persona.{% endbajada %}
+  {% endpage_header %}
+
+  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="contactos-metricas-titulo">
+    <div class="px-5 py-4 border-b border-light">
+      <h2 id="contactos-metricas-titulo" class="text-heading font-bold">Métricas de contactos</h2>
     </div>
+    {% include "components/_estado_vacio.html" with icono="fa-phone" titulo="Todavía no hay métricas de contactos" texto="Esta pantalla aún no calcula totales. Los datos de contacto se ven en el legajo de cada persona." only %}
+  </section>
 
-    <!-- Métricas Principales -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <div class="bg-white rounded-lg shadow-sm p-6">
-            <div class="flex items-center">
-                <div class="p-3 rounded-full bg-blue-100 text-blue-600">
-                    <i class="fas fa-phone text-xl" aria-hidden="true"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm font-medium text-gray-600">Total Contactos</p>
-                    <p class="text-2xl font-semibold text-gray-900">0</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow-sm p-6">
-            <div class="flex items-center">
-                <div class="p-3 rounded-full bg-green-100 text-green-600">
-                    <i class="fas fa-users text-xl" aria-hidden="true"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm font-medium text-gray-600">Vínculos Familiares</p>
-                    <p class="text-2xl font-semibold text-gray-900">0</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow-sm p-6">
-            <div class="flex items-center">
-                <div class="p-3 rounded-full bg-purple-100 text-purple-600">
-                    <i class="fas fa-user-md text-xl" aria-hidden="true"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm font-medium text-gray-600">Profesionales</p>
-                    <p class="text-2xl font-semibold text-gray-900">0</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow-sm p-6">
-            <div class="flex items-center">
-                <div class="p-3 rounded-full bg-red-100 text-red-600">
-                    <i class="fas fa-exclamation-triangle text-xl" aria-hidden="true"></i>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm font-medium text-gray-600">Emergencias</p>
-                    <p class="text-2xl font-semibold text-gray-900">0</p>
-                </div>
-            </div>
-        </div>
+  <section class="space-y-3" aria-labelledby="contactos-accesos-titulo">
+    <h2 id="contactos-accesos-titulo" class="text-heading font-bold">Accesos</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <a href="{% url 'legajos:ciudadanos' %}" class="bg-white rounded-xl border border-base shadow-sm p-5 flex items-start gap-3 hover:bg-secondary transition">
+        <i class="fas fa-users text-xl text-fg-brand mt-1" aria-hidden="true"></i>
+        <span><span class="block font-bold text-heading">Ciudadanos</span><span class="block text-sm text-body-subtle">Buscar una persona y abrir su legajo</span></span>
+      </a>
+      <a href="{% url 'legajos:reportes' %}" class="bg-white rounded-xl border border-base shadow-sm p-5 flex items-start gap-3 hover:bg-secondary transition">
+        <i class="fas fa-chart-column text-xl text-fg-brand mt-1" aria-hidden="true"></i>
+        <span><span class="block font-bold text-heading">Reportes</span><span class="block text-sm text-body-subtle">Ver los reportes de legajos</span></span>
+      </a>
     </div>
-
-    <!-- Gráficos -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <div class="bg-white rounded-lg shadow-sm p-6">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4">Contactos por Tipo</h3>
-            <div class="text-center py-12">
-                <i class="fas fa-chart-pie text-5xl text-fg-brand mb-4" aria-hidden="true"></i>
-                <p class="text-gray-500">No hay datos para mostrar</p>
-                <p class="text-sm text-gray-400">Los gráficos aparecerán cuando haya contactos registrados</p>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow-sm p-6">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4">Tendencia Semanal</h3>
-            <div class="text-center py-12">
-                <i class="fas fa-chart-line text-5xl text-fg-brand mb-4" aria-hidden="true"></i>
-                <p class="text-gray-500">No hay datos para mostrar</p>
-                <p class="text-sm text-gray-400">Los gráficos aparecerán cuando haya contactos registrados</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Acciones Rápidas -->
-    <div class="bg-white rounded-lg shadow-sm p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4">Acciones Rápidas</h3>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <a href="{% url 'legajos:lista' %}" 
-               class="bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg p-4 text-center transition-colors">
-                <i class="fas fa-folder-open text-3xl text-fg-brand mb-2" aria-hidden="true"></i>
-                <h4 class="font-medium text-gray-900">Ver Legajos</h4>
-                <p class="text-sm text-gray-600">Acceder a la lista de legajos</p>
-            </a>
-
-            <a href="{% url 'legajos:ciudadanos' %}" 
-               class="bg-green-50 hover:bg-green-100 border border-green-200 rounded-lg p-4 text-center transition-colors">
-                <i class="fas fa-users text-3xl text-fg-brand mb-2" aria-hidden="true"></i>
-                <h4 class="font-medium text-gray-900">Ciudadanos</h4>
-                <p class="text-sm text-gray-600">Gestionar ciudadanos</p>
-            </a>
-
-            <a href="{% url 'legajos:reportes' %}" 
-               class="bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg p-4 text-center transition-colors">
-                <i class="fas fa-chart-column text-3xl text-fg-brand mb-2" aria-hidden="true"></i>
-                <h4 class="font-medium text-gray-900">Reportes</h4>
-                <p class="text-sm text-gray-600">Generar reportes</p>
-            </a>
-        </div>
-    </div>
-
-    <!-- Información del Sistema -->
-    <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mt-6">
-        <div class="flex items-center">
-            <i class="fas fa-info-circle text-blue-500 text-xl mr-3" aria-hidden="true"></i>
-            <div>
-                <h4 class="font-semibold text-blue-900">Sistema de Contactos Activado</h4>
-                <p class="text-blue-700 text-sm">
-                    El sistema de contactos está funcionando correctamente. 
-                    Puedes acceder a las funcionalidades desde el detalle de cada legajo.
-                </p>
-            </div>
-        </div>
-    </div>
+  </section>
 </div>
 {% endblock %}

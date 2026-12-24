@@ -162,7 +162,13 @@ class RiskPredictor:
         legajo = get_active_legajo_for_ciudadano(ciudadano)
 
         if not legajo:
-            return ["Considerar apertura de nuevo legajo si requiere atención"]
+            return [
+                {
+                    "prioridad": "BAJA",
+                    "icono": "📂",
+                    "texto": "Considerar apertura de nuevo legajo si requiere atención",
+                }
+            ]
 
         ahora = timezone.now()
         hace_15_dias = ahora - timedelta(days=15)

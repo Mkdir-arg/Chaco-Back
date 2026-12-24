@@ -1,123 +1,35 @@
 {% extends "includes/base.html" %}
-{% load static %}
+{% load nodo_ui %}
 
-{% block title %}{% if puede_inscripcion_directa %}Derivar / Inscribir{% else %}Derivar{% endif %} a Programa - {{ ciudadano.nombre_completo }}{% endblock %}
+{% block title %}Ciudadanos · {% if puede_inscripcion_directa %}Derivar o inscribir{% else %}Derivar{% endif %} a un programa{% endblock %}
 
 {% block main-content %}
-<div class="px-4 sm:px-6 lg:px-8 py-8">
+<div class="space-y-5">
+  {% url 'legajos:ciudadano_detalle' ciudadano.pk as url_detalle %}
+  {% with titulo_pagina=puede_inscripcion_directa|yesno:"Derivar o inscribir a un programa,Derivar a un programa" %}
+  {% page_header titulo=titulo_pagina volver_url=url_detalle volver_label="el detalle del ciudadano" %}
+    {% bajada %}{{ ciudadano.nombre_completo }} · DNI {{ ciudadano.dni }}{% endbajada %}
+  {% endpage_header %}
+  {% endwith %}
 
-    <!-- Header -->
-    <div class="mb-8">
-        <a href="{% url 'legajos:ciudadano_detalle' ciudadano.pk %}" class="text-blue-600 hover:text-blue-800 mb-4 inline-flex items-center">
-            <i class="fas fa-arrow-left mr-2"></i> Volver al legajo
-        </a>
-        <h1 class="text-3xl font-bold text-gray-900 mt-4">
-            {% if puede_inscripcion_directa %}Derivar o Inscribir Directamente{% else %}Derivar{% endif %} a Programa
-        </h1>
-        <p class="text-gray-600 mt-2">{{ ciudadano.nombre_completo }} — DNI: {{ ciudadano.dni }}</p>
+  {% include "components/_alerta.html" with tono="info" titulo="¿Qué pasa después?" texto="La derivación queda pendiente hasta que el programa de destino la acepte o la rechace. Si la acepta, la persona queda inscripta." %}
+
+  <form method="post" class="bg-white rounded-xl border border-base shadow-sm p-6">
+    {% csrf_token %}
+    {% include "components/_form_errores.html" %}
+    {% if not puede_inscripcion_directa %}{{ form.tipo_inicio }}{% endif %}
+    <div class="grid sm:grid-cols-2 gap-x-4 gap-y-4">
+      {% include "components/_field.html" with field=form.institucion_programa wrapper_class="" %}
+      {% if puede_inscripcion_directa %}{% include "components/_field.html" with field=form.tipo_inicio wrapper_class="" %}{% endif %}
+      {% include "components/_field.html" with field=form.programa_origen wrapper_class="" %}
+      {% include "components/_field.html" with field=form.urgencia wrapper_class="" %}
+      {% include "components/_field.html" with field=form.motivo wrapper_class="sm:col-span-2" %}
+      {% include "components/_field.html" with field=form.observaciones wrapper_class="sm:col-span-2" %}
     </div>
-
-    <!-- Formulario -->
-    <div class="bg-white rounded-xl shadow-lg p-8">
-        <form method="post">
-            {% csrf_token %}
-            {% include "components/_form_errores.html" %}
-            <div class="space-y-6">
-                <!-- Programa Destino (InstitucionPrograma) -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-bullseye mr-2 text-red-500"></i>
-                        Programa destino *
-                    </label>
-                    {{ form.institucion_programa }}
-                    {% if form.institucion_programa.errors %}
-                    <p class="mt-1 text-sm text-red-600">{{ form.institucion_programa.errors.0 }}</p>
-                    {% endif %}
-                </div>
-
-                <!-- Tipo de inicio (solo visible para operadores; hidden para el resto) -->
-                {% if puede_inscripcion_directa %}
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-tag mr-2 text-indigo-500"></i>
-                        Tipo de inicio
-                    </label>
-                    {{ form.tipo_inicio }}
-                </div>
-                {% else %}
-                {{ form.tipo_inicio }}
-                {% endif %}
-
-                <!-- Programa Origen -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-folder mr-2 text-gray-400"></i>
-                        Desde programa (opcional)
-                    </label>
-                    {{ form.programa_origen }}
-                    <p class="mt-1 text-sm text-gray-500">Deja en blanco para derivación espontánea.</p>
-                </div>
-
-                <!-- Motivo -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-comment-alt mr-2 text-green-500"></i>
-                        Motivo *
-                    </label>
-                    {{ form.motivo }}
-                    {% if form.motivo.errors %}
-                    <p class="mt-1 text-sm text-red-600">{{ form.motivo.errors.0 }}</p>
-                    {% endif %}
-                </div>
-
-                <!-- Urgencia -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-exclamation-triangle mr-2 text-yellow-500"></i>
-                        Urgencia
-                    </label>
-                    {{ form.urgencia }}
-                </div>
-
-                <!-- Observaciones -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-sticky-note mr-2 text-gray-400"></i>
-                        Observaciones (opcional)
-                    </label>
-                    {{ form.observaciones }}
-                </div>
-            </div>
-
-            <!-- Botones -->
-            <div class="mt-8 flex justify-end gap-4">
-                <a href="{% url 'legajos:ciudadano_detalle' ciudadano.pk %}"
-                   class="btn-nodo btn-tertiary btn-base">
-                    Cancelar
-                </a>
-                <button type="submit"
-                        class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center">
-                    <i class="fas fa-paper-plane mr-2"></i>
-                    Crear Derivación
-                </button>
-            </div>
-        </form>
+    <div class="flex flex-wrap justify-end gap-3 mt-6 pt-4 border-t border-light">
+      <a href="{{ url_detalle }}" class="btn-nodo btn-tertiary btn-base">Cancelar</a>
+      <button type="submit" class="btn-nodo btn-brand btn-base"><i class="fas fa-check" aria-hidden="true"></i> {% if puede_inscripcion_directa %}Confirmar{% else %}Crear derivación{% endif %}</button>
     </div>
-
-    <!-- Información Adicional -->
-    <div class="mt-6 bg-secondary rounded-lg p-4">
-        <h3 class="text-sm font-medium text-gray-900 mb-2">
-            <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
-            ¿Qué sucede después?
-        </h3>
-        <ul class="text-sm text-gray-600 space-y-1">
-            <li>• La derivación quedará en estado <strong>PENDIENTE</strong></li>
-            <li>• El responsable del programa destino recibirá una notificación</li>
-            <li>• Podrá <strong>ACEPTAR</strong> o <strong>RECHAZAR</strong> la derivación</li>
-            <li>• Si se acepta, el ciudadano será inscrito automáticamente en el programa</li>
-            <li>• Aparecerá una nueva solapa en el legajo del ciudadano</li>
-        </ul>
-    </div>
-
+  </form>
 </div>
 {% endblock %}

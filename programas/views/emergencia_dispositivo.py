@@ -198,6 +198,7 @@ class LlegadasView(GuardiaView):
             1,
             url_dispositivo=origen.url,
             nombre_origen=origen.nombre,
+            edificio_origen=origen.edificio_id,
             form=form,
             resultado=resultado,
             tarjeta=tarjeta,

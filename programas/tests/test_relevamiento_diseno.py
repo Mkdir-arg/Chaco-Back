@@ -172,7 +172,7 @@ class AlertasRelevamientoFormTests(_Base):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(
             resp,
-            'class="mb-4 rounded-lg bg-danger-soft border border-danger-subtle p-4 text-sm text-fg-danger" role="alert"',
+            'class="mb-4 rounded-lg bg-danger-soft border border-danger-subtle p-4 text-sm" role="alert"',
         )
         self.assertContains(resp, "No tenés permiso para crear relevamientos de formulario público.")
 

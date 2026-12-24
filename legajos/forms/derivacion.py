@@ -24,6 +24,8 @@ class DerivarProgramaForm(forms.Form):
     programa_origen = forms.ModelChoiceField(
         queryset=Programa.objects.none(),
         required=False,
+        label="Desde el programa",
+        help_text="Sin elegir, la derivación queda como espontánea.",
         empty_label="Derivación espontánea",
     )
     motivo = forms.CharField(
@@ -61,7 +63,7 @@ class DerivarProgramaForm(forms.Form):
             self.fields["tipo_inicio"].widget = forms.HiddenInput()
             self.fields["tipo_inicio"].initial = "derivacion"
 
-        shared_class = "w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+        shared_class = "nodo-field"
         self.fields["institucion_programa"].widget.attrs.update({"class": shared_class})
         self.fields["tipo_inicio"].widget.attrs.update({"class": shared_class})
         self.fields["programa_origen"].widget.attrs.update({"class": shared_class})
