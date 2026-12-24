@@ -264,7 +264,7 @@ class ElShellCargaLaGuardiaTests(SimpleTestCase):
 
     def test_ninguna_pantalla_lo_repite(self):
         repo = Path(settings.BASE_DIR)
-        ignorados = {".claude", ".git", "node_modules", "staticfiles", "site-packages"}
+        ignorados = {"worktrees", ".git", "node_modules", "staticfiles", "site-packages"}
         culpables = []
         for ruta in repo.rglob("*.html"):
             relativa = ruta.relative_to(repo)
