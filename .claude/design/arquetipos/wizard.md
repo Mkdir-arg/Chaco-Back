@@ -80,7 +80,7 @@ orden son solapas de un Detalle, no un wizard.
       {% for field in form %}{% include "components/_field.html" %}{% endfor %}
     </div>
     <div class="flex justify-between gap-3 mt-6 pt-4 border-t border-light">
-      <a href="<url del paso anterior>" class="btn-nodo btn-tertiary btn-base"><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</a>
+      <a href="<url del paso anterior>" class="btn-nodo btn-tertiary btn-base" data-paso-anterior><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</a>
       <button type="submit" class="btn-nodo btn-brand btn-base"><i class="fas fa-check" aria-hidden="true"></i> Confirmar <entidad></button>
     </div>
   </form>
@@ -146,4 +146,4 @@ orden son solapas de un Detalle, no un wizard.
   sesión antes de escribir. El estado de la sesión se guarda por objeto, no uno global.
 - [ ] El paso final limpia la sesión, y **revalida lo que pudo cambiar entre pasos**: si reserva algo
   disputable, escribe en `atomic()` con la fila bloqueada y vuelve al paso que la eligió si se ocupó.
-- [ ] Pie con «Anterior» (`btn-tertiary btn-base`) y la acción primaria (`btn-brand btn-base`).
+- [ ] Pie con «Anterior» (`btn-tertiary btn-base`, con `data-paso-anterior`) y la acción primaria (`btn-brand btn-base`).
