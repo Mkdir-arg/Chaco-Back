@@ -61,6 +61,7 @@ from programas.selectors import emergencia_alojar as selectores
 from programas.selectors import emergencia_llegadas as pantalla
 from programas.services import emergencia_alojar as servicio
 from programas.services.dispositivos import puede_en_programa_dispositivos, q_edificios_en_alcance
+from programas.services.edificio_operativo import pantalla_de_origen
 from programas.services.emergencia import CasoAbiertoDeLaFamilia, EstadoCambio
 
 CAP_ADMITIR = "dispositivo.admitir"
@@ -192,8 +193,11 @@ class LlegadasView(GuardiaView):
         en_curso = Paginator(llegadas["en_curso"], LLEGADAS_POR_PAGINA).get_page(request.GET.get("en_curso_pag"))
         sin_derivacion = resultado is not None and resultado.resultado == servicio.BUSQUEDA_SIN_DERIVACION
         caso_abierto = resultado.caso_abierto if sin_derivacion else None
+        url_origen, nombre_origen = pantalla_de_origen(request.user, self.dispositivo, request.GET.get("edificio", ""))
         contexto = self.contexto(
             1,
+            url_dispositivo=url_origen,
+            nombre_origen=nombre_origen,
             form=form,
             resultado=resultado,
             tarjeta=tarjeta,

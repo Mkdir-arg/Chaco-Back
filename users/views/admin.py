@@ -132,6 +132,8 @@ class UserCreateView(TimestampedSuccessUrlMixin, AdminRequiredMixin, CreateView)
 class UserUpdateView(TimestampedSuccessUrlMixin, AdminRequiredMixin, UpdateView):
     model = User
     form_class = CustomUserChangeForm
+    # Sin esto Django publica el usuario editado como `user` y pisa al que está logueado en todo el layout.
+    context_object_name = "usuario_editado"
     template_name = "user/user_form.html"
     success_url = reverse_lazy("users:usuarios")
 

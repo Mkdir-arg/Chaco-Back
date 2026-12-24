@@ -140,7 +140,7 @@ class TextosRenaperPendientesTests(_BaseRenaperPendientes):
 
         self.assertContains(
             resp,
-            f'<a href="{reverse("becas:revision")}" class="btn-tertiary btn-back-circle" '
+            f'<a href="{reverse("becas:revision")}" data-volver class="btn-tertiary btn-back-circle" '
             'aria-label="Volver a Revisión"><i class="fas fa-arrow-left" aria-hidden="true"></i></a>',
             html=True,
         )

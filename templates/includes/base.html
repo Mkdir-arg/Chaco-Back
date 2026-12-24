@@ -126,7 +126,7 @@
             {% include 'includes/navbar.html' %}
             {% include 'includes/sidebar/base.html' %}
             
-            <div class="min-w-0 transition-all duration-300" :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'">
+            <div class="min-w-0 lg:pl-72 transition-all duration-300" :class="{ 'lg:pl-20': sidebarCollapsed, 'lg:pl-72': !sidebarCollapsed }">
                 <main class="min-w-0 py-4 sm:py-6 lg:py-10">
                     <div class="min-w-0 px-4 sm:px-6 lg:px-8">
                         {% comment %}Mensajes de Django → notificaciones toast (abajo-derecha, 7s). Se imprimen ocultos; nodo-toast.js los lee y los muestra.{% endcomment %}
@@ -421,6 +421,10 @@
              sobre toda [role="tablist"]. Mejora progresiva: no cambia nada visual ni
              el estado de Alpine; activa la solapa disparando su propio click. -->
         <script src="{% static 'custom/js/nodo-tabs.js' %}"></script>
+
+        <!-- «Volver» del encabezado: regresa a la pantalla que el usuario tenía antes; sin recorrido queda el
+             destino del servidor. `request.user` y no `user`, que una vista de detalle puede pisar. -->
+        <script src="{% static 'custom/js/nodo-volver.js' %}" data-usuario="{{ request.user.pk|default:'' }}"{% block volver_registro %}{% endblock %}></script>
 
         <!-- Menú de fila (components/_menu_fila.html): teclado, foco atrapado, Escape y posición del menú.
              Delegado sobre [data-menu-fila]; sin este script el menú queda cerrado. -->

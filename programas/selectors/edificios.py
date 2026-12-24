@@ -34,6 +34,7 @@ from programas.services.detalle_dispositivo import (
 )
 from programas.services.dispositivos import (
     CAP_EDITAR,
+    CAP_VER,
     CAP_VER_EDIFICIOS,
     dispositivos_de_institucion,
     dispositivos_en_alcance,
@@ -296,7 +297,44 @@ def _url_editar(user, edificio, instituciones):
     return ""
 
 
-def ficha_de_edificio(user, edificio, pagina=1):
+def _con_pagina_operativa(user, edificio, instituciones):
+    """``instituciones`` con ``url_edificio``: la página de **este** edificio dentro de cada una (Cambio 677).
+
+    Es donde se opera el edificio (sectores, estadías, kits). Se ofrece solo a quien la abre: la misma regla que
+    `edificio_de_la_institucion` (``dispositivo.ver`` con alcance sobre el edificio), en una sola consulta.
+    """
+
+    con_pagina = set(
+        _VINCULOS.objects.filter(
+            edificio_id=edificio.pk, dispositivo_id__in=[inst["pk"] for inst in instituciones if inst["url"]]
+        )
+        .filter(q_edificios_en_alcance(user, CAP_VER, "dispositivo_id", "edificio_id"))
+        .values_list("dispositivo_id", flat=True)
+    )
+    return [
+        {
+            **inst,
+            "url_edificio": reverse("dispositivos:edificio_operativo", args=[inst["pk"], edificio.pk])
+            if inst["pk"] in con_pagina
+            else "",
+        }
+        for inst in instituciones
+    ]
+
+
+#: Las solapas de la ficha; «formularios» existe solo si hay respuestas al alcance.
+SOLAPAS_DE_LA_FICHA = ("sectores", "instituciones", "relevamientos", "formularios", "datos")
+
+
+def _solapa_de_la_ficha(pedida, con_formularios):
+    """La solapa que abre ``?tab=``; una desconocida, o que este usuario no tiene, cae en la primera."""
+
+    if pedida in SOLAPAS_DE_LA_FICHA and (pedida != "formularios" or con_formularios):
+        return pedida
+    return SOLAPAS_DE_LA_FICHA[0]
+
+
+def ficha_de_edificio(user, edificio, pagina=1, solapa=""):
     """Lo que dibuja la ficha propia del edificio (#1168): la de Infraestructura, a nivel edificio.
 
     ``edificio`` viene de :func:`para_el_listado` sobre :func:`edificios_visibles` (la vista ya resolvió
@@ -312,7 +350,8 @@ def ficha_de_edificio(user, edificio, pagina=1):
     COUNT y página del registro (2), fotos de la página (1), en cuáles de las instituciones candidatas
     edita el usuario (1, solo si alguna se puede abrir y no está cerrada), lo que respondieron en «Crear
     edificio» esas instituciones (1, y sus archivos 1 más si hay respuestas; ninguna si no hay instituciones) y,
-    solo si la página trae uno en curso, quién puede ver su asignación (1).
+    solo si la página trae uno en curso, quién puede ver su asignación (1). Más en cuáles de sus instituciones abre
+    la página del edificio (1, si el usuario alcanza alguna; Cambio 677).
     """
 
     hoy = timezone.localdate()
@@ -328,6 +367,7 @@ def ficha_de_edificio(user, edificio, pagina=1):
     ve_detalle = ultima is not None and ultima.con_detalle
     instituciones = _instituciones_por_edificio(user, [edificio.pk]).get(edificio.pk, [])
     asignable = edificios_para_asignar(user).filter(pk=edificio.pk).exists()
+    instituciones = _con_pagina_operativa(user, edificio, instituciones) if instituciones else []
     # Un edificio inactivo no se edita (Cambio 583): primero se reactiva.
     url_editar = _url_editar(user, edificio, instituciones) if edificio.activo else ""
 
@@ -363,8 +403,14 @@ def ficha_de_edificio(user, edificio, pagina=1):
         sufijo_enlace=f"?edificio={edificio.pk}",
     )
 
+    # Cambio 625: «Crear edificio» de cada institución que el usuario alcanza (nunca lo de otra del predio).
+    formularios = formularios_de_edificio(edificio, instituciones, q_formularios_de_edificio_en_alcance(user))
+
     return {
         **_base_de_fila(edificio, ultima, instituciones, hoy=hoy, asignable=asignable),
+        # La insignia junto al título: el estado edilicio y, si está fuera de circulación, eso primero.
+        "estado_header": estado_edilicio(ultima) if edificio.activo else {"texto": "Inactivo", "tono": "gray"},
+        "solapa": _solapa_de_la_ficha(solapa, bool(formularios)),
         "latitud": edificio.latitud,
         "longitud": edificio.longitud,
         "ve_detalle": ve_detalle,
@@ -372,8 +418,8 @@ def ficha_de_edificio(user, edificio, pagina=1):
         "observaciones": (ultima.observaciones or "").strip() if ve_detalle else "",
         "sectores": sectores,
         "n_sectores": sum(len(grupo["sectores"]) for grupo in sectores),
-        # Cambio 625: «Crear edificio» de cada institución que el usuario alcanza (nunca lo de otra del predio).
-        "formularios": formularios_de_edificio(edificio, instituciones, q_formularios_de_edificio_en_alcance(user)),
+        "n_plazas": sum(grupo["n_plazas"] for grupo in sectores),
+        "formularios": formularios,
         "eventos": eventos,
         "relevamientos": relevamientos,
         "url_listado": reverse("dispositivos:edificios"),

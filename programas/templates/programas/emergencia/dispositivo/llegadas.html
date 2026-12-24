@@ -12,7 +12,7 @@ Avisar a la mesa) o «alojada». Nunca se nombra otro dispositivo: lo decide el 
 
   {# Los overlays fixed van fuera del space-y-5: su margin-top los corre y el clic en esa franja no cierra el modal #}
   <div class="space-y-5">
-    {% page_header titulo="Llegadas" eyebrow=dispositivo.nombre volver_url=url_dispositivo volver_label=dispositivo.nombre %}
+    {% page_header titulo="Llegadas" eyebrow=dispositivo.nombre volver_url=url_dispositivo volver_label=nombre_origen %}
       {% bajada %}Paso {{ paso_actual }} de {{ pasos|length }} · Buscá a la familia que llegó con el DNI de cualquiera de sus personas.{% endbajada %}
     {% endpage_header %}
 

@@ -259,6 +259,7 @@ class SectoresPlazasMixin:
             puede_egresar=self._puede_operar(dispositivo, CAP_EGRESAR),
             usuario=usuario,
             edificio_id=acote_id,
+            edificio_origen=self._edificio_fijo_id(),
             qs_url=qs,
         )
         context["sectores_mapa"] = datos.pop("sectores")

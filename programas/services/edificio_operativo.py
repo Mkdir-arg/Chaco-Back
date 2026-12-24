@@ -70,6 +70,7 @@ from programas.services.ingreso import maneja_plazas, plazas_para_ingresar
 from programas.services.inspecciones import edificios_para_asignar, inspecciones_visibles
 from programas.services.kits import aviso_de_kits_por_recibir, url_de_kits_del_edificio
 from programas.services.ocupacion import ocupacion_de_plazas
+from programas.urls_seguras import entero_de_parametro
 
 #: Las solapas de la página, en el orden en que se dibujan.
 SOLAPAS = ("sectores", "estadias", "kits", "stock", "equipo", "edilicio", "historial")
@@ -93,6 +94,21 @@ def edificio_de_la_institucion(user, dispositivo, edificio_pk, capacidad=CAP_VER
     if not alcance_de_edificios(user, dispositivo, capacidad).permite(edificio.pk):
         return None
     return edificio
+
+
+def pantalla_de_origen(user, dispositivo, edificio_pedido):
+    """``(url, nombre)`` de adónde vuelve una pantalla de la institución: la página del edificio desde el que se abrió.
+
+    ``edificio_pedido`` es el ``?edificio=`` que ponen las acciones de esa página (:func:`_acciones`). Sin él, o si el
+    edificio no es de la institución o queda fuera del alcance de ``user``, es el detalle de la institución y no se
+    consulta de más. Cambio 677.
+    """
+
+    pk = entero_de_parametro(edificio_pedido, max_digitos=18)
+    edificio = edificio_de_la_institucion(user, dispositivo, pk) if pk is not None else None
+    if edificio is not None:
+        return reverse("dispositivos:edificio_operativo", args=[dispositivo.pk, edificio.pk]), edificio.nombre
+    return reverse("dispositivos:detalle", args=[dispositivo.pk]), dispositivo.nombre
 
 
 def solapas_disponibles(*, con_plazas, puede_kits, puede_stock=False):

@@ -1,30 +1,36 @@
-{# arquetipo: detalle + apilado #}{# Ficha propia del edificio. «Editar edificio» lleva al modal de la sección «Edificios». Secciones apiladas: molde golden becas/cupo/segmento_detail.html. #}
+{# arquetipo: detalle #}
 {% extends "includes/base.html" %}
 {% load nodo_ui %}
 {% block title %}Dispositivos · Edificios · {{ ficha.nombre }}{% endblock %}
 
+{# Ficha propia del edificio, en solo lectura: el mismo esqueleto que su página dentro de una institución (edificios/operativo.html). «Editar edificio» lleva al modal de la sección «Edificios». #}
 {% block main-content %}
-<div class="space-y-5">
+<div class="space-y-5" x-data="{ tab: '{{ ficha.solapa }}' }">
 
   {# ===== PageHeader ===== #}
-  {% page_header titulo=ficha.nombre eyebrow="Edificio" volver_url=ficha.url_listado volver_label="Edificios" %}
+  {% page_header titulo=ficha.nombre eyebrow="Edificio" volver_url=ficha.url_listado volver_label="Edificios" estado_texto=ficha.estado_header.texto estado_variante=ficha.estado_header.tono %}
     {% bajada %}{{ ficha.codigo }}{% if ficha.localidad %} · {{ ficha.localidad }}{% endif %}{% endbajada %}
-    <span class="badge badge-dot badge-{{ ficha.estado.tono }}">{{ ficha.estado.texto }}</span>
-    {% if ficha.aviso %}<span class="badge badge-{{ ficha.aviso.tono }}">{{ ficha.aviso.texto }}</span>{% endif %}
-    {% if not ficha.activo %}<span class="badge badge-gray">Inactivo</span>{% endif %}
     {% if ficha.url_asignar %}
-    <a href="{{ ficha.url_asignar }}" class="btn-nodo btn-secondary btn-sm">
+    <a href="{{ ficha.url_asignar }}" class="btn-nodo btn-brand btn-sm btn-fit">
       <i class="fas fa-clipboard-list" aria-hidden="true"></i> Crear relevamiento
     </a>
     {% endif %}
-    {% if ficha.url_editar %}
-    <a href="{{ ficha.url_editar }}" class="btn-nodo btn-secondary btn-sm">
+    {% if ficha.url_reactivar %}
+    {% include "programas/dispositivos/edificios/_boton_activar.html" with url=ficha.url_reactivar nombre=ficha.nombre texto=ficha.texto_activar fit=True only %}
+    {% endif %}
+    {# Con una sola acción secundaria va el botón; con las dos, el menú, como en la página del edificio #}
+    {% if ficha.url_editar and ficha.url_inactivar %}
+    {% menu_fila id="acciones-edificio" etiqueta="Acciones de "|add:ficha.nombre texto="Más acciones" %}
+      {% include "components/_menu_fila_item.html" with texto="Editar edificio" icono="fa-pen" url=ficha.url_editar only %}
+      {% include "components/_menu_fila_item.html" with texto="Inactivar edificio" icono="fa-ban" peligro=True confirm_url=ficha.url_inactivar confirm_title="¿Inactivar "|add:ficha.nombre|add:"?" confirm_text=ficha.texto_inactivar confirm_ok="Sí, inactivar" only %}
+    {% endmenu_fila %}
+    {% elif ficha.url_editar %}
+    <a href="{{ ficha.url_editar }}" class="btn-nodo btn-secondary btn-sm btn-fit">
       <i class="fas fa-pen" aria-hidden="true"></i> Editar edificio
     </a>
-    {% endif %}
+    {% elif ficha.url_inactivar %}
     {# Solo el administrador del programa (la vista manda la URL); el servidor vuelve a exigirlo #}
-    {% if ficha.url_inactivar %}
-    <button type="button" class="btn-nodo btn-secondary btn-sm"
+    <button type="button" class="btn-nodo btn-secondary btn-sm btn-fit"
             data-confirm-url="{{ ficha.url_inactivar }}"
             data-confirm-title="¿Inactivar {{ ficha.nombre }}?"
             data-confirm-text="{{ ficha.texto_inactivar }}"
@@ -33,16 +39,218 @@
       <i class="fas fa-ban" aria-hidden="true"></i> Inactivar edificio
     </button>
     {% endif %}
-    {% if ficha.url_reactivar %}
-    {% include "programas/dispositivos/edificios/_boton_activar.html" with url=ficha.url_reactivar nombre=ficha.nombre texto=ficha.texto_activar only %}
-    {% endif %}
   {% endpage_header %}
 
-  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="datos-titulo">
-    <div class="px-5 py-4 border-b border-light">
-      <h2 id="datos-titulo" class="text-heading font-bold">Datos</h2>
+  {# ===== Franja de datos ===== #}
+  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-label="Datos del edificio">
+    <dl class="p-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <dt class="text-xs font-semibold uppercase text-body-subtle">{% if ficha.compartido %}Instituciones{% else %}Institución{% endif %}</dt>
+        <dd class="mt-2 text-sm text-body">{% for inst in ficha.instituciones %}{% firstof inst.url_edificio inst.url as destino %}{% if destino %}<a href="{{ destino }}" class="font-semibold text-fg-brand hover:underline">{{ inst.nombre }}</a>{% else %}<span class="font-semibold text-heading">{{ inst.nombre }}</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}{% if not ficha.otras %}<span class="text-body-subtle">Sin institución</span>{% endif %}{% endfor %}{% if ficha.otras %}<p class="text-xs text-body-subtle mt-1">y {{ ficha.otras }} más</p>{% endif %}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-semibold uppercase text-body-subtle">Domicilio</dt>
+        <dd class="mt-2 text-sm text-body">{% if ficha.domicilio %}{{ ficha.domicilio }}{% else %}<span class="text-body-subtle">Sin domicilio cargado</span>{% endif %}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-semibold uppercase text-body-subtle">Estado edilicio</dt>
+        <dd class="mt-2"><span class="badge badge-dot badge-{{ ficha.estado.tono }}">{{ ficha.estado.texto }}</span></dd>
+      </div>
+      <div>
+        <dt class="text-xs font-semibold uppercase text-body-subtle">Último relevamiento</dt>
+        <dd class="mt-2 text-sm text-body">{% if ficha.ultima_fecha %}{{ ficha.ultima_fecha|date:"d/m/Y" }}{% else %}<span class="text-body-subtle">Todavía no se relevó</span>{% endif %}{% if ficha.aviso %}<p class="mt-1"><span class="badge badge-{{ ficha.aviso.tono }}">{{ ficha.aviso.texto }}</span></p>{% endif %}</dd>
+      </div>
+    </dl>
+  </section>
+
+  {# ===== Indicadores ===== #}
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    {% include "components/_stat_card.html" with etiqueta="Plazas" valor=ficha.n_plazas icono="fa-bed" tono="brand" nota="En los sectores de tu alcance" variante="tablero" only %}
+    {% include "components/_stat_card.html" with etiqueta="Sectores" valor=ficha.n_sectores icono="fa-layer-group" tono="brand" nota="Activos, de tu alcance" variante="tablero" only %}
+    {% include "components/_stat_card.html" with etiqueta="Instituciones" valor=ficha.n_instituciones icono="fa-hospital" tono="brand" nota="Que funcionan en el edificio" variante="tablero" only %}
+    {% include "components/_stat_card.html" with etiqueta="Relevamientos" valor=ficha.relevamientos.paginator.count icono="fa-clipboard-check" tono="brand" nota="Sin contar los cancelados" variante="tablero" only %}
+  </div>
+
+  {# ===== Solapas ===== #}
+  <div class="bg-white rounded-xl border border-base shadow-sm overflow-hidden">
+    <div class="border-b border-base">
+      <div class="flex gap-1 px-2 overflow-x-auto -mb-px" role="tablist" aria-label="Secciones del edificio">
+        <button @click="tab='sectores'" type="button" role="tab" id="tab-sectores" aria-controls="panel-sectores"
+                :aria-selected="tab==='sectores'"
+                class="px-3 py-3 text-sm border-b-2 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
+                :class="tab==='sectores' ? 'text-fg-brand border-brand font-bold' : 'text-body-subtle border-transparent hover:text-body font-medium'">
+          <i class="fas fa-bed" aria-hidden="true"></i> Sectores y plazas
+          <span class="badge" :class="tab==='sectores' ? 'badge-info' : 'badge-gray'">{{ ficha.n_sectores }}</span>
+        </button>
+        <button @click="tab='instituciones'" type="button" role="tab" id="tab-instituciones" aria-controls="panel-instituciones"
+                :aria-selected="tab==='instituciones'"
+                class="px-3 py-3 text-sm border-b-2 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
+                :class="tab==='instituciones' ? 'text-fg-brand border-brand font-bold' : 'text-body-subtle border-transparent hover:text-body font-medium'">
+          <i class="fas fa-hospital" aria-hidden="true"></i> Instituciones
+          <span class="badge" :class="tab==='instituciones' ? 'badge-info' : 'badge-gray'">{{ ficha.n_instituciones }}</span>
+        </button>
+        <button @click="tab='relevamientos'" type="button" role="tab" id="tab-relevamientos" aria-controls="panel-relevamientos"
+                :aria-selected="tab==='relevamientos'"
+                class="px-3 py-3 text-sm border-b-2 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
+                :class="tab==='relevamientos' ? 'text-fg-brand border-brand font-bold' : 'text-body-subtle border-transparent hover:text-body font-medium'">
+          <i class="fas fa-clipboard-check" aria-hidden="true"></i> Relevamientos
+          <span class="badge" :class="tab==='relevamientos' ? 'badge-info' : 'badge-gray'">{{ ficha.relevamientos.paginator.count }}</span>
+        </button>
+        {% if ficha.formularios %}
+        <button @click="tab='formularios'" type="button" role="tab" id="tab-formularios" aria-controls="panel-formularios"
+                :aria-selected="tab==='formularios'"
+                class="px-3 py-3 text-sm border-b-2 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
+                :class="tab==='formularios' ? 'text-fg-brand border-brand font-bold' : 'text-body-subtle border-transparent hover:text-body font-medium'">
+          <i class="fas fa-file-lines" aria-hidden="true"></i> Formularios
+        </button>
+        {% endif %}
+        <button @click="tab='datos'" type="button" role="tab" id="tab-datos" aria-controls="panel-datos"
+                :aria-selected="tab==='datos'"
+                class="px-3 py-3 text-sm border-b-2 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
+                :class="tab==='datos' ? 'text-fg-brand border-brand font-bold' : 'text-body-subtle border-transparent hover:text-body font-medium'">
+          <i class="fas fa-location-dot" aria-hidden="true"></i> Datos y ubicación
+        </button>
+      </div>
     </div>
-    <div class="p-5 space-y-4">
+
+    <div x-show="tab==='sectores'" x-cloak role="tabpanel" id="panel-sectores" aria-labelledby="tab-sectores">
+      {% if ficha.sectores %}
+      <div class="divide-y divide-light">
+        {% for grupo in ficha.sectores %}
+        <section>
+          <h2 class="px-5 py-4 text-sm font-bold text-heading">{{ grupo.institucion }}</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse">
+              <thead>
+                <tr class="nodo-thead-row">
+                  <th class="nodo-th">Sector</th>
+                  <th class="nodo-th">Perfil</th>
+                  <th class="nodo-th text-right">Plazas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for sector in grupo.sectores %}
+                <tr class="hover:bg-secondary transition">
+                  <td class="nodo-td font-medium text-heading">{{ sector.nombre }}</td>
+                  <td class="nodo-td">{{ sector.tipo }}</td>
+                  <td class="nodo-td text-right">{{ sector.plazas }}</td>
+                </tr>
+                {% endfor %}
+                <tr>
+                  <td class="nodo-td font-bold text-heading">Total</td>
+                  <td class="nodo-td"></td>
+                  <td class="nodo-td text-right font-bold text-heading">{{ grupo.n_plazas }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        {% endfor %}
+      </div>
+      {% else %}
+      {% include "components/_estado_vacio.html" with icono="fa-bed" titulo="Sin sectores en este edificio" texto="Acá aparecen los sectores activos de las instituciones de tu alcance, con sus plazas." %}
+      {% endif %}
+    </div>
+
+    <div x-show="tab==='instituciones'" x-cloak role="tabpanel" id="panel-instituciones" aria-labelledby="tab-instituciones">
+      {% if ficha.instituciones %}
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="nodo-thead-row">
+              <th class="nodo-th">Institución</th>
+              <th class="nodo-th">Tipo</th>
+              <th class="nodo-th">Estado</th>
+              <th class="nodo-th nodo-col-acciones text-right"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for inst in ficha.instituciones %}
+            <tr class="hover:bg-secondary transition">
+              <td class="nodo-td font-medium text-heading">{% if inst.url %}<a href="{{ inst.url }}" class="text-fg-brand hover:underline">{{ inst.nombre }}</a>{% else %}{{ inst.nombre }}{% endif %}</td>
+              <td class="nodo-td">{{ inst.tipo }}</td>
+              <td class="nodo-td">{{ inst.get_estado_display }}</td>
+              <td class="nodo-td nodo-col-acciones text-right whitespace-nowrap">
+                {% if inst.url_edificio %}
+                <a href="{{ inst.url_edificio }}" class="btn-nodo btn-secondary btn-sm btn-fit" aria-label="Operar el edificio en {{ inst.nombre }}"><i class="fas fa-building" aria-hidden="true"></i> Operar edificio</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if ficha.otras %}<p class="px-5 py-3 text-xs text-body-subtle border-t border-light">y {{ ficha.otras }} más, fuera de tu alcance.</p>{% endif %}
+      {% else %}
+      {% include "components/_estado_vacio.html" with icono="fa-hospital" titulo="Sin instituciones para mostrar" texto="Ninguna institución de tu alcance funciona en este edificio." %}
+      {% endif %}
+    </div>
+
+    <div x-show="tab==='relevamientos'" x-cloak role="tabpanel" id="panel-relevamientos" aria-labelledby="tab-relevamientos">
+      <section aria-labelledby="ultimo-relevamiento-titulo">
+        <div class="px-5 py-4 border-b border-light">
+          <h2 id="ultimo-relevamiento-titulo" class="text-heading font-bold">Último relevamiento</h2>
+        </div>
+        <div class="p-5 space-y-4">
+          <dl class="grid gap-5 sm:grid-cols-3">
+            <div><dt class="text-xs font-semibold uppercase text-body-subtle">Relevado el</dt><dd class="mt-1 text-body">{% if ficha.ultima_fecha %}{{ ficha.ultima_fecha|date:"d/m/Y" }}{% else %}Sin relevar{% endif %}</dd></div>
+            <div><dt class="text-xs font-semibold uppercase text-body-subtle">Estado</dt><dd class="mt-1 text-body">{{ ficha.estado.texto }}</dd></div>
+            {% if ficha.ve_detalle %}
+            <div><dt class="text-xs font-semibold uppercase text-body-subtle">Relevó</dt><dd class="mt-1 text-body">{{ ficha.relevo|default:"—" }}</dd></div>
+            {% endif %}
+          </dl>
+          {% if ficha.ve_detalle %}
+            {% if ficha.observaciones %}
+            {% include "components/_alerta.html" with tono="warning" icono="screwdriver-wrench" titulo="Observaciones" texto=ficha.observaciones role="status" %}
+            {% else %}
+            <p class="text-sm text-body-subtle">El último relevamiento no dejó observaciones.</p>
+            {% endif %}
+          {% elif ficha.ultima_fecha %}
+          <p class="text-sm text-body-subtle">El detalle del relevamiento lo ve quien opera o coordina la institución del edificio.</p>
+          {% else %}
+          <p class="text-sm text-body-subtle">Todavía no se relevó este edificio: el estado aparece con el primer relevamiento realizado.</p>
+          {% endif %}
+        </div>
+      </section>
+      <section class="border-t border-light" aria-labelledby="registro-titulo">
+        <div class="px-5 py-4 border-b border-light">
+          <h2 id="registro-titulo" class="text-heading font-bold">Registro fotográfico</h2>
+          <p class="text-xs text-body-subtle mt-1">Histórico: cada relevamiento agrega su tanda, no pisa la anterior.</p>
+        </div>
+        <div class="p-5">
+          {% if ficha.ultima_fecha and not ficha.ve_detalle and not ficha.eventos %}
+          <p class="text-sm text-body-subtle">El registro fotográfico y el informe de cada relevamiento los ve quien opera o coordina la institución del edificio.</p>
+          {% else %}
+          {% include "components/_linea_tiempo.html" with eventos=ficha.eventos plegable=True vacio_titulo="Todavía no hay relevamientos" vacio_texto="Cuando se releve el edificio, cada relevamiento aparece acá con sus fotos." %}
+          {% endif %}
+        </div>
+        {% include "components/_paginacion.html" with page_obj=ficha.relevamientos entidad="relevamiento" extra_qs="tab=relevamientos" %}
+      </section>
+    </div>
+
+    {# Cambio 625: lo que respondió cada institución de tu alcance en «Crear edificio»; sin respuestas al alcance no aparece. #}
+    {% if ficha.formularios %}
+    <div x-show="tab==='formularios'" x-cloak role="tabpanel" id="panel-formularios" aria-labelledby="tab-formularios">
+      <section aria-labelledby="formularios-titulo">
+        <div class="px-5 py-4 border-b border-light">
+          <h2 id="formularios-titulo" class="text-heading font-bold">Formularios del edificio</h2>
+          <p class="text-xs text-body-subtle mt-1">Lo que respondió cada institución de tu alcance al cargar o vincular el edificio.</p>
+        </div>
+        <div class="divide-y divide-light">
+          {% for grupo in ficha.formularios %}
+          <div class="p-5">
+            <p class="text-sm font-bold text-heading">{{ grupo.institucion.nombre }}</p>
+            {% for respondido in grupo.formularios %}
+            {% include "programas/dispositivos/_formulario_respondido.html" with respondido=respondido ancla_prefijo=respondido.ancla ancla_n="" %}
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+    {% endif %}
+
+    <div x-show="tab==='datos'" x-cloak role="tabpanel" id="panel-datos" aria-labelledby="tab-datos" class="p-5 space-y-4">
       <dl class="grid gap-5 sm:grid-cols-2">
         <div><dt class="text-xs font-semibold uppercase text-body-subtle">Código</dt><dd class="mt-1 text-body">{{ ficha.codigo }}</dd></div>
         <div><dt class="text-xs font-semibold uppercase text-body-subtle">Nombre</dt><dd class="mt-1 text-body">{{ ficha.nombre }}</dd></div>
@@ -52,131 +260,7 @@
       </dl>
       {% include "components/_ubicacion.html" with latitud=ficha.latitud longitud=ficha.longitud compacto=True only %}
     </div>
-  </section>
-
-  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="instituciones-titulo">
-    <div class="px-5 py-4 border-b border-light">
-      <h2 id="instituciones-titulo" class="text-heading font-bold">Instituciones del predio</h2>
-      <p class="text-xs text-body-subtle mt-1">{% if ficha.compartido %}Predio compartido por {{ ficha.n_instituciones }} instituciones.{% else %}Una sola institución en el predio.{% endif %}</p>
-    </div>
-    {% if ficha.instituciones or ficha.otras %}
-    <ul class="p-5 space-y-2 text-sm">
-      {% for inst in ficha.instituciones %}
-      <li class="flex flex-wrap items-center gap-2">
-        {% if inst.url %}<a href="{{ inst.url }}" class="font-medium text-fg-brand hover:underline">{{ inst.nombre }}</a>{% else %}<span class="font-medium text-heading">{{ inst.nombre }}</span>{% endif %}
-        <span class="text-xs text-body-subtle">{{ inst.tipo }} · {{ inst.get_estado_display }}</span>
-      </li>
-      {% endfor %}
-      {% if ficha.otras %}<li class="text-xs text-body-subtle">y {{ ficha.otras }} más</li>{% endif %}
-    </ul>
-    {% else %}
-    <p class="p-5 text-sm text-body-subtle">Ninguna institución de tu alcance funciona en este edificio.</p>
-    {% endif %}
-  </section>
-
-  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="sectores-titulo">
-    <div class="px-5 py-4 border-b border-light">
-      <h2 id="sectores-titulo" class="text-heading font-bold">Sectores</h2>
-      <p class="text-xs text-body-subtle mt-1">Los de las instituciones de tu alcance en este edificio.</p>
-    </div>
-    {% if ficha.sectores %}
-    <div class="divide-y divide-light">
-      {% for grupo in ficha.sectores %}
-      <div>
-        <h3 class="px-5 pt-4 text-sm font-bold text-heading">{{ grupo.institucion }}</h3>
-        <div class="overflow-x-auto">
-          <table class="w-full border-collapse">
-            <thead>
-              <tr class="nodo-thead-row">
-                <th class="nodo-th">Sector</th>
-                <th class="nodo-th">Perfil</th>
-                <th class="nodo-th text-right">Plazas</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for sector in grupo.sectores %}
-              <tr class="hover:bg-secondary transition">
-                <td class="nodo-td font-medium text-heading">{{ sector.nombre }}</td>
-                <td class="nodo-td">{{ sector.tipo }}</td>
-                <td class="nodo-td text-right">{{ sector.plazas }}</td>
-              </tr>
-              {% endfor %}
-              <tr>
-                <td class="nodo-td font-bold text-heading">Total</td>
-                <td class="nodo-td"></td>
-                <td class="nodo-td text-right font-bold text-heading">{{ grupo.n_plazas }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-    {% else %}
-    <p class="p-5 text-sm text-body-subtle">Sin sectores en este edificio.</p>
-    {% endif %}
-  </section>
-
-  {# Cambio 625: lo que respondió cada institución de tu alcance en «Crear edificio»; sin respuestas al alcance no aparece. #}
-  {% if ficha.formularios %}
-  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="formularios-titulo">
-    <div class="px-5 py-4 border-b border-light">
-      <h2 id="formularios-titulo" class="text-heading font-bold">Formularios del edificio</h2>
-      <p class="text-xs text-body-subtle mt-1">Lo que respondió cada institución de tu alcance al cargar o vincular el edificio.</p>
-    </div>
-    <div class="divide-y divide-light">
-      {% for grupo in ficha.formularios %}
-      <div class="p-5">
-        <p class="text-sm font-bold text-heading">{{ grupo.institucion.nombre }}</p>
-        {% for respondido in grupo.formularios %}
-        {% include "programas/dispositivos/_formulario_respondido.html" with respondido=respondido ancla_prefijo=respondido.ancla ancla_n="" %}
-        {% endfor %}
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
-
-  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="ultimo-relevamiento-titulo">
-    <div class="px-5 py-4 border-b border-light">
-      <h2 id="ultimo-relevamiento-titulo" class="text-heading font-bold">Último relevamiento</h2>
-    </div>
-    <div class="p-5 space-y-4">
-      <dl class="grid gap-5 sm:grid-cols-3">
-        <div><dt class="text-xs font-semibold uppercase text-body-subtle">Relevado el</dt><dd class="mt-1 text-body">{% if ficha.ultima_fecha %}{{ ficha.ultima_fecha|date:"d/m/Y" }}{% else %}Sin relevar{% endif %}</dd></div>
-        <div><dt class="text-xs font-semibold uppercase text-body-subtle">Estado</dt><dd class="mt-1 text-body">{{ ficha.estado.texto }}</dd></div>
-        {% if ficha.ve_detalle %}
-        <div><dt class="text-xs font-semibold uppercase text-body-subtle">Relevó</dt><dd class="mt-1 text-body">{{ ficha.relevo|default:"—" }}</dd></div>
-        {% endif %}
-      </dl>
-      {% if ficha.ve_detalle %}
-        {% if ficha.observaciones %}
-        {% include "components/_alerta.html" with tono="warning" icono="screwdriver-wrench" titulo="Observaciones" texto=ficha.observaciones role="status" %}
-        {% else %}
-        <p class="text-sm text-body-subtle">El último relevamiento no dejó observaciones.</p>
-        {% endif %}
-      {% elif ficha.ultima_fecha %}
-      <p class="text-sm text-body-subtle">El detalle del relevamiento lo ve quien opera o coordina la institución del edificio.</p>
-      {% else %}
-      <p class="text-sm text-body-subtle">Todavía no se relevó este edificio: el estado aparece con el primer relevamiento realizado.</p>
-      {% endif %}
-    </div>
-  </section>
-
-  <section class="bg-white rounded-xl border border-base shadow-sm overflow-hidden" aria-labelledby="registro-titulo">
-    <div class="px-5 py-4 border-b border-light">
-      <h2 id="registro-titulo" class="text-heading font-bold">Registro fotográfico</h2>
-      <p class="text-xs text-body-subtle mt-1">Histórico: cada relevamiento agrega su tanda, no pisa la anterior.</p>
-    </div>
-    <div class="p-5">
-      {% if ficha.ultima_fecha and not ficha.ve_detalle and not ficha.eventos %}
-      <p class="text-sm text-body-subtle">El registro fotográfico y el informe de cada relevamiento los ve quien opera o coordina la institución del edificio.</p>
-      {% else %}
-      {% include "components/_linea_tiempo.html" with eventos=ficha.eventos plegable=True vacio_titulo="Todavía no hay relevamientos" vacio_texto="Cuando se releve el edificio, cada relevamiento aparece acá con sus fotos." %}
-      {% endif %}
-    </div>
-    {% include "components/_paginacion.html" with page_obj=ficha.relevamientos entidad="relevamiento" %}
-  </section>
+  </div>
 </div>
 {% endblock %}
 

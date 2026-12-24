@@ -11,7 +11,10 @@ Las cuatro superficies tienen herencia y assets distintos. **No se mezclan.**
 `templates/includes/sidebar/base.html`.
 **Bloques:** `title`, `main-content`, `customJS`.
 
-Se hereda; no se recrean el sidebar ni sus offsets.
+Se hereda; no se recrean el sidebar ni sus offsets. El ancho del sidebar y los offsets del navbar y del contenido van
+**también** en el `class` estático (expandido) y el `:class` es un objeto que los conmuta: sin eso, hasta que arranca Alpine la
+página se dibuja con el sidebar encima (Cambio 677).
+**Volver:** el shell carga `static/custom/js/nodo-volver.js`; ver `componentes/page_header.md`.
 
 El enlace al listado del grupo Dispositivos se llama «Instituciones» (`dispositivos:lista`).
 Le sigue «Edificios» (`dispositivos:edificios`, capacidad `edificio.ver`, subítem con utilidades y
