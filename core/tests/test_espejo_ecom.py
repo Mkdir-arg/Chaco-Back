@@ -5,6 +5,7 @@ No toca la red: arma repositorios de git en una carpeta temporal.
 
 import importlib.util
 import io
+import re
 import shutil
 import subprocess
 import tarfile
@@ -106,13 +107,18 @@ class RecetasDeCopiaTests(SimpleTestCase):
     def test_ninguna_receta_pushea_sin_comprobar_el_commit(self):
         """Con `$merge` vacío, `push origin ${merge}:refs/heads/x` borra la rama de ECOM."""
         recetas = [*sorted((RAIZ / ".claude/commands").glob("pushGitLabecom*.md")), RAIZ / "docs/internal/branching.md"]
+        # El push va adentro del `if` y en la misma línea: un `throw` en la anterior no lo frena si se
+        # pega de a una. Las comillas importan: sin ellas, una salida vacía no se compara como texto.
+        protegido = re.compile(
+            r"""if \((\$LASTEXITCODE -eq 0 -and )?"\$merge" -match '\^\[0-9a-f\]\{40\}\$'\) \{ """
+            r"""git -C \S+ push origin \$\{merge\}:refs/heads/(test|main) \} else \{ throw """
+        )
         pushes = 0
         for receta in recetas:
-            lineas = [linea.strip() for linea in receta.read_text(encoding="utf-8").splitlines()]
-            for numero, linea in enumerate(lineas):
-                if linea.startswith("git") and "push origin ${merge}:" in linea:
+            for linea in receta.read_text(encoding="utf-8").splitlines():
+                if "push origin ${merge}:" in linea:
                     pushes += 1
-                    self.assertIn("$merge -notmatch '^[0-9a-f]{40}$') { throw", lineas[numero - 1], receta.name)
+                    self.assertRegex(linea.strip(), protegido, receta.name)
         self.assertEqual(pushes, 5)
 
 

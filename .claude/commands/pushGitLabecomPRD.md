@@ -67,18 +67,17 @@ Siempre con un commit nuevo sobre la punta de `main`, para que el historial de G
 $punta = git -C $tmpMain rev-parse HEAD
 $merge = python scripts/espejo_ecom.py commit --repo $tmpMain --fuente-repo . --fuente <sha> --padre $punta `
   --mensaje "merge: alinear main con el release <sha>"
-if ($LASTEXITCODE -ne 0 -or $merge -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
+if ($LASTEXITCODE -ne 0 -or "$merge" -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
 git -C $tmpMain rev-parse "${merge}^{tree}"        # igual al árbol probado en ecom/test
 ```
 
 Solo si los dos árboles coinciden:
 
 ```powershell
-if ($merge -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
-git -C $tmpMain push origin ${merge}:refs/heads/main
+if ("$merge" -match '^[0-9a-f]{40}$') { git -C $tmpMain push origin ${merge}:refs/heads/main } else { throw 'No hay commit para copiar: no se pushea' }
 ```
 
-**No saques los `if`:** con `$merge` vacío, ese push borra la rama de producción.
+**No saques el push del `if`:** con `$merge` vacío, ese push borra la rama de producción.
 
 Antes de pushear, `git ls-remote ecom main` tiene que seguir en `$punta`. Con `FRENO` no se
 copia. Un release anterior al Cambio 677 frena siempre: hay que pasar por testing uno nuevo.

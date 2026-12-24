@@ -86,13 +86,12 @@ si este archivo los contradice, mandan ellos.
    ```powershell
    $merge = python scripts/espejo_ecom.py commit --repo $tmp --fuente-repo ../Chaco-mobile --fuente $src `
      --padre $ecomTest --mensaje "merge: alinear test con origin/test $src"
-   if ($LASTEXITCODE -ne 0 -or $merge -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
-   git -C $tmp push origin ${merge}:refs/heads/test   # en $tmp, `origin` ES ECOM
+   if ($LASTEXITCODE -eq 0 -and "$merge" -match '^[0-9a-f]{40}$') { git -C $tmp push origin ${merge}:refs/heads/test } else { throw 'No hay commit para copiar: no se pushea' }   # en $tmp, `origin` ES ECOM
    ```
 
    - **Antes del push**, releé `git -C ../Chaco-mobile ls-remote ecom refs/heads/test`. Si el SHA
      **no coincide** con `$ecomTest`, **PARÁ** (alguien pusheó en el medio) y volvé al paso 2.
-   - **No saques el `if`:** con `$merge` vacío, ese push borra la rama de ECOM.
+   - **No saques el push del `if`:** con `$merge` vacío, ese push borra la rama de ECOM.
    - Con `FRENO` no se copia: se corrige en la rama `test` de GitHub. Si dice «al día», terminá.
    - **Nunca** `push ecom ${src}:refs/heads/test`: llevaría el historial y los archivos internos.
    - Si el clasificador bloquea el push en Bash, correlo por PowerShell o que lo corra el PM.
