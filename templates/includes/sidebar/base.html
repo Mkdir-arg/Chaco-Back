@@ -84,8 +84,8 @@
      @click="sidebarOpen = false"></div>
 
 <!-- ── Sidebar única: overlay móvil + fixed colapsable en escritorio ── -->
-<aside class="fixed inset-y-0 left-0 z-50 flex w-full max-w-xs flex-col transform transition-transform duration-300 sm:max-w-sm lg:max-w-none lg:transition-[width]"
-       :class="[sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0', sidebarCollapsed ? 'lg:w-20' : 'lg:w-72']"
+<aside class="fixed inset-y-0 left-0 z-50 flex w-full max-w-xs flex-col transform -translate-x-full lg:translate-x-0 lg:w-72 transition-transform duration-300 sm:max-w-sm lg:max-w-none lg:transition-[width]"
+       :class="{ 'translate-x-0': sidebarOpen, '-translate-x-full lg:translate-x-0': !sidebarOpen, 'lg:w-20': sidebarCollapsed, 'lg:w-72': !sidebarCollapsed }"
        @keydown.escape.window="sidebarOpen = false"
        style="background: var(--bg-white); border-right: 1px solid var(--border-base);">
 

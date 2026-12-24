@@ -360,18 +360,22 @@ def url_modal_egreso(dispositivo_pk, estadia_pk):
     return f"{url_solapa_estadias(dispositivo_pk)}&egreso={estadia_pk}"
 
 
-def enlaces_de_plaza(dispositivo, estado, acciones, plaza_pk):
+def enlaces_de_plaza(dispositivo, estado, acciones, plaza_pk, edificio_origen=None):
     """`{accion: url}` de las acciones de la plaza que son enlaces, no formularios.
 
     Cada destino es la vista que ya existe y la que decide si deja pasar: la estadía y el legajo
     piden `ciudadano.ver`, el egreso abre el modal de la solapa Estadías (`?tab=estadias&egreso=`) y
     el ingreso abre el asistente con la plaza marcada (`?plaza=`, `plaza_pk`). No consulta nada: la estadía y la persona vienen en el estado.
+
+    Con ``edificio_origen`` (el mapa se está viendo en la página de ese edificio, Cambio 678), el ingreso lleva
+    ``?edificio=`` para volver ahí y el egreso abre su modal en la solapa Estadías de esa misma página.
     """
 
     enlaces = {}
     if ACCION_INGRESAR in acciones:
         url = reverse("dispositivos:ingreso_persona", args=[dispositivo.pk])
-        enlaces[ACCION_INGRESAR] = f"{url}?plaza={plaza_pk}"
+        origen = f"&edificio={edificio_origen}" if edificio_origen else ""
+        enlaces[ACCION_INGRESAR] = f"{url}?plaza={plaza_pk}{origen}"
     if estado.estadia_id is None:
         return enlaces
     if ACCION_VER_ESTADIA in acciones:
@@ -379,7 +383,11 @@ def enlaces_de_plaza(dispositivo, estado, acciones, plaza_pk):
     if ACCION_VER_LEGAJO in acciones:
         enlaces[ACCION_VER_LEGAJO] = reverse("legajos:ciudadano_detalle", args=[estado.ciudadano_id])
     if ACCION_EGRESAR in acciones:
-        enlaces[ACCION_EGRESAR] = url_modal_egreso(dispositivo.pk, estado.estadia_id)
+        if edificio_origen:
+            pagina = reverse("dispositivos:edificio_operativo", args=[dispositivo.pk, edificio_origen])
+            enlaces[ACCION_EGRESAR] = f"{pagina}?tab=estadias&egreso={estado.estadia_id}"
+        else:
+            enlaces[ACCION_EGRESAR] = url_modal_egreso(dispositivo.pk, estado.estadia_id)
     return enlaces
 
 
@@ -453,7 +461,7 @@ def plaza_para_accion(
         "acciones": acciones,
         "bloqueo": bloqueo_del_modal(estado, acciones),
         "reserva": reserva,
-        "enlaces": enlaces_de_plaza(dispositivo, estado, acciones, plaza.pk),
+        "enlaces": enlaces_de_plaza(dispositivo, estado, acciones, plaza.pk, edificio_id),
     }
 
 
@@ -573,12 +581,14 @@ def sectores_con_plazas(
     puede_egresar=False,
     usuario=None,
     edificio_id=None,
+    edificio_origen=None,
     qs_url="",
 ):
     """Todo lo que la pantalla dibuja: sectores activos con su mapa acotado y los totales.
 
     ``edificio_id`` acota además a un edificio (el filtro «Edificio»; la vista ya lo validó contra el alcance, y
-    el alcance se aplica igual). ``qs_url`` antecede a `plaza=` y `editar_plaza=` en los enlaces de las celdas
+    el alcance se aplica igual). ``edificio_origen`` es el edificio en cuya página se dibuja el mapa, adonde vuelven
+    el ingreso y el egreso (`enlaces_de_plaza`). ``qs_url`` antecede a `plaza=` y `editar_plaza=` en los enlaces de las celdas
     (`"tab=sectores&"` cuando el mapa vive en la solapa de la ficha).
 
     Las cifras del encabezado y de cada sector salen de `ocupacion.ocupacion_de_plazas` y
@@ -648,7 +658,7 @@ def sectores_con_plazas(
                     estado,
                     acciones,
                     bloqueo_del_modal(estado, acciones),
-                    enlaces_de_plaza(dispositivo, estado, acciones, plaza.pk),
+                    enlaces_de_plaza(dispositivo, estado, acciones, plaza.pk, edificio_origen),
                     con_reserva_abierta=plaza.pk in reservas,
                     sector_nombre=sector.nombre,
                 )

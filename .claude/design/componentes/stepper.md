@@ -21,6 +21,8 @@ accesible.
 - `paso_actual`: entero base 1. Los anteriores son *hechos*, los posteriores *pendientes*.
 - `url` solo se dibuja como link en los pasos **hechos**: se vuelve atrás, nunca se salta adelante
   (el servidor valida cada paso). Los links entran en el orden de tabulación y tienen foco visible.
+- Ese link y el botón «Anterior» del pie llevan `data-paso-anterior`: retroceder no suma un paso al recorrido de «Volver»
+  (ficha `page_header.md`, «Adónde vuelve»).
 
 ## Qué rinde
 

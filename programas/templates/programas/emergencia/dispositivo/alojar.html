@@ -33,7 +33,7 @@ contesta que la pantalla quedó vieja.{% endcomment %}
       {% for field in form %}{% include "components/_field.html" %}{% endfor %}
     </div>
     <div class="flex justify-between gap-3 mt-6 pt-4 border-t border-light">
-      <a href="{{ url_integrantes }}" class="btn-nodo btn-tertiary btn-base"><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</a>
+      <a href="{{ url_integrantes }}" class="btn-nodo btn-tertiary btn-base" data-paso-anterior><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</a>
       <button type="submit" class="btn-nodo btn-brand btn-base"><i class="fas fa-check" aria-hidden="true"></i> Confirmar familia alojada</button>
     </div>
   </form>

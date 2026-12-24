@@ -49,6 +49,7 @@ from programas.mixins_dispositivos import dispositivo_operable_o_404
 from programas.models import Dispositivo, MomentoFormulario, Plaza
 from programas.services.bitacora import turno_vigente
 from programas.services.dispositivos import puede_en_programa_dispositivos, q_edificios_en_alcance
+from programas.services.edificio_operativo import pantalla_de_origen
 from programas.services.estadias import (
     CAP_ADMITIR,
     CAP_VER_CIUDADANO,
@@ -71,6 +72,7 @@ from programas.services.ocupacion import (
     ocupacion_de_plazas,
     tension_de_ocupacion,
 )
+from programas.urls_seguras import con_parametro
 
 #: Una sola clave de sesión con un estado por dispositivo: `{"<pk>": {...}}`.
 CLAVE_SESION = "ingreso_asistente"
@@ -110,6 +112,7 @@ class IngresoBaseView(LoginRequiredMixin, View):
             messages.error(request, "Solo se puede alojar en un dispositivo activo.")
             return redirect("dispositivos:detalle", pk=self.dispositivo.pk)
         self.usa_plazas = maneja_plazas(self.dispositivo)
+        self.origen = pantalla_de_origen(request.user, self.dispositivo, request.GET.get("edificio", ""))
         return super().dispatch(request, *args, **kwargs)
 
     # ----- Sesión -----------------------------------------------------------------------
@@ -193,12 +196,17 @@ class IngresoBaseView(LoginRequiredMixin, View):
     # ----- Contexto común ---------------------------------------------------------------
 
     def urls(self):
+        """Los pasos y adónde se vuelve. El edificio de origen viaja en la URL, no en la sesión: así no queda pegado
+        al próximo ingreso que se abra desde la institución."""
+
         pk = self.dispositivo.pk
+        # El id ya validado: un `?edificio=` que no vale no sigue viajando por el asistente.
+        origen = f"?edificio={self.origen.edificio_id}" if self.origen.edificio_id else ""
         return {
-            "persona": reverse("dispositivos:ingreso_persona", args=[pk]),
-            "plaza": reverse("dispositivos:ingreso_plaza", args=[pk]),
-            "confirmar": reverse("dispositivos:ingreso_confirmar", args=[pk]),
-            "dispositivo": reverse("dispositivos:detalle", args=[pk]),
+            "persona": reverse("dispositivos:ingreso_persona", args=[pk]) + origen,
+            "plaza": reverse("dispositivos:ingreso_plaza", args=[pk]) + origen,
+            "confirmar": reverse("dispositivos:ingreso_confirmar", args=[pk]) + origen,
+            "origen": self.origen.url,
         }
 
     def eyebrow(self):
@@ -223,6 +231,7 @@ class IngresoBaseView(LoginRequiredMixin, View):
         pasos.append({"etiqueta": "Confirmar", "url": urls["confirmar"]})
         return {
             "dispositivo": self.dispositivo,
+            "nombre_origen": self.origen.nombre,
             "eyebrow": self.eyebrow(),
             "urls": urls,
             "pasos": pasos,
@@ -580,7 +589,7 @@ class IngresoPlazaView(IngresoBaseView):
             for plaza in item["plazas"]:
                 plaza["seleccionada"] = plaza["pk"] == elegida
                 if plaza["pk"] in elegibles:
-                    plaza["url"] = f"{url_plaza}?elegir={plaza['pk']}"
+                    plaza["url"] = con_parametro(url_plaza, "elegir", plaza["pk"])
         contexto = self.contexto(2)
         contexto.update(
             {
@@ -826,7 +835,7 @@ class IngresoConfirmarView(IngresoBaseView):
 
         self.limpiar()
         messages.success(request, f"{estadia.ciudadano.nombre_completo} ingresó a {self.dispositivo.nombre}.")
-        return redirect(self.urls()["dispositivo"])
+        return redirect(self.origen.url)
 
     @archivos_atomicos
     def _confirmar(self, request, estado, form, formulario):

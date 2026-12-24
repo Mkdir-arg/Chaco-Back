@@ -56,6 +56,7 @@ from programas.services.dispositivos import (
     puede_operar_institucion,
     q_edificios_en_alcance,
 )
+from programas.services.edificio_operativo import pantalla_de_origen
 from programas.services.estadias import CAP_VER_CIUDADANO
 from programas.views.ajax_utils import ajax_redirect, is_ajax
 
@@ -150,6 +151,9 @@ class BitacoraTurnoView(DispositivoObjectPermissionMixin, DetailView):
         pedida = parametros.get("corregir", "")
         context["correccion_inicial"] = pedida if pedida in context.get("corregibles_datos", {}) else ""
         context["abrir_modal_corregir"] = bool(context["correccion_inicial"])
+        origen = pantalla_de_origen(usuario, dispositivo, self.request.GET.get("edificio", ""))
+        context["url_volver"] = origen.url
+        context["nombre_origen"] = origen.nombre
         context["migas"] = [
             {"label": "Instituciones", "url": reverse("dispositivos:lista")},
             {"label": dispositivo.nombre, "url": reverse("dispositivos:detalle", args=[dispositivo.pk])},
