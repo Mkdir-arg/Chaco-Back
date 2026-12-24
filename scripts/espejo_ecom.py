@@ -122,7 +122,10 @@ def main(argv=None):
             print(arbol_limpio(args.repo, args.fuente))
         elif args.modo == "commit":
             commit = crear_commit(args.repo, args.fuente_repo, args.fuente, args.padre, args.mensaje)
-            print(commit or "al día: el árbol ya es el mismo, no hay nada que copiar")
+            if commit:
+                print(commit)
+            else:  # stdout queda solo para el SHA: es lo que se pushea.
+                print("al día: el árbol ya es el mismo, no hay nada que copiar", file=sys.stderr)
         else:
             hallazgos = revisar_directorio(args.dir)
             for ruta in hallazgos:

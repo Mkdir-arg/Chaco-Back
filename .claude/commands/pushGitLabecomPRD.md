@@ -39,7 +39,10 @@ entonces, y lo que se lleva a producción es lo que se probó.
    runbook de rollback (Anexo D de `docs/internal/processes.md`) y el dump previo de ECOM.
 5. **Clon superficial de `ecom/main`** en `$tmpMain` (`git clone --depth=5 --branch main`). Si hay
    commits de ellos con cambios que no tenemos, PARÁ. El release que está hoy en producción
-   sale del asunto de nuestra última copia («merge: alinear main con el release `<sha>`»).
+   sale del asunto de nuestra última copia («merge: alinear main con el release `<sha>`»). Si no
+   aparece, `git -C $tmpMain fetch --deepen=50` y repetí. La primera vez puede no existir: vale el
+   último commit de `ecom/main` que esté en nuestro `main` (`git merge-base --is-ancestor <commit>
+   origin/main`). Si tampoco hay, PARÁ.
 
 ## Confirmación (dos, no una)
 
@@ -64,9 +67,18 @@ Siempre con un commit nuevo sobre la punta de `main`, para que el historial de G
 $punta = git -C $tmpMain rev-parse HEAD
 $merge = python scripts/espejo_ecom.py commit --repo $tmpMain --fuente-repo . --fuente <sha> --padre $punta `
   --mensaje "merge: alinear main con el release <sha>"
+if ($LASTEXITCODE -ne 0 -or $merge -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
 git -C $tmpMain rev-parse "${merge}^{tree}"        # igual al árbol probado en ecom/test
+```
+
+Solo si los dos árboles coinciden:
+
+```powershell
+if ($merge -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
 git -C $tmpMain push origin ${merge}:refs/heads/main
 ```
+
+**No saques los `if`:** con `$merge` vacío, ese push borra la rama de producción.
 
 Antes de pushear, `git ls-remote ecom main` tiene que seguir en `$punta`. Con `FRENO` no se
 copia. Un release anterior al Cambio 677 frena siempre: hay que pasar por testing uno nuevo.

@@ -658,8 +658,8 @@ class ContratosDeApiTests(SimpleTestCase):
 class ContratosDelRepoTests(SimpleTestCase):
     """RED-24: las condiciones de cierre del repo dejan de correr solo en una máquina.
 
-    `compile_templates`, `requerimientos.py --check` y `design_audit` vivían en el hook de
-    el editor y en la cabeza de quien desarrolla: un cambio hecho desde un IDE o desde la
+    `compile_templates`, `requerimientos.py --check` y `design_audit` vivían en el hook del
+    editor y en la cabeza de quien desarrolla: un cambio hecho desde un IDE o desde la
     web de GitHub no pasaba por ninguno. `collectstatic` no corría nunca en el CI, y es el
     que produce el 500 más caro del sistema («Missing staticfiles manifest entry»).
     """

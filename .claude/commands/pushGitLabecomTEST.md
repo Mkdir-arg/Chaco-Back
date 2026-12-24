@@ -115,10 +115,12 @@ documentos se contradicen, mandan ellos.
    $punta = git -C $tmp rev-parse HEAD
    $merge = python scripts/espejo_ecom.py commit --repo $tmp --fuente-repo . --fuente <sha> --padre $punta `
      --mensaje "merge: alinear test con el release <sha>"
+   if ($LASTEXITCODE -ne 0 -or $merge -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
    git -C $tmp push origin ${merge}:refs/heads/test
    ```
 
-   El script imprime el SHA del commit y no pushea. Si sale con `FRENO`, no se copia: se saca
+   El script imprime el SHA del commit y no pushea. **No saques el `if`:** con `$merge` vacío, ese
+   push borra la rama de ECOM. Si sale con `FRENO`, no se copia: se saca
    la mención en `development` y se publica otro release. Si dice «al día», no hay nada que
    pushear. **Nunca** `git push ecom main:test`: llevaría el historial.
 

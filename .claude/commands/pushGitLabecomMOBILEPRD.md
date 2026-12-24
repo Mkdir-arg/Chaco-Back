@@ -84,9 +84,18 @@ empezar desde las comprobaciones.
 ```powershell
 $merge = python scripts/espejo_ecom.py commit --repo $tmpMain --fuente-repo ../Chaco-mobile --fuente $src `
   --padre $ecomMain --mensaje "merge: alinear main con origin/main $src"
+if ($LASTEXITCODE -ne 0 -or $merge -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
 git -C $tmpMain rev-parse "${merge}^{tree}"   # igual al árbol de ecom/test
+```
+
+Solo si los dos árboles coinciden:
+
+```powershell
+if ($merge -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
 git -C $tmpMain push origin ${merge}:refs/heads/main   # en $tmpMain, `origin` ES ECOM
 ```
+
+**No saques los `if`:** con `$merge` vacío, ese push borra la rama de producción.
 
 Con `FRENO` no se copia. **Nunca** `push ecom ${src}:refs/heads/main`: llevaría el historial.
 

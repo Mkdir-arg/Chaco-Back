@@ -10,6 +10,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 import yaml
@@ -85,6 +86,10 @@ class CopiaTests(SimpleTestCase):
         sha = self._commit(self.fuente, {"app.js": "viejo", "CLAUDE.md": "reglas"}, "docs")
 
         self.assertIsNone(self._copiar(sha))
+        args = ["commit", "--repo", str(self.ecom), "--fuente-repo", str(self.fuente), "--fuente", sha]
+        with redirect_stdout(io.StringIO()) as salida, redirect_stderr(io.StringIO()):
+            espejo.main([*args, "--padre", self.padre, "--mensaje", "merge"])
+        self.assertEqual(salida.getvalue(), "")
 
     def test_el_arbol_de_produccion_se_compara_con_el_de_testing(self):
         """La copia a `main` exige el árbol que se probó en `test`."""
@@ -95,6 +100,20 @@ class CopiaTests(SimpleTestCase):
         self.assertEqual(
             espejo.arbol_limpio(self.fuente, sha), self._git(self.ecom, "rev-parse", f"{commit}^{{tree}}").strip()
         )
+
+
+class RecetasDeCopiaTests(SimpleTestCase):
+    def test_ninguna_receta_pushea_sin_comprobar_el_commit(self):
+        """Con `$merge` vacío, `push origin ${merge}:refs/heads/x` borra la rama de ECOM."""
+        recetas = [*sorted((RAIZ / ".claude/commands").glob("pushGitLabecom*.md")), RAIZ / "docs/internal/branching.md"]
+        pushes = 0
+        for receta in recetas:
+            lineas = [linea.strip() for linea in receta.read_text(encoding="utf-8").splitlines()]
+            for numero, linea in enumerate(lineas):
+                if linea.startswith("git") and "push origin ${merge}:" in linea:
+                    pushes += 1
+                    self.assertIn("$merge -notmatch '^[0-9a-f]{40}$') { throw", lineas[numero - 1], receta.name)
+        self.assertEqual(pushes, 5)
 
 
 @unittest.skipUnless(shutil.which("git") and (RAIZ / ".git").exists(), "hace falta el repositorio de git")

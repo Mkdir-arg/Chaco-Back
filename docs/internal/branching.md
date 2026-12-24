@@ -88,6 +88,7 @@ Del otro lado **no** es un repo pasivo: tiene CI/CD propio.
   git clone --depth=1 --branch test <url-ecom> $tmp
   $punta = git -C $tmp rev-parse HEAD
   $merge = python scripts/espejo_ecom.py commit --repo $tmp --fuente-repo . --fuente <sha> --padre $punta --mensaje "merge: ..."
+  if ($LASTEXITCODE -ne 0 -or $merge -notmatch '^[0-9a-f]{40}$') { throw 'No hay commit para copiar: no se pushea' }
   git -C $tmp push origin ${merge}:refs/heads/test
   ```
 
