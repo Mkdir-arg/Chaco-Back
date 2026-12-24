@@ -52,6 +52,12 @@ class VolverAlEdificioTests(BaseIngreso):
                 self.assertContains(self._volver(url + self.desde), f'<a href="{self.url_edificio}" data-volver')
                 self.assertContains(self._volver(url), f'<a href="{self.url_institucion}" data-volver')
 
+    def test_buscar_en_llegadas_no_pierde_el_edificio(self):
+        url = reverse("dispositivos:emergencia_llegadas", args=[self.cis.pk])
+        campo = f'<input type="hidden" name="edificio" value="{self.edificio.pk}">'
+        self.assertContains(self._volver(url + self.desde), campo, html=True)
+        self.assertNotContains(self._volver(url), 'name="edificio"')
+
     def test_un_edificio_que_no_es_de_la_institucion_vuelve_a_la_institucion(self):
         ajeno = Edificio.objects.create(codigo="ED-AJENO", nombre="Ajeno")
         for pedido in (str(ajeno.pk), "999999", "x", "²", "", "9" * 40):

@@ -370,7 +370,7 @@ class VolverDelInformeTests(BaseFicha):
     def test_el_informe_vuelve_a_la_ficha_del_edificio(self):
         respuesta = self._cliente(self.admin).get(self.informe, {"edificio": self.predio.pk})
 
-        self.assertEqual(respuesta.context["volver_url"], _url(self.predio))
+        self.assertEqual(respuesta.context["volver_url"], f"{_url(self.predio)}?tab=relevamientos")
         self.assertEqual(respuesta.context["volver_label"], "Predio Resistencia")
 
     def test_revisado_vuelve_al_informe_conservando_el_edificio(self):

@@ -79,7 +79,7 @@
                         class="tab-button px-3 py-3 text-sm border-b-2 transition flex items-center gap-1 shrink-0 whitespace-nowrap {% if forloop.first %}text-fg-brand border-brand font-bold{% else %}text-body-subtle border-transparent hover:text-body font-medium{% endif %}">
                     <i class="fas fa-{{ solapa.icono }}" aria-hidden="true"></i> {{ solapa.nombre }}
                     {% if solapa.badge %}
-                    <span class="badge {% if forloop.first %}badge-info{% else %}badge-gray{% endif %}"{% if solapa.badge.title %} title="{{ solapa.badge.title }}"{% endif %}>{% if solapa.badge.tipo == 'numero' %}{{ solapa.badge.valor }}{% else %}{{ solapa.badge.title|default:"Con novedades" }}{% endif %}</span>
+                    <span class="badge {% if forloop.first %}badge-info{% else %}badge-gray{% endif %}"{% if solapa.badge.title %} title="{{ solapa.badge.title }}"{% endif %}>{% if solapa.badge.tipo == 'numero' %}{{ solapa.badge.valor }}{% if solapa.badge.title %} · {{ solapa.badge.title }}{% endif %}{% else %}{{ solapa.badge.title|default:"Con novedades" }}{% endif %}</span>
                     {% endif %}
                 </button>
                 {% endfor %}

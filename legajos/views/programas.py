@@ -37,12 +37,7 @@ class ProgramaListView(CapacidadRequeridaMixin, LoginRequiredMixin, ListView):
 class ProgramaDetailView(CapacidadRequeridaMixin, LoginRequiredMixin, DetailView):
     capacidades_requeridas = "ciudadano.ver"
     """
-    Vista detallada de un programa con 5 solapas operativas:
-    1. Dashboard Ejecutivo
-    2. Bandeja de Derivaciones
-    3. Ciudadanos en Atención
-    4. Instituciones Participantes
-    5. Indicadores
+    Vista detallada de un programa con tres solapas: Derivaciones, Acompañamientos e Instituciones.
     """
     model = Programa
     template_name = "legajos/programas/programa_detail.html"
@@ -55,34 +50,13 @@ class ProgramaDetailView(CapacidadRequeridaMixin, LoginRequiredMixin, DetailView
         # DEPRECATED: operativa institucional legacy retirada con models_institucional.
         context.update(
             {
-                "legacy_programa_operativa_deprecated": True,
                 "total_instituciones": 0,
                 "total_derivaciones_pendientes": 0,
-                "total_casos_activos": 0,
-                "total_casos_totales": 0,
                 "derivaciones_ciudadanos": [],
                 "derivaciones_institucionales": [],
                 "instituciones": [],
-                "casos_activos": [],
                 "acompanamientos": [],
                 "total_acompanamientos_activos": 0,
-                "stats_ciudadanos": {
-                    "pendientes": 0,
-                    "aceptadas": 0,
-                    "rechazadas": 0,
-                },
-                "stats_acompanamientos": {
-                    "activos": 0,
-                    "seguimiento": 0,
-                    "cerrados": 0,
-                    "bajas": 0,
-                },
-                "total_derivaciones": 0,
-                "tasa_aceptacion": 0,
-                "top_instituciones": [],
-                "max_casos_institucion": 0,
-                "ultimas_derivaciones": [],
-                "promedio_casos_institucion": 0,
                 "total_acompanamientos_totales": InscripcionPrograma.objects.filter(programa=programa).count(),
                 "es_superadmin": self.request.user.is_superuser,
             }

@@ -68,7 +68,7 @@
     {% include "components/_stat_card.html" with etiqueta="Plazas" valor=ficha.n_plazas icono="fa-bed" tono="brand" nota="En los sectores de tu alcance" variante="tablero" only %}
     {% include "components/_stat_card.html" with etiqueta="Sectores" valor=ficha.n_sectores icono="fa-layer-group" tono="brand" nota="Activos, de tu alcance" variante="tablero" only %}
     {% include "components/_stat_card.html" with etiqueta="Instituciones" valor=ficha.n_instituciones icono="fa-hospital" tono="brand" nota="Que funcionan en el edificio" variante="tablero" only %}
-    {% include "components/_stat_card.html" with etiqueta="Relevamientos" valor=ficha.relevamientos.paginator.count icono="fa-clipboard-check" tono="brand" nota="Sin contar los cancelados" variante="tablero" only %}
+    {% include "components/_stat_card.html" with etiqueta="Relevamientos" valor=ficha.relevamientos.paginator.count icono="fa-clipboard-check" tono="brand" nota="Los que podés ver, sin los cancelados" variante="tablero" only %}
   </div>
 
   {# ===== Solapas ===== #}

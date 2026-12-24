@@ -351,12 +351,16 @@ def _con_bajas(url, request):
     return f"{url}{separador}inactivos=1&{urlencode(pedidos)}"
 
 
-def url_modal_egreso(dispositivo_pk, estadia_pk):
+def url_modal_egreso(dispositivo_pk, estadia_pk, edificio_origen=None):
     """El detalle del dispositivo con el modal de egreso de esa estadía abierto (`?tab=estadias&egreso=`).
 
-    Lo comparten la solapa Estadías y el menú de la plaza ocupada del mapa: un solo armado del enlace.
+    Lo comparten la solapa Estadías y el menú de la plaza ocupada del mapa: un solo armado del enlace. Con
+    ``edificio_origen`` es la solapa Estadías de la página de ese edificio.
     """
 
+    if edificio_origen:
+        pagina = reverse("dispositivos:edificio_operativo", args=[dispositivo_pk, edificio_origen])
+        return f"{pagina}?tab=estadias&egreso={estadia_pk}"
     return f"{url_solapa_estadias(dispositivo_pk)}&egreso={estadia_pk}"
 
 
@@ -383,11 +387,7 @@ def enlaces_de_plaza(dispositivo, estado, acciones, plaza_pk, edificio_origen=No
     if ACCION_VER_LEGAJO in acciones:
         enlaces[ACCION_VER_LEGAJO] = reverse("legajos:ciudadano_detalle", args=[estado.ciudadano_id])
     if ACCION_EGRESAR in acciones:
-        if edificio_origen:
-            pagina = reverse("dispositivos:edificio_operativo", args=[dispositivo.pk, edificio_origen])
-            enlaces[ACCION_EGRESAR] = f"{pagina}?tab=estadias&egreso={estado.estadia_id}"
-        else:
-            enlaces[ACCION_EGRESAR] = url_modal_egreso(dispositivo.pk, estado.estadia_id)
+        enlaces[ACCION_EGRESAR] = url_modal_egreso(dispositivo.pk, estado.estadia_id, edificio_origen)
     return enlaces
 
 

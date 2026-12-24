@@ -597,7 +597,8 @@ class RelevamientoInformeView(LoginRequiredMixin, TemplateView):
             # La misma regla que abre la ficha: sin `edificio.ver` o fuera de alcance no hay edificio y se sigue de largo.
             edificio = edificios_visibles(user, situacion=SITUACION_TODOS).filter(pk=pk).only("id", "nombre").first()
             if edificio is not None:
-                return reverse("dispositivos:edificio_detalle", args=[edificio.pk]), edificio.nombre
+                url = reverse("dispositivos:edificio_detalle", args=[edificio.pk])
+                return f"{url}?tab=relevamientos", edificio.nombre
         if puede_en_programa_dispositivos(user, CAP_ASIGNAR):
             return _url_lista(params.get(PARAMETRO_VOLVER, "")), "Relevamientos"
         return reverse("dispositivos:lista"), "Dispositivos"
