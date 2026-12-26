@@ -28,10 +28,10 @@ entonces, y lo que se lleva a producción es lo que se probó.
    - `git rev-parse <sha>^{tree}`.
    - **Los dos árboles tienen que ser idénticos.** Si no, se probó otra cosa: PARÁ.
 2. **Que el `release-gate` de ese SHA esté en verde.**
-   `gh run list --repo Mkdir-arg/Chaco-Back --workflow=release-gate.yml --limit 10`: el
+   `gh run list --repo I-CORE-TEC/Chaco-Back --workflow=release-gate.yml --limit 10`: el
    título de cada corrida lleva el SHA (`Release gate <sha>`), así que confirmá que la
    verde es **la de este release** y no la de otro. Sin corrida para ese SHA, corré el gate
-   (`gh workflow run release-gate.yml --repo Mkdir-arg/Chaco-Back --ref development -f sha=<sha>`)
+   (`gh workflow run release-gate.yml --repo I-CORE-TEC/Chaco-Back --ref development -f sha=<sha>`)
    y esperá a que termine.
 3. **Que alguien haya verificado testing.** Preguntá **qué** se probó, **quién** y **cuándo**.
    Si la respuesta es «no lo miró nadie», el procedimiento termina acá.

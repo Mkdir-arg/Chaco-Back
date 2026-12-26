@@ -1,7 +1,7 @@
 # Protección de `development` y `main` (rulesets)
 
 Hasta el 04-oct-2026 `CLAUDE.md` decía «Gates de CI… Bloquean el merge» y no era
-cierto: `gh api repos/Mkdir-arg/Chaco-Back/rulesets` devolvía `[]` y
+cierto: `gh api repos/I-CORE-TEC/Chaco-Back/rulesets` devolvía `[]` y
 `branches/development/protection` devolvía `404`. Un PR en rojo se mergeaba con el
 botón normal, y un `git push origin development` entraba sin disparar ningún
 workflow de verificación —todos son `on: pull_request`— pero **sí** disparaba
@@ -23,17 +23,17 @@ cree: un automatismo con permiso para escribir rulesets puede borrarlos.
 Desde la raíz del repo, con una cuenta con permiso de administración:
 
 ```bash
-gh api repos/Mkdir-arg/Chaco-Back/rulesets -X POST \
+gh api repos/I-CORE-TEC/Chaco-Back/rulesets -X POST \
   --input docs/internal/rulesets/ruleset-development.json
 
-gh api repos/Mkdir-arg/Chaco-Back/rulesets -X POST \
+gh api repos/I-CORE-TEC/Chaco-Back/rulesets -X POST \
   --input docs/internal/rulesets/ruleset-main.json
 ```
 
 Verificación (tiene que listar los dos, en `active`):
 
 ```bash
-gh api repos/Mkdir-arg/Chaco-Back/rulesets --jq '.[] | "\(.id)\t\(.name)\t\(.enforcement)"'
+gh api repos/I-CORE-TEC/Chaco-Back/rulesets --jq '.[] | "\(.id)\t\(.name)\t\(.enforcement)"'
 ```
 
 Y la prueba de que de verdad frenan:
@@ -50,9 +50,9 @@ Un ruleset ya creado se actualiza por `id` (no se borra y se recrea: perdería e
 historial de bypass):
 
 ```bash
-ID=$(gh api repos/Mkdir-arg/Chaco-Back/rulesets --jq '.[] | select(.name=="development protegida") | .id')
+ID=$(gh api repos/I-CORE-TEC/Chaco-Back/rulesets --jq '.[] | select(.name=="development protegida") | .id')
 
-gh api repos/Mkdir-arg/Chaco-Back/rulesets/$ID -X PUT \
+gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT \
   --input docs/internal/rulesets/ruleset-development.json
 ```
 
@@ -60,8 +60,8 @@ Para aflojarlo en una emergencia **sin borrarlo**, pasarlo a `evaluate` (registr
 pero no bloquea) y volverlo a `active` apenas se resuelve:
 
 ```bash
-gh api repos/Mkdir-arg/Chaco-Back/rulesets/$ID -X PUT -f enforcement=evaluate
-gh api repos/Mkdir-arg/Chaco-Back/rulesets/$ID -X PUT -f enforcement=active
+gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT -f enforcement=evaluate
+gh api repos/I-CORE-TEC/Chaco-Back/rulesets/$ID -X PUT -f enforcement=active
 ```
 
 ## 3. Qué dice cada uno y por qué

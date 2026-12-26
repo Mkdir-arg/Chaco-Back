@@ -1,4 +1,4 @@
-# Referencia — repo `Mkdir-arg/Chaco`
+# Referencia — repo `I-CORE-TEC/Chaco-Back`
 
 Material histórico traído del repositorio real para usar como **referencia**. Esta
 carpeta no es parte del entregable ni define el diseño vigente: contrastar siempre

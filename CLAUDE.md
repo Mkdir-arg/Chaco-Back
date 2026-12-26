@@ -389,7 +389,7 @@ en la skill [`gates-ci`](.claude/skills/gates-ci/SKILL.md).
 
 ## Gestión en GitHub
 
-- El repo en GitHub es **`Mkdir-arg/Chaco-Back`**: usar `--repo Mkdir-arg/Chaco-Back`
+- El repo en GitHub es **`I-CORE-TEC/Chaco-Back`**: usar `--repo I-CORE-TEC/Chaco-Back`
   en todo comando `gh` (el nombre viejo devuelve vacío en silencio).
 - El trabajo se organiza en Issues con el modelo: **Épica → Análisis → Sub-issues**.
 - Al crear issues, se dejan en **Backlog**. El Project #1 los auto-mueve a "Ready" al

@@ -1,5 +1,5 @@
 site_name: Chaco — Seguimiento de desarrollo
-site_url: https://Mkdir-arg.github.io/Chaco-Back/
+site_url: https://i-core-tec.github.io/Chaco-Back/
 docs_dir: docs/client
 site_dir: site
 
@@ -137,4 +137,4 @@ nav:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/Mkdir-arg/Chaco
+      link: https://github.com/I-CORE-TEC/Chaco-Back

@@ -58,7 +58,7 @@ git ls-remote ecom main test
 { grep -h "^# Cambio \|^🟢 \*\*HECHO\|^🟡" docs/internal/requerimientos.md; ls docs/internal/requerimientos/*.md | sort -V | xargs grep -h "^# Cambio \|^🟢 \*\*HECHO\|^🟡"; } | tail -30
 
 # Análisis y QA no dejan commits: los issues sí
-gh issue list --repo Mkdir-arg/Chaco-Back --search "created:>=AAAA-MM-DD" --limit 50
+gh issue list --repo I-CORE-TEC/Chaco-Back --search "created:>=AAAA-MM-DD" --limit 50
 ```
 
 Fuentes que **no** están en el repo y hay que preguntar: apertura y soporte de

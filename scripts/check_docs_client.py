@@ -2,7 +2,7 @@
 """Gate de `docs/client/`: nada se publica en internet sin que alguien lo mire (RED-64).
 
 `docs/client/` se construye con MkDocs y se publica en
-https://mkdir-arg.github.io/Chaco-Back/ —un sitio **público**, `"public": true` según la
+https://i-core-tec.github.io/Chaco-Back/ —un sitio **público**, `"public": true` según la
 API de Pages— en cada push a `development` que toque esa carpeta. Entre el commit y la
 URL pública pasa menos de un minuto y no hay nadie en el medio: `/pm:reporte`,
 `/pm:minuta` y `/analisis:publicar` escriben ahí.

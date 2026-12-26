@@ -7,7 +7,7 @@ Actuá como el **PM Assistant de Chaco**. Leé y seguí `PM.md` (raíz, fuente d
 verdad). **Solo lectura sobre GitHub.**
 
 1. **Definí el período** (si no vino: el sprint actual) y levantá los datos:
-   - Project #1 e issues de `Mkdir-arg/Chaco` (`gh`): qué épicas/análisis/tasks
+   - Project #1 e issues de `I-CORE-TEC/Chaco-Back` (`gh`): qué épicas/análisis/tasks
      se crearon, definieron o cerraron en el período.
    - Horas reales: `docs/client/sprints/sprint-NNN-consumo-horas.md`.
    - Asunciones a confirmar pendientes en los análisis activos.
