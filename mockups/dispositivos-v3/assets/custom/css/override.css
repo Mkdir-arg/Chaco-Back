@@ -1,0 +1,124 @@
+/* Override CSS — Phase 1 Visual Update (CHACO Design System) */
+
+/* Brand colors — replace legacy arg-azul with CHACO brand */
+.bg-arg-azul {
+    background: var(--gradient-brand) !important;
+    border-color: transparent !important;
+}
+
+.bg-arg-secundario {
+    background-color: var(--bg-brand-strong) !important;
+}
+
+.hover\:bg-arg-secundario:hover {
+    background-color: var(--bg-brand-strong) !important;
+}
+
+/* Font — CHACO brand font: Manrope */
+body {
+    font-family: var(--font-sans) !important;
+}
+
+/* Body background — clean canvas gray */
+html, body {
+    min-height: 100vh !important;
+    background: var(--bg-secondary) !important;
+    background-attachment: unset !important;
+}
+
+/* Botones primarios — CHACO brand gradient */
+.btn-primary {
+    background: var(--gradient-brand) !important;
+    border-color: transparent !important;
+    color: var(--text-white) !important;
+    border-radius: var(--rounded-full) !important;
+}
+
+.btn-primary:hover {
+    filter: brightness(0.93) !important;
+    border-color: transparent !important;
+}
+
+/* Asegurar que las tarjetas tengan el estilo correcto */
+.card {
+    border-radius: var(--rounded-xl) !important;
+    box-shadow: var(--shadow-sm) !important;
+}
+
+/* Mejorar la apariencia de los formularios */
+.form-control {
+    border-radius: var(--rounded-lg) !important;
+    border: 1px solid var(--border-base) !important;
+}
+
+.form-control:focus {
+    border-color: var(--border-brand) !important;
+    box-shadow: var(--ring-brand) !important;
+}
+
+/* Asegurar que los colores de estado se vean correctamente */
+.text-success {
+    color: var(--text-fg-success) !important;
+}
+
+.text-danger {
+    color: var(--text-fg-danger) !important;
+}
+
+.text-warning {
+    color: var(--text-fg-warning-subtle) !important;
+}
+
+.text-info {
+    color: var(--text-fg-info) !important;
+}
+
+/* Mejorar la apariencia de las tablas */
+.table {
+    border-radius: var(--rounded-lg) !important;
+    overflow: hidden !important;
+}
+
+.table th {
+    background-color: var(--bg-secondary) !important;
+    font-weight: 600 !important;
+    color: var(--text-body) !important;
+}
+
+/* Mejorar la responsividad */
+@media (max-width: 1024px) {
+    .lg\:pl-72 {
+        padding-left: 0 !important;
+    }
+    
+    .lg\:pl-20 {
+        padding-left: 0 !important;
+    }
+}
+
+/* Asegurar que los elementos de Alpine.js funcionen correctamente */
+[x-cloak] {
+    display: none !important;
+}
+
+/* Mejorar la apariencia de los dropdowns */
+.dropdown-menu {
+    border-radius: var(--rounded-lg) !important;
+    box-shadow: var(--shadow-md) !important;
+}
+
+/* Asegurar que los modales se vean correctamente */
+.modal-content {
+    border-radius: var(--rounded-xl) !important;
+    border: none !important;
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--border-base) !important;
+    border-radius: var(--rounded-xl) var(--rounded-xl) 0 0 !important;
+}
+
+.modal-footer {
+    border-top: 1px solid var(--border-base) !important;
+    border-radius: 0 0 var(--rounded-xl) var(--rounded-xl) !important;
+}

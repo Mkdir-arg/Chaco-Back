@@ -1,0 +1,32 @@
+/* NODO Design System — Stat card, variante «tablero»
+   Contrato: templates/components/_stat_card.html (`variante="tablero"`).
+   Es la versión grande, para tableros y pantallas de inicio de programa; la chica
+   (sin variante) vive en utilidades de Tailwind y no pasa por acá. */
+
+.nodo-stat-tablero .nodo-stat-tablero-ico {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    font-size: 20px;
+}
+
+.nodo-stat-tablero .nodo-stat-tablero-ico:not([class*="bg-"]) {
+    background: var(--gradient-brand);
+    color: var(--text-white);
+}
+
+.nodo-stat-tablero .nodo-stat-tablero-valor {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+/* Celular (< 480 px): dos tarjetas por fila dejan ~40 px al rótulo junto a la caja de 52 px y
+   «Disponibles» queda tapada. La caja pasa arriba y el rótulo ocupa todo el ancho de la tarjeta. */
+@media (max-width: 479.98px) {
+    .nodo-stat-tablero .nodo-stat-tablero-cab {
+        flex-direction: column-reverse;
+        align-items: flex-start;
+        gap: 8px;
+    }
+}
