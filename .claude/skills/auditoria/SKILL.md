@@ -49,7 +49,7 @@ juez); los auditores son subagentes `chaco-auditor`.
 
 ## El hook
 
-`gh pr merge` de un PR de `Mkdir-arg/Chaco-Back` contra `development` pasa solo si el PR tiene un
+`gh pr merge` de un PR de `I-CORE-TEC/Chaco-Back` contra `development` pasa solo si el PR tiene un
 comentario con `<!-- auditoria-chaco veredicto=APPROVE sha=<head> -->` y, si el comando trae
 `--match-head-commit`, ese SHA coincide. Si `gh` no responde, también frena.
 

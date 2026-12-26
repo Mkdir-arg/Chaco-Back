@@ -17,7 +17,7 @@ MB=$(git merge-base origin/development "$HEAD_SHA"); WT="$RAIZ/.claude/worktrees
 ## 1. Resolver el PR
 
 ```bash
-gh pr view <N> --repo Mkdir-arg/Chaco-Back --json number,state,baseRefName,headRefOid,headRefName,files
+gh pr view <N> --repo I-CORE-TEC/Chaco-Back --json number,state,baseRefName,headRefOid,headRefName,files
 git fetch origin development "+pull/<N>/head:refs/remotes/origin/pr/<N>"
 ```
 
@@ -29,7 +29,7 @@ terminá. Anotá `headRefOid`: es el `HEAD_SHA` del prólogo.
 Igual que el hook: primero los marcadores **de este head**; si no hay, el último de todos.
 
 ```bash
-gh pr view "$N" --repo Mkdir-arg/Chaco-Back --json comments --jq '.comments[].body' \
+gh pr view "$N" --repo I-CORE-TEC/Chaco-Back --json comments --jq '.comments[].body' \
   | grep -oE 'auditoria-chaco veredicto=(APPROVE|CHANGES_NEEDED) sha=[0-9a-f]{40}' > <scratchpad>/marcadores-$N.txt
 grep "sha=$HEAD_SHA" <scratchpad>/marcadores-$N.txt | tail -1          # veredicto de este head
 tail -1 <scratchpad>/marcadores-$N.txt | sed -E 's/.*veredicto=([A-Z_]+) sha=([0-9a-f]{40})/\1 \2/'   # último: VEREDICTO OLD
@@ -91,7 +91,7 @@ El modelo lo fija el agente. Las rúbricas se leen de `CHECKOUT` (el del juez) y
 rutas ya resueltas:
 
 ```
-Modo: pr. PR #<N> de Mkdir-arg/Chaco-Back, head <HEAD_SHA>, base development (merge-base <MB>).
+Modo: pr. PR #<N> de I-CORE-TEC/Chaco-Back, head <HEAD_SHA>, base development (merge-base <MB>).
 Diff: <scratchpad>/pr-<N>.diff · Archivos: <scratchpad>/pr-<N>-archivos.txt
 Código del head: worktree <WT> (citá las líneas de ahí).
 Rúbricas, leelas enteras con Read: <ver abajo>.
@@ -126,8 +126,8 @@ Escribí el comentario en `<scratchpad>/auditoria-pr-<N>.md` con `plantillas/com
 con el SHA **literal** en el marcador, y publicalo:
 
 ```bash
-gh pr comment "$N" --repo Mkdir-arg/Chaco-Back --body-file <scratchpad>/auditoria-pr-$N.md
-gh pr view "$N" --repo Mkdir-arg/Chaco-Back --json comments --jq '.comments[].body' \
+gh pr comment "$N" --repo I-CORE-TEC/Chaco-Back --body-file <scratchpad>/auditoria-pr-$N.md
+gh pr view "$N" --repo I-CORE-TEC/Chaco-Back --json comments --jq '.comments[].body' \
   | grep -oE "auditoria-chaco veredicto=[A-Z_]+ sha=$HEAD_SHA" | tail -1
 ```
 
@@ -136,11 +136,11 @@ La segunda línea tiene que imprimir el marcador con el veredicto que publicaste
 ## 8. Merge, si corresponde
 
 Solo si lo decide el juez o el usuario, y con el CI del head en verde
-(`gh pr checks <N> --repo Mkdir-arg/Chaco-Back`). La skill `gates-ci` dice qué no bloquea el merge
+(`gh pr checks <N> --repo I-CORE-TEC/Chaco-Back`). La skill `gates-ci` dice qué no bloquea el merge
 pero igual frena `Publish main`.
 
 ```bash
-gh pr merge <N> --repo Mkdir-arg/Chaco-Back --merge --match-head-commit <HEAD_SHA de 40 hex, literal>
+gh pr merge <N> --repo I-CORE-TEC/Chaco-Back --merge --match-head-commit <HEAD_SHA de 40 hex, literal>
 ```
 
 **El SHA va escrito, no como `$HEAD_SHA`:** el hook `guardia_merge` lee el texto del comando antes

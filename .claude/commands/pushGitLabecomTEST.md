@@ -17,7 +17,7 @@ documentos se contradicen, mandan ellos.
 - **Remoto destino:** `ecom` → `https://git.ecom.com.ar/externos/relevamiento-becas-des-hum/datanach.git`
 - **Vía HTTPS, NO SSH**, con PAT por Git Credential Manager. Nunca embebas el token.
 - **Solo la rama `test`.** Ni `main`, ni otras ramas, ni tags.
-- **NUNCA tocar `origin`** (GitHub, `Mkdir-arg/Chaco-Back`).
+- **NUNCA tocar `origin`** (GitHub, `I-CORE-TEC/Chaco-Back`).
 - **NUNCA forzar.** Ni `--force`, ni `--force-with-lease`, ni borrar y recrear.
 
 ## Pasos
@@ -33,8 +33,8 @@ documentos se contradicen, mandan ellos.
 2. **Correr el `release-gate` para ese SHA y esperar a que termine.**
 
    ```powershell
-   gh workflow run release-gate.yml --repo Mkdir-arg/Chaco-Back --ref development -f sha=<sha>
-   gh run list --repo Mkdir-arg/Chaco-Back --workflow=release-gate.yml --limit 5
+   gh workflow run release-gate.yml --repo I-CORE-TEC/Chaco-Back --ref development -f sha=<sha>
+   gh run list --repo I-CORE-TEC/Chaco-Back --workflow=release-gate.yml --limit 5
    ```
 
    El título de la corrida lleva el SHA (`Release gate <sha>`): verificá que estás mirando
@@ -92,7 +92,7 @@ documentos se contradicen, mandan ellos.
    | Migraciones | Rutas `*/migrations/` |
    | Cambios de permisos | `core/rbac.py` y `users/migrations/`; el resto, en los PR |
    | Borrado de datos | El contenido de esas migraciones y los PR. Un archivo borrado (`D`) **no** es un borrado de datos |
-   | Escrituras en sistemas externos y decisiones del cliente | Los PR del rango, uno por uno: `gh pr view <N> --repo Mkdir-arg/Chaco-Back` |
+   | Escrituras en sistemas externos y decisiones del cliente | Los PR del rango, uno por uno: `gh pr view <N> --repo I-CORE-TEC/Chaco-Back` |
    | Tres tarjetas en QA | El **tablero** (`tablero_listar`, proyecto «Chaco Back», estado `qa`), no el Project de GitHub. Frena con **3 o más**, sin contar las automáticas de PR (id `pr-…`, título «PR #N: …») |
 
    - **Espejá sin pedir OK** solo si: ningún freno aplica, el `release-gate` está verde,

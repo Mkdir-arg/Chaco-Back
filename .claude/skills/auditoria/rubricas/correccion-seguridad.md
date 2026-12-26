@@ -131,7 +131,7 @@ cada hallazgo hasta tener certeza antes de reportarlo.
 ## 8. Discusión del PR (solo modo `pr`)
 
 **Después** de terminar tu auditoría —para mirarla con ojos frescos—, si tenés hallazgos
-`[MAJOR]` o más, leé la discusión: `gh pr view <N> --repo Mkdir-arg/Chaco-Back --comments`. Si
+`[MAJOR]` o más, leé la discusión: `gh pr view <N> --repo I-CORE-TEC/Chaco-Back --comments`. Si
 alguien encontró algo que se te pasó, verificalo y sumalo atribuyéndolo; si encontró lo mismo,
 incorporá lo que aporte.
 

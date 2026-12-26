@@ -171,9 +171,9 @@ Espeja el release a `ecom/test`, que despliega `https://datanach.ecomdev.ar/` (t
 2. **Correr el `release-gate` para ese SHA y esperar a que termine en verde:**
 
    ```bash
-   gh workflow run release-gate.yml --repo Mkdir-arg/Chaco-Back \
+   gh workflow run release-gate.yml --repo I-CORE-TEC/Chaco-Back \
       --ref development -f sha=<sha-de-main>
-   gh run list --repo Mkdir-arg/Chaco-Back --workflow=release-gate.yml --limit 1
+   gh run list --repo I-CORE-TEC/Chaco-Back --workflow=release-gate.yml --limit 1
    ```
 
    Verifica, sobre ese commit: CI verde del PR que lo originó, suite completa,

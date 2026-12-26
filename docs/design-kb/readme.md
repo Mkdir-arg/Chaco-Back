@@ -22,7 +22,7 @@ This folder is a historical design reference. Production decisions start from th
 current frontend and `.claude/agents/chaco-design-system.md`; validate any material
 here against loaded code before using it.
 
-- **Code + design-kb:** https://github.com/Mkdir-arg/Chaco
+- **Code + design-kb:** https://github.com/I-CORE-TEC/Chaco-Back
   - `static/custom/css/chaco-tokens.css` — a production token source to inspect with its load path and consumers.
   - `static/custom/css/nodo-brand.css`, `paleta-unificada.css`, `portal-modern.css` — brand + portal styling.
   - `docs/design-kb/` — reference material: `design-constitution.md`,

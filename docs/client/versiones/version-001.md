@@ -114,7 +114,7 @@ Los ambientes de **testing y QA de ECOM no usan esta guía**: se despliegan solo
 ### :material-numeric-2-circle: Traer la versión
 
 ```bash
-git clone -b main git@github.com:Mkdir-arg/Chaco-Back.git ~/chaco
+git clone -b main git@github.com:I-CORE-TEC/Chaco-Back.git ~/chaco
 cd ~/chaco
 ```
 

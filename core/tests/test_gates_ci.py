@@ -1,7 +1,7 @@
 """Los gates del CI son obligatorios de verdad (RED-20, RED-63, RED-85, RED-24, RED-23, RED-22).
 
 El 04/10/2026 la sección «Gates de CI» de las reglas del repo describía una política que no existía:
-`gh api repos/Mkdir-arg/Chaco-Back/rulesets` devolvía `[]` y
+`gh api repos/I-CORE-TEC/Chaco-Back/rulesets` devolvía `[]` y
 `branches/development/protection` devolvía 404, así que un PR en rojo se mergeaba
 con el botón normal y 23 commits de código entraron en 90 días sin pasar por
 ningún workflow. Encima dos de los checks filtraban por `paths:` en el trigger:
@@ -316,7 +316,7 @@ class RulesetsPropuestosTests(SimpleTestCase):
         """Los aplica el dueño del repo: si el comando no está escrito, no se aplican."""
         guia = (RAIZ / "docs" / "internal" / "rulesets.md").read_text(encoding="utf-8")
 
-        self.assertIn("repos/Mkdir-arg/Chaco-Back/rulesets", guia)
+        self.assertIn("repos/I-CORE-TEC/Chaco-Back/rulesets", guia)
         self.assertIn("docs/internal/rulesets/ruleset-development.json", guia)
         self.assertIn("docs/internal/rulesets/ruleset-main.json", guia)
 

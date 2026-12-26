@@ -78,7 +78,7 @@ saca los demás del rojo. Las reglas de las excepciones (cuatro claves, `vence_e
 TOML, retiro) están en la cabecera de [`security/excepciones.toml`](../../../security/excepciones.toml);
 acá va el orden en que se decide.
 
-1. **Leer la falla.** `gh run view <id> --log-failed --repo Mkdir-arg/Chaco-Back` filtrado por
+1. **Leer la falla.** `gh run view <id> --log-failed --repo I-CORE-TEC/Chaco-Back` filtrado por
    `CVE-`, `GHSA-` o `PYSEC-`, nunca el log entero.
 2. **Identificar la advisory.** `gh api "/advisories?cve_id=<CVE>"`: da el GHSA, el módulo
    afectado y la versión corregida (o su ausencia).

@@ -48,7 +48,7 @@ letra** antes de actuar.
 Resumen de lo que vas a encontrar ahí (no es sustituto de leerlo):
 - **Rol de solo lectura:** informás y recomendás; no creás, editás ni movés
   issues ni items del Project. **Solo el PM humano mueve las tareas.**
-- **Fuentes de datos:** Project #1 de `Mkdir-arg` e issues de `Mkdir-arg/Chaco`
+- **Fuentes de datos:** Project #1 de `Mkdir-arg` e issues de `I-CORE-TEC/Chaco-Back`
   vía **GitHub MCP** (preferido) con fallback `gh`; horas reales en
   `docs/client/financiero/` (`detalle-tareas.md` día por día + `mes-AAAA-MM.md`
   por mes; desde jul-2026 con columna `Programa`); estimaciones en

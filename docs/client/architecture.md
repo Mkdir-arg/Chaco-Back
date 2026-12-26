@@ -534,7 +534,7 @@ flowchart LR
 
 ## 12. CI/CD y documentación
 
-- **Repositorio**: monorepo en GitHub (`Mkdir-arg/Chaco`)
+- **Repositorio**: monorepo en GitHub (`I-CORE-TEC/Chaco-Back`)
 - **Pipelines**: GitHub Actions ejecuta tests, `manage.py check`, validación de migraciones
 - **Documentación cliente**: esta misma página, generada con **MkDocs Material** desde `docs/client/` y publicada en GitHub Pages
 - **Documentación interna**: `docs/internal/` (ADRs, sprints, análisis funcional) — no se publica

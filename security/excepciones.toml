@@ -37,4 +37,4 @@
 id = "CVE-2026-137940"
 motivo = "la corrección sale en pillow 13.1.0, sin publicar al 22/12/2026; PIL.ImageMath no se usa ni se carga (core/tests/test_pillow_imagemath.py)"
 vence_el = 2027-01-19
-ticket = "https://github.com/Mkdir-arg/Chaco-Back/issues/1530"
+ticket = "https://github.com/I-CORE-TEC/Chaco-Back/issues/1530"

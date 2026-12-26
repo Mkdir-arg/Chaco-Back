@@ -25,7 +25,7 @@ jobs:
     #
     # El nombre **no** es `github-pages`, que es el que pedía la ficha: ese environment ya
     # existe en el repo y su `deployment_branch_policy` admite **solo** la rama `gh-pages`
-    # (medido con `gh api repos/Mkdir-arg/Chaco-Back/environments/github-pages/deployment-branch-policies`).
+    # (medido con `gh api repos/I-CORE-TEC/Chaco-Back/environments/github-pages/deployment-branch-policies`).
     # Este job corre en `development`, así que apuntarlo ahí lo dejaría rechazado por
     # política de ramas en cada corrida: la publicación dejaría de funcionar del todo en
     # vez de quedar esperando aprobación. Un environment que todavía no existe se crea solo
@@ -33,7 +33,7 @@ jobs:
     # publica exactamente igual que antes.
     environment:
       name: publicacion-docs
-      url: https://mkdir-arg.github.io/Chaco-Back/
+      url: https://i-core-tec.github.io/Chaco-Back/
 
     steps:
       # RED-85: pineadas por SHA. El job tiene `contents: write` y publica en la rama

@@ -1,7 +1,7 @@
 # Plantilla: comentario de la auditoría en el PR (modo `pr`)
 
 Se escribe en un archivo del scratchpad y se publica con
-`gh pr comment <N> --repo Mkdir-arg/Chaco-Back --body-file <archivo>`. La última línea —el
+`gh pr comment <N> --repo I-CORE-TEC/Chaco-Back --body-file <archivo>`. La última línea —el
 marcador— es la que lee el hook `guardia_merge`: sin ella, o con otro SHA, el merge no pasa.
 
 ## Auditoría
