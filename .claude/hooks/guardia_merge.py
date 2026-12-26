@@ -13,7 +13,9 @@ import re
 import shlex
 import sys
 
-REPO = "mkdir-arg/chaco-back"
+# La dirección actual y la que va a tener el repo en la organización: sin la segunda, al transferirlo la guarda
+# dejaría pasar todo sin avisar.
+REPOS = {"mkdir-arg/chaco-back", "i-core-tec/chaco-back"}
 BASE = "development"
 MARCADOR = re.compile(r"<!--\s*auditoria-chaco\s+veredicto=(APPROVE|CHANGES_NEEDED)\s+sha=([0-9a-f]{40})\s*-->")
 # Solo en posición de comando: nombrarlo en un `grep` o en un `git commit -m` no consulta GitHub.
@@ -166,7 +168,7 @@ def _repo_de_url(url: str) -> str:
 
 
 def evaluar(merge: Merge, pr: dict) -> str | None:
-    if _repo_de_url(pr.get("url", "")) != REPO or pr.get("baseRefName") != BASE:
+    if _repo_de_url(pr.get("url", "")) not in REPOS or pr.get("baseRefName") != BASE:
         return None
     head = pr["headRefOid"].lower()
     numero = pr.get("number")

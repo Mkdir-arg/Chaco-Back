@@ -107,6 +107,14 @@ class GuardiaMergeTests(SimpleTestCase):
         otro = _pr(url="https://github.com/Mkdir-arg/Chaco-mobile/pull/12")
         self.assertEqual(self._correr("gh pr merge 12", otro)[0], 0)
 
+    def test_el_repo_en_la_organizacion_tambien_exige_la_auditoria(self):
+        """Al transferir el repo cambia su dirección: la guarda no puede quedar sin efecto."""
+        url = "https://github.com/I-CORE-TEC/Chaco-Back/pull/940"
+        codigo, mensaje, _ = self._correr("gh pr merge 940", _pr(url=url))
+        self.assertEqual(codigo, 2)
+        self.assertIn("Falta /auditoria pr 940", mensaje)
+        self.assertEqual(self._correr("gh pr merge 940", _pr([_marca("APPROVE", HEAD)], url=url))[0], 0)
+
     def test_gh_caido_frena(self):
         codigo, mensaje, _ = self._correr("gh pr merge 940", error=RuntimeError("sin red"))
         self.assertEqual(codigo, 2)
